@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /app
 
 # Solución y proyecto primero para cachear la restauración de paquetes
@@ -9,7 +9,7 @@ RUN dotnet restore src/VetSaas/VetSaas.csproj
 COPY . .
 RUN dotnet publish src/VetSaas/VetSaas.csproj -c Release -o /publish --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     TZ=America/Lima

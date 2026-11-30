@@ -63,11 +63,15 @@ public sealed class ReportsQuery
         CancellationToken ct) => reports.CollectionAsync(module, filters, ct);
 }
 
-/// <summary>Expone el mensaje de las excepciones de negocio; el resto queda como error genérico.</summary>
-public sealed class ReportsErrorFilter : IErrorFilter
+/// <summary>Expone el mensaje de las excepciones de negocio; el resto queda como error genérico (y se registra en el log).</summary>
+public sealed class ReportsErrorFilter(ILogger logger) : IErrorFilter
 {
-    public IError OnError(IError error) =>
-        error.Exception is ApiException api ? error.WithMessage(api.Message).RemoveException() : error;
+    public IError OnError(IError error)
+    {
+        if (error.Exception is ApiException api) return error.WithMessage(api.Message).WithException(null);
+        if (error.Exception is not null) logger.LogError(error.Exception, "Error inesperado en GraphQL de reportes ({Path})", error.Path);
+        return error;
+    }
 }
 
 public static class ReportsModule
@@ -93,18 +97,26 @@ public static class ReportsModule
 
         services.AddGraphQLServer()
             .AddQueryType<ReportsQuery>()
-            .AddErrorFilter<ReportsErrorFilter>()
-            // Los resolvers comparten el DbContext del tenant: nunca en paralelo.
-            .ModifyOptions(o => o.DefaultResolverStrategy = HotChocolate.Execution.ExecutionStrategy.Serial);
+            // HotChocolate 16 aísla los servicios del esquema: lo que viene de la app se comparte explícitamente.
+            .AddApplicationService<ILoggerFactory>()
+            .AddErrorFilter(sp => new ReportsErrorFilter(sp.GetRequiredService<ILoggerFactory>().CreateLogger<ReportsErrorFilter>()))
+            .ModifyOptions(o =>
+            {
+                // Los resolvers comparten el DbContext del tenant: nunca en paralelo.
+                o.DefaultResolverStrategy = HotChocolate.Execution.ExecutionStrategy.Serial;
+                // Desde HotChocolate 14 cada resolver abre su propio scope de DI por defecto; aquí deben usar el de la
+                // petición HTTP, que es donde el middleware de tenancy dejó resuelta la empresa (ITenantContext).
+                o.DefaultQueryDependencyInjectionScope = HotChocolate.Types.DependencyInjectionScope.Request;
+            });
         return services;
     }
 
     /// <summary>Solo POST (como Spring GraphQL); sin IDE embebido. Roles ADMIN/MANAGER vía AccessRules (/api/reports/**).</summary>
     public static void MapReportsEndpoints(this WebApplication app) =>
-        app.MapGraphQL(Path).WithOptions(new GraphQLServerOptions
+        app.MapGraphQL(Path).WithOptions(options =>
         {
-            EnableGetRequests = false,
-            EnableSchemaRequests = app.Environment.IsDevelopment(),
-            Tool = { Enable = false },
+            options.EnableGetRequests = false;
+            options.EnableSchemaRequests = app.Environment.IsDevelopment();
+            options.Tool.Enable = false;
         });
 }

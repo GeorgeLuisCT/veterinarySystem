@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Migrations.Internal;
 using VetSaas.Shared.Infrastructure.Tenancy;
 
@@ -80,9 +81,21 @@ public static class PersistenceSetup
 
     private static readonly TenantSchemaConnectionInterceptor SchemaInterceptor = new();
 
+    /// <summary>
+    /// Npgsql 9+ intenta cifrado GSS (Kerberos) por defecto y, en la imagen de .NET 10, sin libgssapi deja un error
+    /// en el log en cada arranque. No se usa Kerberos: se desactiva salvo que la cadena de conexión diga otra cosa.
+    /// </summary>
+    public static string Normalize(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        if (!connectionString.Contains("Gss", StringComparison.OrdinalIgnoreCase))
+            builder.GssEncryptionMode = GssEncryptionMode.Disable;
+        return builder.ConnectionString;
+    }
+
     public static void ConfigureTenant(DbContextOptionsBuilder options, string connectionString)
     {
-        options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(HistoryTable))
+        options.UseNpgsql(Normalize(connectionString), npgsql => npgsql.MigrationsHistoryTable(HistoryTable))
             .UseSnakeCaseNamingConvention()
             .ReplaceService<IHistoryRepository, TenantHistoryRepository>()
             .AddInterceptors(SchemaInterceptor);
@@ -90,7 +103,7 @@ public static class PersistenceSetup
 
     public static void ConfigurePlatform(DbContextOptionsBuilder options, string connectionString)
     {
-        options.UseNpgsql(connectionString,
+        options.UseNpgsql(Normalize(connectionString),
                 npgsql => npgsql.MigrationsHistoryTable(HistoryTable, PlatformDbContext.Schema))
             .UseSnakeCaseNamingConvention();
     }
