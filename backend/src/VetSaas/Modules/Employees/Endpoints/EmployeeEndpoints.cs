@@ -61,6 +61,12 @@ public static class EmployeeEndpoints
         branches.MapGet("/", async (IBranchService service, CancellationToken ct, string? search = null) =>
             Results.Ok(await service.GetAllAsync(search, ct)));
 
+        branches.MapPost("/", async (CreateBranchRequest request, IBranchService service, CancellationToken ct) =>
+        {
+            BranchResponse created = await service.CreateAsync(request, ct);
+            return Results.Created($"/api/branches/{created.Id}", created);
+        }).RequireRoles(ROLE_ADMIN);
+
         branches.MapGet("/by-employee", async (ICurrentUser current, IBranchService service, CancellationToken ct) =>
             Results.Ok(await service.GetByEmployeeAsync(current.RequireEmployeeId(), ct)));
 

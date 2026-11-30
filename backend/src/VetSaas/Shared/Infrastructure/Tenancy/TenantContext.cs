@@ -2,17 +2,45 @@ using System.Text.RegularExpressions;
 
 namespace VetSaas.Shared.Infrastructure.Tenancy;
 
+/// <summary>
+/// Estado guardado de la empresa. El que manda es el <b>efectivo</b> (<see cref="TenantStatusRules.Effective"/>): una prueba
+/// gratis vencida ya es <see cref="EXPIRED"/> aunque el job todavía no la haya pasado.
+/// </summary>
 public enum TenantStatus
 {
     /// <summary>Se está creando su schema; todavía no admite sesiones.</summary>
     PROVISIONING,
+    /// <summary>Prueba gratis hasta <c>TrialEndsAt</c>.</summary>
+    TRIAL,
+    /// <summary>Con suscripción vigente (o activada a mano por la plataforma).</summary>
     ACTIVE,
+    /// <summary>Prueba o suscripción vencida: solo el administrador entra, y solo para pagar.</summary>
+    EXPIRED,
     /// <summary>Suspendida por la plataforma: nadie de la empresa puede entrar.</summary>
-    SUSPENDED
+    SUSPENDED,
+    /// <summary>Canceló y terminó su período pagado: igual que vencida.</summary>
+    CANCELLED,
 }
 
 /// <summary>Empresa (tenant) ya resuelta: su identificador público (slug) y el schema de PostgreSQL donde viven sus datos.</summary>
-public sealed record TenantInfo(Guid Id, string Slug, string Name, string Schema, TenantStatus Status);
+public sealed record TenantInfo(Guid Id, string Slug, string Name, string Schema, TenantStatus Status,
+    DateTime? TrialEndsAt = null, DateTime? SessionsRevokedAt = null)
+{
+    /// <summary>Estado efectivo a la fecha (UTC).</summary>
+    public TenantStatus EffectiveStatus(DateTime utcNow) => TenantStatusRules.Effective(Status, TrialEndsAt, utcNow);
+}
+
+public static class TenantStatusRules
+{
+    public static TenantStatus Effective(TenantStatus stored, DateTime? trialEndsAt, DateTime utcNow) =>
+        stored == TenantStatus.TRIAL && trialEndsAt is not null && trialEndsAt.Value <= utcNow ? TenantStatus.EXPIRED : stored;
+
+    /// <summary>Trabaja con normalidad: prueba gratis o suscripción vigente.</summary>
+    public static bool IsOperational(TenantStatus effective) => effective is TenantStatus.TRIAL or TenantStatus.ACTIVE;
+
+    /// <summary>Vencida o cancelada: el administrador puede entrar para regularizar el pago; el resto del personal no.</summary>
+    public static bool IsLocked(TenantStatus effective) => effective is TenantStatus.EXPIRED or TenantStatus.CANCELLED;
+}
 
 /// <summary>
 /// Empresa de la petición en curso. Los datos de negocio NO llevan columna de empresa: el aislamiento es el schema,
@@ -59,7 +87,19 @@ public static partial class TenantSchema
             throw new InvalidOperationException($"Nombre de schema de empresa inválido: '{schema}'.");
     }
 
+    /// <summary>
+    /// La empresa es el primer segmento de la URL (<c>vet-app.gaedet.com/&lt;empresa&gt;</c>, ADR 0002): estos nombres chocan con
+    /// rutas de la app o están apartados. La misma lista vive en el frontend (<c>services/tenant.ts</c>).
+    /// </summary>
+    public static readonly IReadOnlySet<string> ReservedSlugs = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "api", "app", "admin", "login", "logout", "registro", "signup", "dashboard", "landing", "static", "public",
+        "assets", "images", "favicon", "robots", "sitemap", "www", "demo", "soporte", "help", "status",
+    };
+
     public static bool IsValidSlug(string slug) => ValidSlug().IsMatch(slug);
+
+    public static bool IsReservedSlug(string slug) => ReservedSlugs.Contains(slug);
 
     /// <summary>Schema de una empresa a partir de su slug: «mi-clinica» → «t_mi_clinica».</summary>
     public static string FromSlug(string slug) => Prefix + slug.Replace('-', '_');

@@ -1,11 +1,14 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using VetSaas;
 using VetSaas.Modules.Platform;
+using VetSaas.Modules.Platform.Application;
+using VetSaas.Modules.Platform.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Json;
 using VetSaas.Shared.Infrastructure.Persistence;
@@ -72,19 +75,27 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(PlatformEndpoints.SuperAdminPolicy, policy => policy
         .RequireAuthenticatedUser()
         .RequireClaim(AppClaims.IsSuperAdmin, "true"));
+
+    // Acciones exclusivas de dueños de plataforma (equipo, suspender/reactivar empresas, etc.).
+    options.AddPolicy(PlatformEndpoints.PlatformOwnerPolicy, policy => policy
+        .RequireAuthenticatedUser()
+        .RequireClaim(AppClaims.IsSuperAdmin, "true")
+        .RequireClaim(AppClaims.PlatformRole, nameof(PlatformRole.OWNER)));
 });
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, PlatformAuthorizationResultHandler>();
 
 // Detrás de nginx la IP real y el esquema llegan en X-Forwarded-*.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.ForwardLimit = builder.Configuration.GetValue("Proxy:ForwardLimit", 1);
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
 
 string[] corsOrigins = (builder.Configuration["Cors:Origins"] ?? "http://localhost:3000")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+// En producción cada frontend llama a /api de su mismo host (ADR 0002), así que CORS solo hace falta en desarrollo.
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(corsOrigins)
     .AllowAnyHeader()
@@ -113,9 +124,13 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseMiddleware<TenantMiddleware>();
 app.UseAuthorization();
+app.UseMiddleware<FeatureGateMiddleware>();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).ExcludeFromDescription();
 app.MapModules();
+
+// Comprueba que cada regla de FeatureGateMap cubra al menos una ruta registrada; si no, la API no arranca.
+FeatureGateGuard.Verify(((IEndpointRouteBuilder)app).DataSources.SelectMany(ds => ds.Endpoints));
 
 // Una ruta de la API que no existe responde con el mismo formato de error que el resto.
 app.MapFallback("/api/{**path}", () =>

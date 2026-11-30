@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
+using VetSaas.Modules.Platform.Domain;
 
 namespace VetSaas.Shared.Infrastructure.Security;
 
@@ -15,6 +16,10 @@ public static class AppClaims
     public const string Tenant = "tenant";
     public const string IsSuperAdmin = "is_superadmin";
     public const string AdminId = "adminId";
+    /// <summary>Rol en el equipo de plataforma: OWNER o SUPPORT.</summary>
+    public const string PlatformRole = "platform_role";
+    /// <summary>En un token de impersonación, el correo del superadmin que lo pidió.</summary>
+    public const string ImpersonatedBy = "impersonated_by";
 }
 
 public sealed class JwtOptions
@@ -40,11 +45,14 @@ public sealed class JwtOptions
 public interface IJwtService
 {
     string CreateUserToken(string tenantSlug, long userId, long employeeId, string username, IEnumerable<string> roles, long? branchId);
-    string CreatePlatformToken(Guid adminId, string email);
+    string CreateImpersonationToken(string tenantSlug, long userId, long employeeId, string username, IEnumerable<string> roles, long? branchId, string impersonatedBy);
+    string CreatePlatformToken(Guid adminId, string email, PlatformRole role);
 }
 
 public sealed class JwtService : IJwtService
 {
+    private static readonly TimeSpan ImpersonationLifetime = TimeSpan.FromMinutes(30);
+
     private readonly JwtOptions _options;
     private readonly SigningCredentials _credentials;
 
@@ -55,6 +63,27 @@ public sealed class JwtService : IJwtService
     }
 
     public string CreateUserToken(string tenantSlug, long userId, long employeeId, string username,
+        IEnumerable<string> roles, long? branchId) =>
+        Write(BuildUserClaims(tenantSlug, userId, employeeId, username, roles, branchId),
+            TimeSpan.FromMilliseconds(_options.ExpirationMs));
+
+    public string CreateImpersonationToken(string tenantSlug, long userId, long employeeId, string username,
+        IEnumerable<string> roles, long? branchId, string impersonatedBy)
+    {
+        List<Claim> claims = BuildUserClaims(tenantSlug, userId, employeeId, username, roles, branchId);
+        claims.Add(new Claim(AppClaims.ImpersonatedBy, impersonatedBy));
+        return Write(claims, ImpersonationLifetime);
+    }
+
+    public string CreatePlatformToken(Guid adminId, string email, PlatformRole role) => Write(new List<Claim>
+    {
+        new(JwtRegisteredClaimNames.Sub, email),
+        new(AppClaims.AdminId, adminId.ToString()),
+        new(AppClaims.IsSuperAdmin, "true"),
+        new(AppClaims.PlatformRole, role.ToString()),
+    }, TimeSpan.FromMilliseconds(_options.ExpirationMs));
+
+    private static List<Claim> BuildUserClaims(string tenantSlug, long userId, long employeeId, string username,
         IEnumerable<string> roles, long? branchId)
     {
         var claims = new List<Claim>
@@ -67,21 +96,14 @@ public sealed class JwtService : IJwtService
         claims.AddRange(roles.Select(role => new Claim(AppClaims.Roles, role)));
         if (branchId is not null)
             claims.Add(new Claim(AppClaims.BranchId, branchId.Value.ToString(), ClaimValueTypes.Integer64));
-        return Write(claims);
+        return claims;
     }
 
-    public string CreatePlatformToken(Guid adminId, string email) => Write(new List<Claim>
-    {
-        new(JwtRegisteredClaimNames.Sub, email),
-        new(AppClaims.AdminId, adminId.ToString()),
-        new(AppClaims.IsSuperAdmin, "true"),
-    });
-
-    private string Write(IEnumerable<Claim> claims)
+    private string Write(IEnumerable<Claim> claims, TimeSpan lifetime)
     {
         DateTime now = DateTime.UtcNow;
         var token = new JwtSecurityToken(claims: claims, notBefore: now,
-            expires: now.AddMilliseconds(_options.ExpirationMs), signingCredentials: _credentials);
+            expires: now.Add(lifetime), signingCredentials: _credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

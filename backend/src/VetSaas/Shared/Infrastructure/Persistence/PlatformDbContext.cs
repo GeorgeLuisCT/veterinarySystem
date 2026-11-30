@@ -1,37 +1,135 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using VetSaas.Modules.Billing.Domain;
 using VetSaas.Modules.Platform.Domain;
+using VetSaas.Shared.Infrastructure.Json;
 
 namespace VetSaas.Shared.Infrastructure.Persistence;
 
 /// <summary>
-/// Datos globales de la plataforma (empresas y superadmins), en el schema «platform».
+/// Datos globales de la plataforma (empresas, superadmins, planes, módulos y suscripciones), en el schema «platform».
 /// Aquí no hay datos de negocio: esos viven en el schema de cada empresa (<see cref="TenantDbContext"/>).
 /// </summary>
 public class PlatformDbContext : DbContext
 {
     public const string Schema = "platform";
+    public const string InvoiceSequence = "invoice_number_seq";
 
     public PlatformDbContext(DbContextOptions<PlatformDbContext> options) : base(options) { }
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<PlatformAdmin> Admins => Set<PlatformAdmin>();
+    public DbSet<PlatformAuditLog> AuditLogs => Set<PlatformAuditLog>();
+    public DbSet<Plan> Plans => Set<Plan>();
+    public DbSet<Addon> Addons => Set<Addon>();
+    public DbSet<TenantAddon> TenantAddons => Set<TenantAddon>();
+    public DbSet<UsageCounter> UsageCounters => Set<UsageCounter>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<SubscriptionPayment> SubscriptionPayments => Set<SubscriptionPayment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.HasSequence<long>(InvoiceSequence, Schema).StartsAt(1).IncrementsBy(1);
 
         modelBuilder.Entity<Tenant>(e =>
         {
             e.HasIndex(t => t.Slug).IsUnique();
             e.HasIndex(t => t.SchemaName).IsUnique();
             e.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(t => t.PlanCode).HasMaxLength(50).HasDefaultValue("clinica");
         });
 
-        modelBuilder.Entity<PlatformAdmin>(e => e.HasIndex(a => a.Email).IsUnique());
+        modelBuilder.Entity<PlatformAdmin>(e =>
+        {
+            e.HasIndex(a => a.Email).IsUnique();
+            // Los superadmins que ya existían quedan como dueños.
+            e.Property(a => a.Role).HasConversion<string>().HasMaxLength(20).HasDefaultValue(PlatformRole.OWNER).HasSentinel((PlatformRole)(-1));
+        });
+
+        modelBuilder.Entity<PlatformAuditLog>(e =>
+        {
+            e.HasIndex(a => a.CreatedAt);
+            e.HasIndex(a => new { a.TenantId, a.CreatedAt });
+            e.Property(a => a.Metadata).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<Plan>(e =>
+        {
+            e.HasIndex(p => p.Code).IsUnique();
+            e.Property(p => p.MonthlyPrice).HasPrecision(12, 2);
+            e.Property(p => p.BundleDiscountPercent).HasPrecision(5, 2);
+            e.Property(p => p.Features)
+                .HasColumnType("jsonb")
+                .HasConversion(JsonConverter<string[]>(() => []), JsonComparer<string[]>());
+        });
+
+        modelBuilder.Entity<Addon>(e =>
+        {
+            e.HasIndex(a => a.Code).IsUnique();
+            e.Property(a => a.PricingModel).HasConversion<string>().HasMaxLength(20);
+            e.Property(a => a.UnitPrice).HasPrecision(12, 2);
+            e.Property(a => a.Tiers)
+                .HasColumnType("jsonb")
+                .HasConversion(JsonConverter<List<AddonTier>>(() => []), JsonComparer<List<AddonTier>>());
+        });
+
+        modelBuilder.Entity<TenantAddon>(e =>
+        {
+            e.HasIndex(a => new { a.TenantId, a.AddonCode }).IsUnique();
+            e.HasOne<Tenant>().WithMany().HasForeignKey(a => a.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UsageCounter>(e =>
+        {
+            e.HasKey(u => new { u.TenantId, u.Metric, u.Period });
+            e.HasOne<Tenant>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Subscription>(e =>
+        {
+            e.Property(s => s.Cycle).HasConversion<string>().HasMaxLength(10);
+            e.Property(s => s.Status).HasConversion<string>().HasMaxLength(10);
+            e.Property(s => s.Price).HasPrecision(12, 2);
+            e.Property(s => s.Items)
+                .HasColumnType("jsonb")
+                .HasConversion(JsonConverter<List<SubscriptionItem>>(() => []), JsonComparer<List<SubscriptionItem>>());
+            e.HasOne<Tenant>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(s => new { s.TenantId, s.StartedAt });
+            // A lo sumo una suscripción ACTIVE por empresa.
+            e.HasIndex(s => s.TenantId)
+                .IsUnique()
+                .HasFilter("status = 'ACTIVE'")
+                .HasDatabaseName("ux_subscriptions_active_tenant");
+        });
+
+        modelBuilder.Entity<SubscriptionPayment>(e =>
+        {
+            e.Property(p => p.Cycle).HasConversion<string>().HasMaxLength(10);
+            e.Property(p => p.Status).HasConversion<string>().HasMaxLength(15);
+            e.Property(p => p.Amount).HasPrecision(12, 2);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(p => p.TenantId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(p => new { p.TenantId, p.CreatedAt });
+            e.HasIndex(p => new { p.Status, p.CreatedAt });
+            e.HasIndex(p => p.InvoiceNumber).IsUnique().HasFilter("invoice_number IS NOT NULL");
+        });
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
     }
+
+    private static ValueConverter<T, string> JsonConverter<T>(Func<T> fallback) =>
+        new(
+            v => JsonSerializer.Serialize(v, JsonSetup.Options),
+            v => string.IsNullOrWhiteSpace(v) ? fallback() : JsonSerializer.Deserialize<T>(v, JsonSetup.Options) ?? fallback());
+
+    private static ValueComparer<T> JsonComparer<T>() =>
+        new(
+            (a, b) => JsonSerializer.Serialize(a, JsonSetup.Options) == JsonSerializer.Serialize(b, JsonSetup.Options),
+            v => JsonSerializer.Serialize(v, JsonSetup.Options).GetHashCode(),
+            v => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(v, JsonSetup.Options), JsonSetup.Options)!);
 }

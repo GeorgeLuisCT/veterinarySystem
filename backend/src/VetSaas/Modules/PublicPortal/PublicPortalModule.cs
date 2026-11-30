@@ -1,6 +1,5 @@
 using VetSaas.Modules.Preferences;
 using VetSaas.Modules.Catalogs;
-using System.Collections.Concurrent;
 using System.Globalization;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +8,9 @@ using VetSaas.Modules.Clinic.Application;
 using VetSaas.Modules.Clinic.Domain;
 using VetSaas.Modules.Customers.Domain;
 using VetSaas.Shared.Application;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using VetSaas.Shared.Infrastructure.Persistence;
+using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Shared.Infrastructure.Tenancy;
 using VetSaas.Shared.Infrastructure.Time;
 using VetSaas.Shared.Infrastructure.Validation;
@@ -46,38 +47,6 @@ public sealed class PublicAppointmentValidator : AbstractValidator<PublicAppoint
             .MaximumLength(160).WithMessage("El correo no debe superar 160 caracteres");
         RuleFor(r => r.RequesterPhone).MaximumLength(64).WithMessage("El teléfono no debe superar 64 caracteres");
         RuleFor(r => r.Notes).MaximumLength(2000).WithMessage("Las notas no deben superar 2000 caracteres");
-    }
-}
-
-/// <summary>
-/// Límite de intentos del portal (sin login): el documento de identidad no es un secreto, así que se frena la consulta
-/// masiva/enumeración por IP y por documento (ventana deslizante en memoria, por instancia).
-/// </summary>
-public sealed class PublicPortalRateLimiter
-{
-    private readonly ConcurrentDictionary<string, Queue<DateTime>> _attempts = new();
-
-    /// <summary>Registra un intento; 429 si ya hubo <paramref name="maxAttempts"/> en la ventana (preferencias del portal).</summary>
-    public void Check(string key, int maxAttempts, TimeSpan window)
-    {
-        DateTime now = DateTime.UtcNow, threshold = now - window;
-        Queue<DateTime> queue = _attempts.GetOrAdd(key, _ => new Queue<DateTime>());
-        lock (queue)
-        {
-            while (queue.Count > 0 && queue.Peek() < threshold) queue.Dequeue();
-            if (queue.Count >= maxAttempts)
-                throw new StatusException(StatusCodes.Status429TooManyRequests, "Demasiados intentos. Espera unos minutos antes de volver a consultar.");
-            queue.Enqueue(now);
-        }
-        if (_attempts.Count > 10_000)
-        {
-            foreach ((string k, Queue<DateTime> q) in _attempts)
-            {
-                bool stale;
-                lock (q) stale = q.Count == 0 || q.Last() < threshold;
-                if (stale) _attempts.TryRemove(k, out _);
-            }
-        }
     }
 }
 
@@ -186,12 +155,12 @@ public static class PublicPortalEndpoints
 {
     public static IServiceCollection AddPublicPortal(this IServiceCollection services)
     {
-        services.AddSingleton<PublicPortalRateLimiter>();
+        services.TryAddSingleton<AttemptLimiter>();
         services.AddScoped<IPublicPortalService, PublicPortalService>();
         return services;
     }
 
-    /// <summary>Anónimo (AccessRules: /api/public/**). La empresa se resuelve por cabecera X-Tenant, ?company=, subdominio o única activa.</summary>
+    /// <summary>Anónimo (AccessRules: /api/public/**). La empresa llega en la cabecera X-Tenant (la toma el frontend de la ruta /<empresa>).</summary>
     public static void MapPublicPortalEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/public").WithTags("PublicPortal").AddEndpointFilter(async (ctx, next) =>
@@ -203,19 +172,19 @@ public static class PublicPortalEndpoints
 
         group.MapGet("/company", async (IPublicPortalService s, CancellationToken ct) => Results.Ok(await s.GetCompanyAsync(ct)));
         group.MapGet("/branches", async (IPublicPortalService s, CancellationToken ct) => Results.Ok(await s.GetBranchesAsync(ct)));
-        group.MapGet("/clinical-history/animals", async (long documentTypeId, string documentNumber, HttpContext http, PublicPortalRateLimiter limiter,
+        group.MapGet("/clinical-history/animals", async (long documentTypeId, string documentNumber, HttpContext http, AttemptLimiter limiter,
             IPublicPortalService s, CancellationToken ct) =>
         {
             await ThrottleAsync(http, limiter, documentNumber);
             return Results.Ok(await s.GetAnimalsAsync(documentTypeId, documentNumber, ct));
         });
         group.MapGet("/clinical-history", async (long documentTypeId, string documentNumber, long animalId, HttpContext http,
-            PublicPortalRateLimiter limiter, IPublicPortalService s, CancellationToken ct) =>
+            AttemptLimiter limiter, IPublicPortalService s, CancellationToken ct) =>
         {
             await ThrottleAsync(http, limiter, documentNumber);
             return Results.Ok(await s.GetClinicalHistoryAsync(documentTypeId, documentNumber, animalId, ct));
         });
-        group.MapPost("/appointments/request", async (PublicAppointmentRequest r, HttpContext http, PublicPortalRateLimiter limiter,
+        group.MapPost("/appointments/request", async (PublicAppointmentRequest r, HttpContext http, AttemptLimiter limiter,
             IPublicPortalService s, CancellationToken ct) =>
         {
             await ThrottleAsync(http, limiter, r.DocumentNumber);
@@ -223,15 +192,17 @@ public static class PublicPortalEndpoints
         }).Validate<PublicAppointmentRequest>();
     }
 
+    private const string TooMany = "Demasiados intentos. Espera unos minutos antes de volver a consultar.";
+
     /// <summary>IP real (ya resuelta por ForwardedHeaders detrás de nginx) y documento por empresa: solo frena abuso, no autoriza.</summary>
-    private static async Task ThrottleAsync(HttpContext http, PublicPortalRateLimiter limiter, string? documentNumber)
+    private static async Task ThrottleAsync(HttpContext http, AttemptLimiter limiter, string? documentNumber)
     {
         var prefs = http.RequestServices.GetRequiredService<IPreferenceService>();
         int maxAttempts = await prefs.IntAsync(PortalPrefs.MaxAttempts, ct: http.RequestAborted);
         var window = TimeSpan.FromMinutes(await prefs.IntAsync(PortalPrefs.WindowMinutes, ct: http.RequestAborted));
         string tenant = http.RequestServices.GetRequiredService<ITenantContext>().Current?.Slug ?? "";
-        limiter.Check($"ip:{tenant}:{http.Connection.RemoteIpAddress}", maxAttempts, window);
+        limiter.Check($"portal-ip:{tenant}:{http.Connection.RemoteIpAddress}", maxAttempts, window, TooMany);
         if (!string.IsNullOrWhiteSpace(documentNumber))
-            limiter.Check($"doc:{tenant}:{documentNumber.Trim()}", maxAttempts, window);
+            limiter.Check($"portal-doc:{tenant}:{documentNumber.Trim()}", maxAttempts, window, TooMany);
     }
 }

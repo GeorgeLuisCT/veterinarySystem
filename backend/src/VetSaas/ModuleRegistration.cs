@@ -1,4 +1,9 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using VetSaas.Modules.Billing.Application;
+using VetSaas.Modules.Billing.Endpoints;
+using VetSaas.Modules.Billing.Infrastructure;
 using VetSaas.Modules.Branches.Application;
+using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Modules.Catalogs;
 using VetSaas.Modules.Clinic.Application;
 using VetSaas.Modules.Clinic.Endpoints;
@@ -12,6 +17,7 @@ using VetSaas.Modules.Fieldwork.Endpoints;
 using VetSaas.Modules.Inventory.Application;
 using VetSaas.Modules.Inventory.Endpoints;
 using VetSaas.Modules.Platform;
+using VetSaas.Modules.Platform.Application;
 using VetSaas.Modules.Preferences;
 using VetSaas.Modules.PublicPortal;
 using VetSaas.Modules.Reports;
@@ -29,12 +35,29 @@ public static class ModuleRegistration
 {
     public static IServiceCollection AddModules(this IServiceCollection services)
     {
-        // Plataforma
+        // Plataforma y facturación modular
+        services.AddSingleton<TotpService>();
+        services.AddSingleton<BillingJobState>();
+        services.AddScoped<IPlatformActor, PlatformActor>();
+        services.AddScoped<IPlatformAuditService, PlatformAuditService>();
+        services.AddScoped<PlanSeeder>();
+        services.AddScoped<IPlanService, PlanService>();
+        services.AddScoped<IAddonService, AddonService>();
+        services.AddScoped<IEntitlementService, EntitlementService>();
+        services.AddScoped<IPlanLimitService, PlanLimitService>();
+        services.AddScoped<ISubscriptionBillingService, SubscriptionBillingService>();
+        services.AddScoped<IAdminSubscriptionService, AdminSubscriptionService>();
+        services.AddScoped<IBillingJobService, BillingJobService>();
+        services.AddHostedService<BillingBackgroundService>();
         services.AddScoped<IPlatformService, PlatformService>();
+        services.AddScoped<IPlatformTeamService, PlatformTeamService>();
+        services.AddScoped<IPlatformTenantService, PlatformTenantService>();
+        services.AddScoped<IPlatformSystemService, PlatformSystemService>();
 
         // Núcleo: usuarios, empleados, sucursales
         services.AddScoped<ITenantSeeder, CoreTenantSeeder>();
         services.AddScoped<IAuthService, AuthService>();
+        services.TryAddSingleton<AttemptLimiter>(); // login y portal público
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<IBranchService, BranchService>();
@@ -115,6 +138,7 @@ public static class ModuleRegistration
     public static void MapModules(this WebApplication app)
     {
         app.MapPlatformEndpoints();
+        app.MapBillingEndpoints();
         app.MapUserEndpoints();
         app.MapEmployeeEndpoints();
         app.MapCustomerEndpoints();

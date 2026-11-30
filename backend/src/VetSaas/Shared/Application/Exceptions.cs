@@ -8,6 +8,40 @@ public abstract class ApiException : Exception
     public abstract string Title { get; }
     /// <summary>Mensaje que se envía al cliente (por omisión, el de la excepción).</summary>
     public virtual string ClientMessage => Message;
+    /// <summary>Código estable para que el frontend reaccione sin leer el texto (<c>company_expired</c>, <c>plan_limit</c>…).</summary>
+    public virtual string? Code => null;
+}
+
+/// <summary>Error con código estable: <c>{"error", "message", "code"}</c>.</summary>
+public class CodedException : ApiException
+{
+    private readonly int _status;
+    private readonly string _code;
+    private readonly string _title;
+    public CodedException(int status, string code, string message, string? title = null) : base(message)
+    {
+        _status = status;
+        _code = code;
+        _title = title ?? (status == StatusCodes.Status401Unauthorized ? "No autorizado" : "Acceso denegado");
+    }
+    public override int StatusCode => _status;
+    public override string Title => _title;
+    public override string? Code => _code;
+}
+
+/// <summary>Códigos de error de la plataforma (los lee el frontend).</summary>
+public static class ErrorCodes
+{
+    public const string CompanySuspended = "company_suspended";
+    public const string CompanyExpired = "company_expired";
+    public const string SessionRevoked = "session_revoked";
+    public const string TenantMismatch = "tenant_mismatch";
+    public const string NotSuperAdmin = "not_superadmin";
+    public const string PlatformOwnerOnly = "platform_owner_only";
+    public const string TwoFactorRequired = "two_factor_required";
+    public const string PlanLimit = "plan_limit";
+    public const string FeatureNotEnabled = "feature_not_enabled";
+    public const string QuotaExceeded = "quota_exceeded";
 }
 
 /// <summary>400 — la solicitud es inválida.</summary>

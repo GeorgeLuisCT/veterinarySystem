@@ -30,17 +30,18 @@ public sealed class ExceptionMiddleware
         catch (Exception exception) when (!context.Response.HasStarted)
         {
             (int status, string error, string message) = Translate(exception);
+            string? code = (exception as ApiException)?.Code;
             if (status >= 500) _logger.LogError(exception, "Error inesperado");
             else _logger.LogWarning("{Error} ({Status}): {Message}", error, status, exception.Message);
 
             context.Response.Clear();
             context.Response.StatusCode = status;
             context.Response.ContentType = "application/json; charset=utf-8";
-            await context.Response.WriteAsync(JsonSerializer.Serialize(new ErrorBody(error, message), JsonSetup.Options));
+            await context.Response.WriteAsync(JsonSerializer.Serialize(new ErrorBody(error, message, code), JsonSetup.Options));
         }
     }
 
-    public sealed record ErrorBody(string Error, string Message);
+    public sealed record ErrorBody(string Error, string Message, string? Code = null);
 
     public static (int Status, string Error, string Message) Translate(Exception exception) => exception switch
     {

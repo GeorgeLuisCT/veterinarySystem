@@ -15,7 +15,10 @@ public sealed record NewTenant(
     string? AdminEmail = null,
     string? BranchName = null,
     string? BranchLocation = null,
-    string? Industry = null);
+    string? Industry = null,
+    bool StartActive = false,
+    string? ContactPhone = null,
+    string? Ruc = null);
 
 /// <summary>
 /// Datos iniciales que cada módulo deja en el schema de una empresa recién creada (roles, catálogos base, administrador…).
@@ -42,14 +45,16 @@ public sealed class TenantProvisioner : ITenantProvisioner
     private readonly IServiceScopeFactory _scopes;
     private readonly ITenantRegistry _registry;
     private readonly IClock _clock;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<TenantProvisioner> _logger;
 
     public TenantProvisioner(IServiceScopeFactory scopes, ITenantRegistry registry, IClock clock,
-        ILogger<TenantProvisioner> logger)
+        IConfiguration configuration, ILogger<TenantProvisioner> logger)
     {
         _scopes = scopes;
         _registry = registry;
         _clock = clock;
+        _configuration = configuration;
         _logger = logger;
     }
 
@@ -58,6 +63,8 @@ public sealed class TenantProvisioner : ITenantProvisioner
         string slug = (request.Slug ?? "").Trim().ToLowerInvariant();
         if (!TenantSchema.IsValidSlug(slug))
             throw new BadRequestException("El identificador de la empresa debe tener de 3 a 40 caracteres: minúsculas, números y guiones, empezando por una letra");
+        if (TenantSchema.IsReservedSlug(slug))
+            throw new BadRequestException($"«{slug}» es un nombre reservado del sistema; elige otro identificador para la empresa");
         if (string.IsNullOrWhiteSpace(request.Name))
             throw new BadRequestException("El nombre de la empresa es obligatorio");
         if (string.IsNullOrWhiteSpace(request.AdminUsername))
@@ -74,12 +81,22 @@ public sealed class TenantProvisioner : ITenantProvisioner
         if (await platform.Tenants.AnyAsync(t => t.Slug == slug || t.SchemaName == schema, ct))
             throw new BusinessRuleException("Ya existe una empresa con ese identificador");
 
+        string defaultPlanCode = await platform.Plans.AsNoTracking()
+            .Where(p => p.IsActive)
+            .OrderBy(p => p.SortOrder)
+            .ThenBy(p => p.MonthlyPrice)
+            .Select(p => p.Code)
+            .FirstOrDefaultAsync(ct) ?? "clinica";
+
         var tenant = new Tenant
         {
             Slug = slug,
             Name = request.Name.Trim(),
             SchemaName = schema,
             Status = TenantStatus.PROVISIONING,
+            PlanCode = defaultPlanCode,
+            ContactPhone = string.IsNullOrWhiteSpace(request.ContactPhone) ? null : request.ContactPhone.Trim(),
+            Ruc = string.IsNullOrWhiteSpace(request.Ruc) ? null : request.Ruc.Trim(),
             CreatedAt = _clock.Now,
         };
         platform.Tenants.Add(tenant);
@@ -102,7 +119,17 @@ public sealed class TenantProvisioner : ITenantProvisioner
         }
 #pragma warning restore EF1002
 
-        tenant.Status = TenantStatus.ACTIVE;
+        // Toda empresa nueva arranca en prueba gratis (Billing:TrialDays, 14 por omisión), salvo que se pida activarla ya.
+        if (request.StartActive)
+            tenant.Status = TenantStatus.ACTIVE;
+        else
+        {
+            tenant.Status = TenantStatus.TRIAL;
+            tenant.TrialEndsAt = DateTime.SpecifyKind(
+                _clock.UtcNow.AddDays(Math.Max(1, _configuration.GetValue("Billing:TrialDays", 14))),
+                DateTimeKind.Unspecified);
+        }
+        tenant.ContactEmail ??= request.AdminEmail?.Trim().ToLowerInvariant();
         await platform.SaveChangesAsync(ct);
         _registry.Invalidate(slug);
         _logger.LogInformation("Empresa '{Slug}' creada en el schema {Schema}", slug, schema);

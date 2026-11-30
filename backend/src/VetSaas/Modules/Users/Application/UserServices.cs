@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using VetSaas.Modules.Billing.Application;
 using VetSaas.Modules.Branches.Application;
 using VetSaas.Modules.Employees.Domain;
 using VetSaas.Modules.Users.Domain;
@@ -46,8 +47,10 @@ public sealed class AuthService : IAuthService
         // que con una contraseña equivocada: no se revela qué empresas existen.
         TenantInfo? tenant = await _resolver.ResolveAnonymousAsync(context, request.Company, ct);
         if (tenant is null) throw new UnauthorizedException(BadCredentials);
-        if (tenant.Status != TenantStatus.ACTIVE)
-            throw new UnauthorizedException("La empresa está suspendida. Contacta al proveedor del servicio");
+        TenantStatus status = tenant.EffectiveStatus(DateTime.UtcNow);
+        if (status is TenantStatus.SUSPENDED or TenantStatus.PROVISIONING)
+            throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.CompanySuspended,
+                "La empresa está suspendida. Contacta al proveedor del servicio");
         _tenant.Use(tenant);
 
         User? user = await AuthBundle().FirstOrDefaultAsync(u => u.Username == request.Username, ct);
@@ -55,6 +58,10 @@ public sealed class AuthService : IAuthService
             throw new UnauthorizedException(BadCredentials);
         if (!user.IsActive)
             throw new UnauthorizedException("El usuario está desactivado. Contacta al administrador");
+        // Vencida o cancelada: solo entra el administrador, para renovar (el resto de la API queda bloqueada en el middleware).
+        if (TenantStatusRules.IsLocked(status) && !RoleNames(user).Contains(nameof(RoleName.ROLE_ADMIN)))
+            throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.CompanyExpired,
+                "La suscripción de la clínica venció. Pide al administrador que la renueve");
 
         List<BranchResponse> branches = user.Employee.EmployeeBranches
             .Where(eb => eb.Active)
@@ -110,11 +117,15 @@ public sealed class UserService : IUserService
 {
     private readonly TenantDbContext _db;
     private readonly IPasswordHasher _hasher;
+    private readonly ITenantContext _tenant;
+    private readonly IPlanLimitService _planLimits;
 
-    public UserService(TenantDbContext db, IPasswordHasher hasher)
+    public UserService(TenantDbContext db, IPasswordHasher hasher, ITenantContext tenant, IPlanLimitService planLimits)
     {
         _db = db;
         _hasher = hasher;
+        _tenant = tenant;
+        _planLimits = planLimits;
     }
 
     private IQueryable<User> Bundle() => _db.Users
@@ -207,6 +218,9 @@ public sealed class UserService : IUserService
 
     public async Task<UserSummaryResponse> RegisterUserAsync(RegisterRequest request, CancellationToken ct = default)
     {
+        if (_tenant.Current is { } currentTenant)
+            await _planLimits.AssertCanCreateUserAsync(currentTenant.Id, ct);
+
         string username = request.Username!.Trim();
         if (await _db.Users.AnyAsync(u => u.Username == username, ct))
             throw new BadRequestException("Username is already taken");

@@ -51,7 +51,7 @@ public sealed class TenantRegistry : ITenantRegistry
             await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
             var tenants = await db.Tenants.AsNoTracking()
-                .Where(t => t.Status == TenantStatus.ACTIVE).Take(2).ToListAsync(ct);
+                .Where(t => t.Status == TenantStatus.ACTIVE || t.Status == TenantStatus.TRIAL).Take(2).ToListAsync(ct);
             return tenants.Count == 1 ? tenants[0].ToInfo() : null;
         });
     }
@@ -122,6 +122,12 @@ public sealed class TenantMiddleware
 
     public TenantMiddleware(RequestDelegate next) => _next = next;
 
+    /// <summary>Lo único que puede usar una empresa vencida o cancelada (su administrador, para regularizar el pago).</summary>
+    private static readonly string[] LockedAllowed =
+    {
+        "/api/auth", "/api/user/info", "/api/subscriptions", "/api/plans", "/api/preferences/effective",
+    };
+
     public async Task InvokeAsync(HttpContext context, ITenantContext tenantContext, ITenantRegistry registry,
         ITenantResolver resolver)
     {
@@ -130,12 +136,18 @@ public sealed class TenantMiddleware
         if (context.User.Identity?.IsAuthenticated == true)
         {
             string? slug = context.User.FindFirst(AppClaims.Tenant)?.Value;
+            // La URL dice en qué clínica está el usuario (/<empresa>/...) y el frontend la envía en X-Tenant. Si no es la del
+            // token, se rechaza: nunca se muestran datos de una empresa bajo el nombre de otra.
+            string? urlTenant = context.Request.Headers[TenantResolver.Header].FirstOrDefault()?.Trim();
+            if (slug is not null && !string.IsNullOrEmpty(urlTenant)
+                && !string.Equals(urlTenant, slug, StringComparison.OrdinalIgnoreCase))
+                throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.TenantMismatch,
+                    "La sesión pertenece a otra empresa. Inicia sesión en esta clínica");
             if (slug is not null)
             {
                 TenantInfo tenant = await registry.FindBySlugAsync(slug, context.RequestAborted)
                     ?? throw new UnauthorizedException("La empresa de la sesión ya no existe");
-                if (tenant.Status != TenantStatus.ACTIVE)
-                    throw new StatusException(StatusCodes.Status403Forbidden, "La empresa está suspendida. Contacta al proveedor del servicio");
+                EnsureSessionAllowed(context, tenant);
                 tenantContext.Use(tenant);
             }
         }
@@ -144,11 +156,41 @@ public sealed class TenantMiddleware
                  && !context.Request.Path.StartsWithSegments("/api/auth")
                  && AccessRules.IsAnonymous(context.Request))
         {
-            // Portal público y catálogos abiertos: la empresa viene en la cabecera, el parámetro o el subdominio.
+            // Portal público y catálogos abiertos: la empresa viene en la cabecera X-Tenant (ruta /<empresa> del frontend).
             TenantInfo? tenant = await resolver.ResolveAnonymousAsync(context, ct: context.RequestAborted);
-            if (tenant is { Status: TenantStatus.ACTIVE }) tenantContext.Use(tenant);
+            if (tenant is not null && TenantStatusRules.IsOperational(tenant.EffectiveStatus(DateTime.UtcNow)))
+                tenantContext.Use(tenant);
         }
 
         await _next(context);
+    }
+
+    /// <summary>Estado de la empresa y sesiones cerradas por la plataforma (módulo de plataforma, §2 del plan).</summary>
+    private static void EnsureSessionAllowed(HttpContext context, TenantInfo tenant)
+    {
+        bool impersonated = context.User.HasClaim(c => c.Type == AppClaims.ImpersonatedBy);
+
+        // «Cerrar todas las sesiones»: vale el instante en que se emitió el token (nbf). La impersonación no se corta así.
+        if (!impersonated && tenant.SessionsRevokedAt is { } revokedAt
+            && long.TryParse(context.User.FindFirst("nbf")?.Value, out long nbf)
+            && DateTimeOffset.FromUnixTimeSeconds(nbf).UtcDateTime < revokedAt)
+            throw new CodedException(StatusCodes.Status401Unauthorized, ErrorCodes.SessionRevoked,
+                "Tu sesión fue cerrada. Vuelve a iniciar sesión");
+
+        TenantStatus status = tenant.EffectiveStatus(DateTime.UtcNow);
+        if (TenantStatusRules.IsOperational(status) || impersonated) return;
+
+        if (status == TenantStatus.SUSPENDED || status == TenantStatus.PROVISIONING)
+            throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.CompanySuspended,
+                "La empresa está suspendida. Contacta al proveedor del servicio");
+
+        // Vencida o cancelada: solo el administrador, y solo lo necesario para pagar.
+        bool isAdmin = context.User.HasAnyRole(Modules.Users.Domain.RoleName.ROLE_ADMIN);
+        bool allowedPath = LockedAllowed.Any(p => context.Request.Path.StartsWithSegments(p));
+        if (!isAdmin || !allowedPath)
+            throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.CompanyExpired,
+                isAdmin
+                    ? "La prueba gratis o la suscripción de la clínica venció. Renueva el plan para seguir usando el sistema"
+                    : "La suscripción de la clínica venció. Pide al administrador que la renueve");
     }
 }

@@ -9,12 +9,29 @@ namespace VetSaas.Modules.Users.Endpoints;
 
 public static class UserEndpoints
 {
+    private static readonly TimeSpan LoginWindow = TimeSpan.FromMinutes(15);
+
     public static void MapUserEndpoints(this WebApplication app)
     {
         var auth = app.MapGroup("/api/auth").WithTags("Auth");
 
-        auth.MapPost("/login", async (LoginRequest request, HttpContext context, IAuthService service, CancellationToken ct) =>
-            Results.Ok(await service.AuthenticateAsync(context, request, ct)));
+        auth.MapPost("/login", async (LoginRequest request, HttpContext context, AttemptLimiter limiter, IAuthService service,
+            CancellationToken ct) =>
+        {
+            // La empresa de la URL no es un secreto: lo que protege son las credenciales, así que se frena la fuerza bruta
+            // por IP y por usuario de cada empresa (cuentan todos los intentos, no solo los fallidos).
+            string tenant = context.Request.Headers["X-Tenant"].FirstOrDefault()?.Trim().ToLowerInvariant() ?? request.Company ?? "";
+            limiter.Check($"login-ip:{context.Connection.RemoteIpAddress}", 30, LoginWindow);
+            string? userKey = string.IsNullOrWhiteSpace(request.Username)
+                ? null
+                : $"login-user:{tenant}:{request.Username.Trim().ToLowerInvariant()}";
+            if (userKey is not null)
+                limiter.Check(userKey, 10, LoginWindow);
+            AuthResponse response = await service.AuthenticateAsync(context, request, ct);
+            if (userKey is not null)
+                limiter.Reset(userKey);
+            return Results.Ok(response);
+        });
 
         auth.MapPost("/select-branch", async (BranchSelectionRequest request, IAuthService service, CancellationToken ct) =>
             Results.Ok(await service.SelectBranchAsync(request.BranchId, ct)));
