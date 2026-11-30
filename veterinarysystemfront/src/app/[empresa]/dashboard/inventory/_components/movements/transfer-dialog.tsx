@@ -7,8 +7,8 @@ import { Loader2, Plus } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import type { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
-import { BranchService } from "@/app/dashboard/branche/services/branch-service";
+import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
+import { BranchService } from "@/app/[empresa]/dashboard/branche/services/branch-service";
 import { useUser } from "@/context/user-context";
 
 import { useDebouncedSearch } from "./use-debounced-search";

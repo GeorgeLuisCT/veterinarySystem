@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import DocumentTypeService from "@/app/dashboard/crm/customers/service/DocumentTypeService";
-import type { DocumentTypeResponse } from "@/app/dashboard/crm/customers/types/document-type-response";
-import type { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import DocumentTypeService from "@/app/[empresa]/dashboard/crm/customers/service/DocumentTypeService";
+import type { DocumentTypeResponse } from "@/app/[empresa]/dashboard/crm/customers/types/document-type-response";
+import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import PublicPortalService from "@/app/landing/service/public-portal-service";
 import type { PublicAnimalSummary } from "@/app/landing/types/public-portal.types";
 import { parseErrorMessage } from "@/app/landing/utils/helpers";

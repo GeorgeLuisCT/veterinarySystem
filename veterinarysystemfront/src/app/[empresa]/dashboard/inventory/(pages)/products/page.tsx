@@ -2,13 +2,13 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/lib/tenant-link";
 import { PlusCircle, Tags } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { useUser } from "@/context/user-context";
 import { ProductProvider } from "../../_context/product-context-type";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import MainInvetory from "../../_components/main-invetory";
 import { ProductForm } from "../../_components/product-form";
 import { PageContainer } from "@/components/page/page-container";

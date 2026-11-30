@@ -7,10 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Ban, Loader2, Pencil, PlusCircle, RotateCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
-import { categoryService } from "@/app/dashboard/inventory/_service/category-product-service";
-import { categorySchema, type CategoryProductRequest } from "@/app/dashboard/inventory/_types/category-product-request";
-import type { CategoryProductResponse } from "@/app/dashboard/inventory/_types/category-product-response";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
+import { categoryService } from "@/app/[empresa]/dashboard/inventory/_service/category-product-service";
+import { categorySchema, type CategoryProductRequest } from "@/app/[empresa]/dashboard/inventory/_types/category-product-request";
+import type { CategoryProductResponse } from "@/app/[empresa]/dashboard/inventory/_types/category-product-response";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import DataTable, { type Action } from "@/components/data-table";
 import { FloatingLabelInput } from "@/components/floating-label-input";

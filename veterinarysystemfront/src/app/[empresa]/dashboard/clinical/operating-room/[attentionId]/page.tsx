@@ -10,15 +10,15 @@ import { useToast } from "@/hooks/use-toast";
 import SurgicalReportService from "../../service/surgical-report-service";
 import { SurgicalReportDetailResponse } from "../../types/surgical-report-response";
 import { SurgicalReportStatusLabels } from "../../enums/surgical-report-status";
-import EmployeeService from "@/app/dashboard/staff/service/employee-service";
+import EmployeeService from "@/app/[empresa]/dashboard/staff/service/employee-service";
 import { RoleName } from "@/enums/role-name";
-import { EmployeeSummaryResponse } from "@/app/dashboard/staff/types/employee-summary-response";
-import { OperatingRoomService } from "@/app/dashboard/branche/services/operating-room-service";
+import { EmployeeSummaryResponse } from "@/app/[empresa]/dashboard/staff/types/employee-summary-response";
+import { OperatingRoomService } from "@/app/[empresa]/dashboard/branche/services/operating-room-service";
 import SurgicalReportForm, { Option, SurgicalReportFormHandle } from "../../components/operating-room/surgical-report-form";
-import { AttentionResponse } from "@/app/dashboard/schedule/types/attention-response";
-import AttentionService from "@/app/dashboard/schedule/service/attention-service";
+import { AttentionResponse } from "@/app/[empresa]/dashboard/schedule/types/attention-response";
+import AttentionService from "@/app/[empresa]/dashboard/schedule/service/attention-service";
 import PatientDetails from "../../components/consultory/patient-details";
-import { OperatingRoomResponse } from "@/app/dashboard/branche/types/operating-room-response";
+import { OperatingRoomResponse } from "@/app/[empresa]/dashboard/branche/types/operating-room-response";
 
 
 const ensureOption = (options: Option[], attentionId: number | null, label: string | null) => {

@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CalendarClock, ClipboardList, MoveRight, User } from "lucide-react";
-import type { SurgicalOrderResponse } from "@/app/dashboard/schedule/types/surgical-order-response";
-import { SurgicalOrderStatus } from "@/app/dashboard/schedule/enums/surgical-order-status";
+import type { SurgicalOrderResponse } from "@/app/[empresa]/dashboard/schedule/types/surgical-order-response";
+import { SurgicalOrderStatus } from "@/app/[empresa]/dashboard/schedule/enums/surgical-order-status";
 
 export default function SurgicalOrderCard({ order }: { order: SurgicalOrderResponse }) {
   const router = useRouter();

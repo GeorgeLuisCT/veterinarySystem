@@ -12,12 +12,12 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/context/user-context";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
-import { AdministrationRoute, AdministrationRouteLabels } from "@/app/dashboard/inventory/_enums/administration-route";
-import { ProductUnitType, ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
-import { FrequencyUnit, FrequencyUnitLabels } from "@/app/dashboard/clinical/enums/frequency-unit";
-import { ClinicalAttentionService } from "@/app/dashboard/clinical/service/clinical-attention-service";
-import { ClinicalAttentionDetailResponse } from "@/app/dashboard/clinical/types/clinical-attention-response";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
+import { AdministrationRoute, AdministrationRouteLabels } from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
+import { ProductUnitType, ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
+import { FrequencyUnit, FrequencyUnitLabels } from "@/app/[empresa]/dashboard/clinical/enums/frequency-unit";
+import { ClinicalAttentionService } from "@/app/[empresa]/dashboard/clinical/service/clinical-attention-service";
+import { ClinicalAttentionDetailResponse } from "@/app/[empresa]/dashboard/clinical/types/clinical-attention-response";
 import {
   PrescriptionTemplateQuickSearchResponse,
   PrescriptionTemplateResponse,

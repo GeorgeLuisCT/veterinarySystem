@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Clock, Stethoscope, MoveRight, Tags, PawPrint, MapPin, ClipboardList } from "lucide-react";
-import { AnimalSpeciesDetails } from "@/app/dashboard/crm/patients/enums/animal-species";
+import { AnimalSpeciesDetails } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import { LabRequestStatus } from "../../enums/lab-request-status";
 import { toneBorderLeft, type StatusTone } from "@/components/page/status-tone";
 

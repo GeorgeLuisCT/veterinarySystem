@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/tenant-link";
 import { MapPinned } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import FieldworkFarmsMain from "@/app/dashboard/fieldwork/components/fieldwork-farms-main";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import FieldworkFarmsMain from "@/app/[empresa]/dashboard/fieldwork/components/fieldwork-farms-main";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
 

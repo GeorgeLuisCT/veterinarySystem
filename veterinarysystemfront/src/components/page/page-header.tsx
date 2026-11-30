@@ -1,5 +1,5 @@
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/lib/tenant-link";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 

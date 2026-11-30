@@ -1,34 +1,34 @@
 "use client";
 
-import ClinicalServiceService from "@/app/dashboard/clinical/service/clinical-service-service";
+import ClinicalServiceService from "@/app/[empresa]/dashboard/clinical/service/clinical-service-service";
 import {
   ClinicalServiceQuickSearchResponse,
   ClinicalServiceResponse,
-} from "@/app/dashboard/clinical/types/clinical-service-response";
+} from "@/app/[empresa]/dashboard/clinical/types/clinical-service-response";
 import {
   AnimalSpecies,
   AnimalSpeciesLabels,
-} from "@/app/dashboard/crm/patients/enums/animal-species";
-import AnimalService from "@/app/dashboard/crm/patients/service/animal-service";
-import { AnimalQuickSearchResponse } from "@/app/dashboard/crm/patients/types/animal-quick-search-response";
+} from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
+import AnimalService from "@/app/[empresa]/dashboard/crm/patients/service/animal-service";
+import { AnimalQuickSearchResponse } from "@/app/[empresa]/dashboard/crm/patients/types/animal-quick-search-response";
 import {
   QuickAnimalView,
   QUICK_ANIMAL_DESCRIPTION,
   QUICK_ANIMAL_TITLE,
   useQuickAnimalView,
   type QuickCreatedAnimal,
-} from "@/app/dashboard/crm/patients/components/quick-animal-view";
+} from "@/app/[empresa]/dashboard/crm/patients/components/quick-animal-view";
 import {
   AdministrationRoute,
   AdministrationRouteLabels,
-} from "@/app/dashboard/inventory/_enums/administration-route";
+} from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
 import {
   ProductUnitType,
   ProductUnitTypeLabels,
-} from "@/app/dashboard/inventory/_enums/product-unit-type";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
-import { ProductQuickSearchResponse } from "@/app/dashboard/inventory/_types/product-response";
-import { EmployeeService } from "@/app/dashboard/staff/service/employee-service";
+} from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
+import { ProductQuickSearchResponse } from "@/app/[empresa]/dashboard/inventory/_types/product-response";
+import { EmployeeService } from "@/app/[empresa]/dashboard/staff/service/employee-service";
 import { FloatingLabelInput } from "@/components/floating-label-input";
 import { FloatingLabelMultiSelect } from "@/components/floating-label-multi-select";
 import { FloatingLabelSelect } from "@/components/floating-label-select";

@@ -8,7 +8,7 @@ import CashSessionService from "../_service/cash-session.service";
 import { Eye } from "lucide-react";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 import CashHistoryFilters, { DEFAULTS, defaultDateRange, FiltersShape } from "./cash-history-filters";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { useUser } from "@/context/user-context";
 import { format } from "date-fns";
 import { useCashHistoryContext } from "../_hooks/cash-history-context";

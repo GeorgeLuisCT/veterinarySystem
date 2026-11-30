@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { FloatingLabelMultiSelect, type Option } from "@/components/floating-label-multi-select";
-import { AnimalSpecies, AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
+import { AnimalSpecies, AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 
 const SPECIES_OPTIONS: Option<AnimalSpecies>[] = (Object.values(AnimalSpecies) as AnimalSpecies[]).map((value) => ({
   value,

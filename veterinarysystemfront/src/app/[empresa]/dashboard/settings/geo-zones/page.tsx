@@ -1,7 +1,7 @@
 "use client";
 
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
-import { ZonesTable } from "@/app/dashboard/fieldwork/components/fieldwork-farms-main";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
+import { ZonesTable } from "@/app/[empresa]/dashboard/fieldwork/components/fieldwork-farms-main";
 import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
 import { SETTINGS_URL } from "@/config/settings";

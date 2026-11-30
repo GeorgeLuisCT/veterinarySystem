@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Download, Loader2, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";

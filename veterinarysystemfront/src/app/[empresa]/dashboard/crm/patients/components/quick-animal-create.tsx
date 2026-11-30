@@ -8,7 +8,7 @@ import { FloatingLabelInput } from "@/components/floating-label-input";
 import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import CustomerService from "@/app/dashboard/crm/customers/service/customer-service";
+import CustomerService from "@/app/[empresa]/dashboard/crm/customers/service/customer-service";
 import AnimalService from "../service/animal-service";
 import { AnimalSpecies, AnimalSpeciesLabels, AnimalSpeciesOptions } from "../enums/animal-species";
 

@@ -3,9 +3,9 @@
 import * as React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldVisitResponse } from "../../types/visit-response";
-import { AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
-import { ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
-import { AdministrationRouteLabels } from "@/app/dashboard/inventory/_enums/administration-route";
+import { AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
+import { ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
+import { AdministrationRouteLabels } from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
 
 export default function ServicesCard({ visit, loading }: { visit: FieldVisitResponse | null; loading: boolean; }) {
   return (

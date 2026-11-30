@@ -6,7 +6,7 @@ import type { VehicleStockResponse } from "../../types/vehicle-response";
 import type { PaginatedResponse } from "@/types/paginated-response";
 import DataTable from "@/components/data-table";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import { ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 import { PageSection } from "@/components/page/page-section";
 
 export default function VehicleInventoryCard({

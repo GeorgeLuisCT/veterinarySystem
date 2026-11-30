@@ -1,6 +1,6 @@
 "use client";
 
-import EmployeeService from "@/app/dashboard/staff/service/employee-service";
+import EmployeeService from "@/app/[empresa]/dashboard/staff/service/employee-service";
 import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

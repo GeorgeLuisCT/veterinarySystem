@@ -3,11 +3,11 @@
 import { Pill, Stethoscope, FlaskConical } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import ClinicalServicesMain from "@/app/dashboard/clinical/components/clinical-service-main";
-import { PrescriptionTemplatesMain } from "@/app/dashboard/clinical/components/prescription-templates-main";
-import { LaboratoryTestsMain } from "@/app/dashboard/clinical/components/laboratory-tests-main";
+import ClinicalServicesMain from "@/app/[empresa]/dashboard/clinical/components/clinical-service-main";
+import { PrescriptionTemplatesMain } from "@/app/[empresa]/dashboard/clinical/components/prescription-templates-main";
+import { LaboratoryTestsMain } from "@/app/[empresa]/dashboard/clinical/components/laboratory-tests-main";
 
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
 

@@ -6,9 +6,9 @@ import { Loader2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
-import MedicalRecordService from "@/app/dashboard/clinical/service/medical-record-service";
-import { MedicalRecordSummaryResponse } from "@/app/dashboard/clinical/types/medical-record-response";
-import { MedicalRecordCategory, MedicalRecordCategoryLabels } from "@/app/dashboard/clinical/enums/medical-record-category";
+import MedicalRecordService from "@/app/[empresa]/dashboard/clinical/service/medical-record-service";
+import { MedicalRecordSummaryResponse } from "@/app/[empresa]/dashboard/clinical/types/medical-record-response";
+import { MedicalRecordCategory, MedicalRecordCategoryLabels } from "@/app/[empresa]/dashboard/clinical/enums/medical-record-category";
 
 function formatDate(iso: string): string {
   try {

@@ -1,10 +1,10 @@
 "use client";
 
-import { OperatingRoomService } from "@/app/dashboard/branche/services/operating-room-service";
-import { OperatingRoomResponse } from "@/app/dashboard/branche/types/operating-room-response";
-import ClinicalServiceService from "@/app/dashboard/clinical/service/clinical-service-service";
-import { ClinicalServiceQuickSearchResponse } from "@/app/dashboard/clinical/types/clinical-service-response";
-import AnimalService from "@/app/dashboard/crm/patients/service/animal-service";
+import { OperatingRoomService } from "@/app/[empresa]/dashboard/branche/services/operating-room-service";
+import { OperatingRoomResponse } from "@/app/[empresa]/dashboard/branche/types/operating-room-response";
+import ClinicalServiceService from "@/app/[empresa]/dashboard/clinical/service/clinical-service-service";
+import { ClinicalServiceQuickSearchResponse } from "@/app/[empresa]/dashboard/clinical/types/clinical-service-response";
+import AnimalService from "@/app/[empresa]/dashboard/crm/patients/service/animal-service";
 import {
   QuickAnimalView,
   QUICK_ANIMAL_DESCRIPTION,
@@ -12,12 +12,12 @@ import {
   quickAnimalLabel,
   useQuickAnimalView,
   type QuickCreatedAnimal,
-} from "@/app/dashboard/crm/patients/components/quick-animal-view";
-import { AnimalSummaryResponse } from "@/app/dashboard/crm/patients/types/animal-summary-response";
-import SurgicalOrderService from "@/app/dashboard/schedule/service/surgical-order-service";
-import { CreateSurgicalOrderRequest, createSurgicalOrderSchema } from "@/app/dashboard/schedule/types/surgical-order-request";
-import EmployeeService from "@/app/dashboard/staff/service/employee-service";
-import { EmployeeSummaryResponse } from "@/app/dashboard/staff/types/employee-summary-response";
+} from "@/app/[empresa]/dashboard/crm/patients/components/quick-animal-view";
+import { AnimalSummaryResponse } from "@/app/[empresa]/dashboard/crm/patients/types/animal-summary-response";
+import SurgicalOrderService from "@/app/[empresa]/dashboard/schedule/service/surgical-order-service";
+import { CreateSurgicalOrderRequest, createSurgicalOrderSchema } from "@/app/[empresa]/dashboard/schedule/types/surgical-order-request";
+import EmployeeService from "@/app/[empresa]/dashboard/staff/service/employee-service";
+import { EmployeeSummaryResponse } from "@/app/[empresa]/dashboard/staff/types/employee-summary-response";
 import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";

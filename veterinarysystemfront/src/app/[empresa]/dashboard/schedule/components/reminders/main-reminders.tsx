@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimalSpecies, AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
+import { AnimalSpecies, AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import DataTable, { type Action } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

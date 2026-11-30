@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import type {
   ProductQuickSearchResponse,
   SaleModeSummary,
-} from "@/app/dashboard/inventory/_types/product-response";
+} from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 import type { BillableServiceItem } from "../_types/billable-service";
 import { SaleItemKind } from "../_types/sale-enums";
 import type { SaleItemRequest } from "../_types/sale-request"; // Usamos el tipo Zod inferido

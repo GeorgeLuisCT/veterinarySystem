@@ -26,6 +26,8 @@ Cómo se aplica en el código (`backend/src/VetSaas/Shared/Infrastructure`):
    - con sesión: claim `tenant` del JWT (manda siempre sobre cabeceras);
    - sin sesión (login, `/api/public/**`): `company` en el cuerpo del login → cabecera `X-Tenant` → `?company=` →
      subdominio (`Tenancy:BaseDomain`) → la única empresa activa, si solo hay una.
+   - El frontend toma la empresa de la ruta (`/<empresa>/...`) y la envía en `X-Tenant`; con sesión, si no coincide con
+     la del JWT se responde 403. Ver ADR 0002.
 2. **Aislamiento** (`Persistence/TenantSchemaSupport.cs`): `TenantSchemaConnectionInterceptor` ejecuta
    `SET search_path TO "t_<slug>", public` al abrir cada conexión del `TenantDbContext`. Sin empresa resuelta no se
    abre conexión de negocio (excepción). El nombre del schema se valida siempre contra la expresión del slug.

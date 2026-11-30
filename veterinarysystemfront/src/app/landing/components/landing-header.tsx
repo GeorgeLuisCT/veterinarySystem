@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/tenant-link";
 import { Dog, HeartPulse, Sun, Users } from "lucide-react";
 
 export function LandingHeader() {

@@ -9,7 +9,7 @@ import { ReportsFilterCard } from "./components/reports-filter-card";
 import { ReportsDashboardView } from "./components/reports-dashboard-view";
 import { fetchReportsDashboard } from "@/services/reporting/reporting-service";
 import { ReportModule, ReportsDashboard, ReportsFiltersState } from "@/types/reporting";
-import { UserInfo } from "@/app/dashboard/security/users/types/user-info";
+import { UserInfo } from "@/app/[empresa]/dashboard/security/users/types/user-info";
 
 const DEFAULT_RANGE = {
   from: subDays(new Date(), 29),

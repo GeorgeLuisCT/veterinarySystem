@@ -10,7 +10,7 @@ import { getAaxiosErrorMessage } from "@/helpers/error";
 import SalesFilters, { DEFAULTS, defaultDateRange, FiltersShape } from "./sales-history-filters";
 import { Badge } from "@/components/ui/badge";
 import { SalesDocumentTypeLabels, SaleStatus, SaleStatusLabels } from "../_types/sale-enums";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { useUser } from "@/context/user-context";
 import { format } from "date-fns";
 import { useSalesHistoryContext } from "../_hooks/sales-history-context";

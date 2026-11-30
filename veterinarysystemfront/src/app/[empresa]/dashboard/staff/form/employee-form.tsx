@@ -13,8 +13,8 @@ import {
   employeeUpdateSchema,
   type EmployeeRequest,
 } from "../types/employee-request";
-import { BranchService } from "@/app/dashboard/branche/services/branch-service";
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import { BranchService } from "@/app/[empresa]/dashboard/branche/services/branch-service";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { FloatingLabelInput } from "@/components/floating-label-input";
 import { FloatingLabelMultiSelect } from "@/components/floating-label-multi-select";
 import EmployeeService from "../service/employee-service";

@@ -1,10 +1,10 @@
 "use client";
 
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import {
   ProductQuickSearchResponse,
   SaleModeSummary,
-} from "@/app/dashboard/inventory/_types/product-response";
+} from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
@@ -13,7 +13,8 @@ import { getAaxiosErrorMessage } from "@/helpers/error";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BoxIcon, PlusCircle, Sparkles } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import AddProductsSection from "../../../_components/add-products-section";

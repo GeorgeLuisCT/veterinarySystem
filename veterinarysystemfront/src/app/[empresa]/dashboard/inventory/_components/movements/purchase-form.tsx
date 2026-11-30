@@ -5,7 +5,7 @@ import { UseFormReturn } from "react-hook-form";
 import { SupplierQuickSearchResponse } from "../../_types/supplier-response";
 import { Form, FormField, FormControl, FormItem, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { purchaseCreateBaseSchema } from "../../_types/inventory-movement-request";
 import { z } from "zod";
 import { FloatingLabelSelect } from "@/components/floating-label-select";

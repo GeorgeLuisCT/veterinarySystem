@@ -11,7 +11,7 @@ import type {
 } from "../../types/medical-history-response";
 import { LabRequestStatusLabels } from "../../enums/lab-request-status";
 import { PageSection } from "@/components/page/page-section";
-import { LabUnit, LabUnitSymbols } from "@/app/dashboard/clinical/enums/lab-unit";
+import { LabUnit, LabUnitSymbols } from "@/app/[empresa]/dashboard/clinical/enums/lab-unit";
 
 const EmptyState = ({ icon: Icon, message }: { icon: React.ComponentType<{ className?: string }>; message: string }) => (
   <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">

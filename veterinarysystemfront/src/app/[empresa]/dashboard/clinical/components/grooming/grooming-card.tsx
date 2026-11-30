@@ -6,9 +6,9 @@ import { Clock, Scissors, MoveRight, Tags, PawPrint, Eye, ClipboardList } from "
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation";
-import { AnimalSpeciesDetails } from "@/app/dashboard/crm/patients/enums/animal-species";
-import type { AnimalBasicResponse } from "@/app/dashboard/crm/patients/types/animal-basic-response";
+import { useRouter } from "@/lib/navigation";
+import { AnimalSpeciesDetails } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
+import type { AnimalBasicResponse } from "@/app/[empresa]/dashboard/crm/patients/types/animal-basic-response";
 import { toneBorderLeft, type StatusTone } from "@/components/page/status-tone";
 
 export type GroomingCardData = {

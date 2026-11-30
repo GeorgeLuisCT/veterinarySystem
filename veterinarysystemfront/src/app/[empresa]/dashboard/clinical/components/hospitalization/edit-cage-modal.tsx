@@ -10,12 +10,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import { cageSchema } from "@/app/dashboard/clinical/types/cage-request";
-import CageService from "@/app/dashboard/clinical/service/cage-service";
-import { CageResponse } from "@/app/dashboard/clinical/types/cage-response";
+import { cageSchema } from "@/app/[empresa]/dashboard/clinical/types/cage-request";
+import CageService from "@/app/[empresa]/dashboard/clinical/service/cage-service";
+import { CageResponse } from "@/app/[empresa]/dashboard/clinical/types/cage-response";
 import { FloatingLabelInput } from "@/components/floating-label-input";
 import { FloatingLabelSelect } from "@/components/floating-label-select";
-import { BranchService } from "@/app/dashboard/branche/services/branch-service";
+import { BranchService } from "@/app/[empresa]/dashboard/branche/services/branch-service";
 import { CageSizeOptions } from "../../enums/cage-size";
 
 interface Props {

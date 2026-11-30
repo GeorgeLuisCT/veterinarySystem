@@ -1,5 +1,5 @@
 import axios from "axios";
-import Cookies from "js-cookie";
+import { getSessionToken } from "@/services/session";
 import { getTenant } from "@/services/tenant";
 
 const api = axios.create({
@@ -11,11 +11,12 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = Cookies.get("token");
+  const token = getSessionToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  // Sin sesión (login, portal público) el backend necesita saber a qué empresa va la petición.
+  // La empresa de la URL (/<empresa>/...). Sin sesión dice a qué clínica va la petición; con sesión, el backend
+  // comprueba que coincida con la del token (403 si no).
   const tenant = getTenant();
   if (tenant) {
     config.headers["X-Tenant"] = tenant;

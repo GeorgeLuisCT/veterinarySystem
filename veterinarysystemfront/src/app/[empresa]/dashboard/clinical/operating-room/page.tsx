@@ -14,10 +14,10 @@ import { SurgicalOrderStatus } from "../../schedule/enums/surgical-order-status"
 import SurgicalOrderService from "../../schedule/service/surgical-order-service";
 import type { SurgicalOrderResponse } from "../../schedule/types/surgical-order-response";
 
-import { AttentionStatus } from "@/app/dashboard/schedule/enums/attention-status";
-import { AttentionType } from "@/app/dashboard/schedule/enums/attention-type";
-import AttentionService from "@/app/dashboard/schedule/service/attention-service";
-import type { AttentionResponse } from "@/app/dashboard/schedule/types/attention-response";
+import { AttentionStatus } from "@/app/[empresa]/dashboard/schedule/enums/attention-status";
+import { AttentionType } from "@/app/[empresa]/dashboard/schedule/enums/attention-type";
+import AttentionService from "@/app/[empresa]/dashboard/schedule/service/attention-service";
+import type { AttentionResponse } from "@/app/[empresa]/dashboard/schedule/types/attention-response";
 
 import { CreateSurgicalOrderModal } from "../components/operating-room/create-surgical-order-modal";
 import SurgeryCard, { type SurgeryCardData } from "../components/operating-room/surgery-card";
@@ -29,7 +29,7 @@ import SurgicalOrderCard from "../components/operating-room/surgical-order-card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page/page-header";
 import { PageContainer } from "@/components/page/page-container";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 
 function formatLocalDate(d: Date): string {
   const y = d.getFullYear();

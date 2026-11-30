@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter, useParams } from "next/navigation";
+import Link from "@/lib/tenant-link";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { useToast } from "@/hooks/use-toast";
 
 import DashboardLayoutSection from "../../../dashboard-layout-section";

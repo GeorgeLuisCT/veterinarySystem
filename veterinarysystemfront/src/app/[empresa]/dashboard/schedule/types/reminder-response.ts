@@ -1,4 +1,4 @@
-import { AnimalSpecies } from "@/app/dashboard/crm/patients/enums/animal-species";
+import { AnimalSpecies } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import { ReminderStatus } from "../enums/reminder-status";
 import { ReminderType } from "../enums/reminder-type";
 

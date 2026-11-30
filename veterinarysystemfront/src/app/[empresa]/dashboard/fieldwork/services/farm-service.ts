@@ -1,8 +1,8 @@
 import api from '@/services/api';
 import { PaginatedResponse } from '@/types/paginated-response';
-import { CreateFarmRequest, UpdateFarmRequest } from '@/app/dashboard/fieldwork/types/farm-request';
-import { FarmListParams, FarmResponse, FarmSummaryResponse } from '@/app/dashboard/fieldwork/types/farm-response';
-import { FarmQuickSearchResponse } from '@/app/dashboard/fieldwork/types/farm-quick-search-response';
+import { CreateFarmRequest, UpdateFarmRequest } from '@/app/[empresa]/dashboard/fieldwork/types/farm-request';
+import { FarmListParams, FarmResponse, FarmSummaryResponse } from '@/app/[empresa]/dashboard/fieldwork/types/farm-response';
+import { FarmQuickSearchResponse } from '@/app/[empresa]/dashboard/fieldwork/types/farm-quick-search-response';
 
 export const FarmService = {
   list: async (

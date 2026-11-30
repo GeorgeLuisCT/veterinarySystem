@@ -5,8 +5,8 @@ import { AlertTriangle, CalendarClock, PawPrint } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { ClinicalHistoryPatientInfo } from "../../types/medical-history-response";
-import { AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
-import { AnimalSexLabels } from "@/app/dashboard/crm/patients/enums/animal-sex";
+import { AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
+import { AnimalSexLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-sex";
 
 interface Props {
   patient: ClinicalHistoryPatientInfo;

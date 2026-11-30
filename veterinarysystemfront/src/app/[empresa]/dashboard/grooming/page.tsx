@@ -1,15 +1,15 @@
 // app/dashboard/grooming/page.tsx
 "use client";
 
-import { AnimalBasicResponse } from "@/app/dashboard/crm/patients/types/animal-basic-response";
-import NewAttentionModal from "@/app/dashboard/schedule/components/new-attention-modal";
+import { AnimalBasicResponse } from "@/app/[empresa]/dashboard/crm/patients/types/animal-basic-response";
+import NewAttentionModal from "@/app/[empresa]/dashboard/schedule/components/new-attention-modal";
 import {
   AttentionStatus,
   AttentionStatusLabels,
-} from "@/app/dashboard/schedule/enums/attention-status";
-import { AttentionType } from "@/app/dashboard/schedule/enums/attention-type";
-import AttentionService from "@/app/dashboard/schedule/service/attention-service";
-import type { AttentionResponse } from "@/app/dashboard/schedule/types/attention-response";
+} from "@/app/[empresa]/dashboard/schedule/enums/attention-status";
+import { AttentionType } from "@/app/[empresa]/dashboard/schedule/enums/attention-type";
+import AttentionService from "@/app/[empresa]/dashboard/schedule/service/attention-service";
+import type { AttentionResponse } from "@/app/[empresa]/dashboard/schedule/types/attention-response";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";

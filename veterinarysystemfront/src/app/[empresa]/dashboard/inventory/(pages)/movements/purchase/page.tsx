@@ -1,6 +1,6 @@
 "use client";
 
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import MainInventoryPurchases from "../../../_components/main-inventory-purchases";
 import { PageContainer } from "@/components/page/page-container";
 

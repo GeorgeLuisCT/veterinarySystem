@@ -6,7 +6,7 @@ import {
   SalesDocumentType,
   SaleStatus,
 } from "../_types/sale-enums";
-import { ProductUnitType } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import { ProductUnitType } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 
 
 export type SaleListParams = {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormControl, FormMessage } from "@/components/ui/form";
 import { Loader2 } from "lucide-react";
 import ProductService from "../_service/product-service";
-import { BranchService } from "@/app/dashboard/branche/services/branch-service";
+import { BranchService } from "@/app/[empresa]/dashboard/branche/services/branch-service";
 import { categoryService } from "../_service/category-product-service";
 import { useProductContext } from "../_context/product-context-type";
 import { productCreateSchema, ProductRequest, productUpdateSchema } from "../_types/product-request";
@@ -19,7 +19,7 @@ import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { FloatingLabelMultiSelect } from "@/components/floating-label-multi-select";
 import { ProductSaleModeForm } from "./product-sale-mode-form";
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { CategoryProductResponse } from "../_types/category-product-response";
 import {
   getProductPresentationTypeLabel,

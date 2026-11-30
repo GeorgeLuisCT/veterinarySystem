@@ -3,10 +3,10 @@
 import * as React from "react";
 import { PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SupplierProvider } from "@/app/dashboard/inventory/_context/supplier-context";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
-import MainSupplier from "@/app/dashboard/inventory/_components/main-supplier";
-import { SupplierForm } from "@/app/dashboard/inventory/_components/supplier-form";
+import { SupplierProvider } from "@/app/[empresa]/dashboard/inventory/_context/supplier-context";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
+import MainSupplier from "@/app/[empresa]/dashboard/inventory/_components/main-supplier";
+import { SupplierForm } from "@/app/[empresa]/dashboard/inventory/_components/supplier-form";
 import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
 

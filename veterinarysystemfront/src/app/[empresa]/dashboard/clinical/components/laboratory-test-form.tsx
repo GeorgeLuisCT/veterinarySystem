@@ -20,8 +20,8 @@ import {
 } from "../types/laboratory-test-request";
 import { LaboratoryTestResponse } from "../types/laboratory-test-response";
 import LaboratoryTestService from "../service/laboratory-test-service";
-import LaboratoryService from "@/app/dashboard/branche/services/laboratory-service";
-import { LaboratoryResponse } from "@/app/dashboard/branche/types/laboratory-response";
+import LaboratoryService from "@/app/[empresa]/dashboard/branche/services/laboratory-service";
+import { LaboratoryResponse } from "@/app/[empresa]/dashboard/branche/types/laboratory-response";
 import { useToast } from "@/hooks/use-toast";
 import { LabValueType } from "../enums/lab-value-type";
 import { LabUnit, LabUnitLabels, LabUnitSymbols } from "../enums/lab-unit";

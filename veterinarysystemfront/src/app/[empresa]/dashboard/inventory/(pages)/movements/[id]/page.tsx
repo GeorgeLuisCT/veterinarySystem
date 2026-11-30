@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
@@ -21,14 +22,14 @@ import {
 import { PageHeader } from "@/components/page/page-header";
 import { PageSection } from "@/components/page/page-section";
 import { SummaryPanel, SummaryItem } from "@/components/page/summary-panel";
-import { ExpirationBadge } from "@/app/dashboard/inventory/_components/expiration-badge";
+import { ExpirationBadge } from "@/app/[empresa]/dashboard/inventory/_components/expiration-badge";
 
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import { InventoryMovementResponse } from "@/app/dashboard/inventory/_types/inventory-movement-response";
-import InventoryMovementService from "@/app/dashboard/inventory/_service/inventory-movement-service";
-import { ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
-import { InventoryMovementTypeLabels } from "@/app/dashboard/inventory/_enums/inventory-movement-type";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import { InventoryMovementResponse } from "@/app/[empresa]/dashboard/inventory/_types/inventory-movement-response";
+import InventoryMovementService from "@/app/[empresa]/dashboard/inventory/_service/inventory-movement-service";
+import { ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
+import { InventoryMovementTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/inventory-movement-type";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { PageContainer } from "@/components/page/page-container";
 
 const formatDate = (value?: string | null, withTime = false) => {

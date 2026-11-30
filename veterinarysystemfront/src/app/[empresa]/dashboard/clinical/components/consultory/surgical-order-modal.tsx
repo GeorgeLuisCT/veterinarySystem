@@ -13,11 +13,11 @@ import {
 } from "../../types/clinical-attention-request";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { ClinicalAttentionService } from "../../service/clinical-attention-service";
-import { SurgicalOrderStatus } from "@/app/dashboard/schedule/enums/surgical-order-status";
+import { SurgicalOrderStatus } from "@/app/[empresa]/dashboard/schedule/enums/surgical-order-status";
 import { ClinicalAttentionDetailResponse } from "../../types/clinical-attention-response";
 import { useUser } from "@/context/user-context";
 import ClinicalServiceService from "../../service/clinical-service-service";
-import { OperatingRoomService } from "@/app/dashboard/branche/services/operating-room-service";
+import { OperatingRoomService } from "@/app/[empresa]/dashboard/branche/services/operating-room-service";
 
 type CommonProps = {
   id: number;

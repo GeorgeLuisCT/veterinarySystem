@@ -4,7 +4,7 @@ import {
   ClinicalHistoryAnimalSummaryResponse,
   ClinicalHistoryDetailResponse,
 } from "../types/medical-history-response";
-import { AnimalSpecies } from "@/app/dashboard/crm/patients/enums/animal-species";
+import { AnimalSpecies } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 
 export interface ClinicalHistoryListParams {
   page?: number;

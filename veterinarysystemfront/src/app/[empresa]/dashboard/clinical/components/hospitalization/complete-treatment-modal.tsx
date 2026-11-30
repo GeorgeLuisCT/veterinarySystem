@@ -24,8 +24,8 @@ import {
 import HospitalizationService from "../../service/hospitalization-service";
 import { HospitalizationResponse, TreatmentScheduleResponse } from "../../types/hospitalization-response";
 import { useUser } from "@/context/user-context";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
-import { ProductUnitType, ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
+import { ProductUnitType, ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 import { z } from "zod";
 
 type UpdateTreatmentScheduleFormValues = z.input<typeof updateTreatmentScheduleSchema>;

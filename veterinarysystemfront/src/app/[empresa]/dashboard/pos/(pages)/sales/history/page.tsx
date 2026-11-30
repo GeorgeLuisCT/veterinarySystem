@@ -3,8 +3,8 @@
 import * as React from "react";
 import { PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
-import { useRouter } from "next/navigation";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
+import { useRouter } from "@/lib/navigation";
 import MainSales from "../../../_components/main-history-sales";
 import { SalesHistoryProvider } from "../../../_hooks/sales-history-context";
 import { PageContainer } from "@/components/page/page-container";

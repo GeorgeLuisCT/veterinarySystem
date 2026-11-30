@@ -7,11 +7,11 @@ import { FaUserMd } from "react-icons/fa";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AnimalSpeciesDetails } from "@/app/dashboard/crm/patients/enums/animal-species";
-import { AttentionStatus, AttentionStatusDetails } from "@/app/dashboard/schedule/enums/attention-status";
-import { AttentionType, AttentionTypeDetails, AttentionTypeLabels } from "@/app/dashboard/schedule/enums/attention-type";
+import { AnimalSpeciesDetails } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
+import { AttentionStatus, AttentionStatusDetails } from "@/app/[empresa]/dashboard/schedule/enums/attention-status";
+import { AttentionType, AttentionTypeDetails, AttentionTypeLabels } from "@/app/[empresa]/dashboard/schedule/enums/attention-type";
 import { formatCheckInTime } from "@/utils/farmated-dates";
-import type { AttentionResponse } from "@/app/dashboard/schedule/types/attention-response";
+import type { AttentionResponse } from "@/app/[empresa]/dashboard/schedule/types/attention-response";
 
 interface AttentionCardProps {
   attention: AttentionResponse;

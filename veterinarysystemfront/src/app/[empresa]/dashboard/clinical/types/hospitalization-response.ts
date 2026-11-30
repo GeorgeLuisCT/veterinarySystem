@@ -1,7 +1,7 @@
 import { HospitalizationStatus } from "../enums/hospitalization-status";
 import { AdmissionTiming } from "../enums/admission-timing";
 import { HospitalizationCause } from "../enums/hospitalization-cause";
-import { ProductUnitType } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import { ProductUnitType } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 
 export interface HospitalizationSummaryResponse {
   id: number;

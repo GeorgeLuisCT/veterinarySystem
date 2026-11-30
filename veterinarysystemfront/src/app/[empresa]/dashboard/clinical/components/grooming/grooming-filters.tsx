@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { GroomingStatus, GroomingStatusLabels } from "@/app/dashboard/grooming/enums/grooming-status";
+import { GroomingStatus, GroomingStatusLabels } from "@/app/[empresa]/dashboard/grooming/enums/grooming-status";
 
 export type GroomingFilters = {
   status: "ALL" | "WAITING" | GroomingStatus;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -19,7 +19,7 @@ import { SaleStatus } from "../../../_types/sale-enums";
 
 import { PageHeader } from "@/components/page/page-header";
 import { PageContainer } from "@/components/page/page-container";
-import { SalesDocumentTypeLabels } from "@/app/dashboard/pos/_types/sale-enums";
+import { SalesDocumentTypeLabels } from "@/app/[empresa]/dashboard/pos/_types/sale-enums";
 export default function PendingSalesPage() {
   const [sales, setSales] = useState<SaleSummaryResponse[]>([]);
   const [loading, setLoading] = useState(true);

@@ -4,18 +4,18 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { PlusCircle, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import AttentionService from "@/app/dashboard/schedule/service/attention-service";
+import AttentionService from "@/app/[empresa]/dashboard/schedule/service/attention-service";
 import ClinicalAttentionService from "../service/clinical-attention-service";
-import { AttentionStatus } from "@/app/dashboard/schedule/enums/attention-status";
-import { AttentionType } from "@/app/dashboard/schedule/enums/attention-type";
+import { AttentionStatus } from "@/app/[empresa]/dashboard/schedule/enums/attention-status";
+import { AttentionType } from "@/app/[empresa]/dashboard/schedule/enums/attention-type";
 import { ClinicalAttentionStatus } from "../enums/clinical-attention-status";
-import type { AttentionResponse } from "@/app/dashboard/schedule/types/attention-response";
+import type { AttentionResponse } from "@/app/[empresa]/dashboard/schedule/types/attention-response";
 import type { ClinicalAttentionSummaryResponse } from "../types/clinical-attention-response";
 import ConsultationCard from "../components/consultory/consultation-card";
 import ConsultoryFilters, {
   type ConsultoryFilters as Filters,
 } from "../components/consultory/consultation-filters";
-import NewAttentionModal from "@/app/dashboard/schedule/components/new-attention-modal";
+import NewAttentionModal from "@/app/[empresa]/dashboard/schedule/components/new-attention-modal";
 import { AnimalBasicResponse } from "../../crm/patients/types/animal-basic-response";
 import { useUser } from "@/context/user-context";
 import DashboardLayoutSection from "../../dashboard-layout-section";

@@ -1,19 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 
+/**
+ * - `/<empresa>/dashboard/**` sin sesión → `/<empresa>/login`. La cookie del token va limitada a `/<empresa>`, así que
+ *   una sesión de otra clínica nunca llega aquí.
+ * - Rutas antiguas sin empresa (`/dashboard/**`, `/login`) → `/`, donde se elige la clínica.
+ */
 export function middleware(req: NextRequest) {
-  console.log("Middleware ejecutado en:", req.nextUrl.pathname);
+  const [first, second] = req.nextUrl.pathname.split("/").filter(Boolean);
 
-  const token = req.cookies.get("token")?.value;
-
-  if (!token && req.nextUrl.pathname.startsWith("/dashboard")) {
-    console.log("❌ No hay token, redirigiendo a login...");
-    return NextResponse.redirect(new URL("/login", req.url));
+  if (first === "dashboard" || first === "login") {
+    return NextResponse.redirect(new URL("/", req.url));
   }
 
-  console.log("✅ Token encontrado, permitiendo acceso");
+  if (second === "dashboard" && !req.cookies.get("token")?.value) {
+    return NextResponse.redirect(new URL(`/${first}/login`, req.url));
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*"], 
+  matcher: ["/dashboard/:path*", "/login", "/:empresa/dashboard/:path*"],
 };

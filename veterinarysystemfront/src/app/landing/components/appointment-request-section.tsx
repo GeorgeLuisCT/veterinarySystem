@@ -5,10 +5,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { HeartPulse, Stethoscope, Syringe } from "lucide-react";
 
-import type { DocumentTypeResponse } from "@/app/dashboard/crm/customers/types/document-type-response";
-import type { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
-import { AppointmentType, AppointmentTypeLabels } from "@/app/dashboard/schedule/enums/appointment-type";
-import { AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
+import type { DocumentTypeResponse } from "@/app/[empresa]/dashboard/crm/customers/types/document-type-response";
+import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
+import { AppointmentType, AppointmentTypeLabels } from "@/app/[empresa]/dashboard/schedule/enums/appointment-type";
+import { AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import PublicPortalService from "@/app/landing/service/public-portal-service";
 import type {
   PublicAnimalSummary,

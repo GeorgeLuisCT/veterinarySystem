@@ -68,7 +68,7 @@ export const addEvolutionNoteSchema = z.object({
 
 export type AddEvolutionNoteRequest = z.infer<typeof addEvolutionNoteSchema>;
 
-import { ProductUnitType } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import { ProductUnitType } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 
 const treatmentProductUsageSchema = z.object({
   productId: z

@@ -11,10 +11,10 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { CageResponse } from "@/app/dashboard/clinical/types/cage-response";
+import { CageResponse } from "@/app/[empresa]/dashboard/clinical/types/cage-response";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import CageService from "@/app/dashboard/clinical/service/cage-service";
+import CageService from "@/app/[empresa]/dashboard/clinical/service/cage-service";
 
 interface Props {
   open: boolean;

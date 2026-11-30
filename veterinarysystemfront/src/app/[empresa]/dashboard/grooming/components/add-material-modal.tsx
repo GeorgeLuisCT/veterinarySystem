@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/context/user-context";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
-import { ProductUnitType, ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
+import { ProductUnitType, ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 import { AddGroomingMaterialRequest } from "../types/grooming-session-request";
 import { ProductQuickSearchResponse } from "../../inventory/_types/product-response";
 

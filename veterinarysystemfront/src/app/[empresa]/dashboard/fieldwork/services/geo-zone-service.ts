@@ -1,7 +1,7 @@
 import api from '@/services/api';
 import { PaginatedResponse } from '@/types/paginated-response';
-import { CreateGeoZoneRequest, UpdateGeoZoneRequest } from '@/app/dashboard/fieldwork/types/geo-zone-request';
-import { GeoZoneListParams, GeoZoneResponse, GeoZoneSummaryResponse } from '@/app/dashboard/fieldwork/types/geo-zone-response';
+import { CreateGeoZoneRequest, UpdateGeoZoneRequest } from '@/app/[empresa]/dashboard/fieldwork/types/geo-zone-request';
+import { GeoZoneListParams, GeoZoneResponse, GeoZoneSummaryResponse } from '@/app/[empresa]/dashboard/fieldwork/types/geo-zone-response';
 
 export const GeoZoneService = {
   list: async (

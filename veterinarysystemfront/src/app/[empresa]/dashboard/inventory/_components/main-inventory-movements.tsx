@@ -26,7 +26,7 @@ import { TransferDialog } from "./movements/transfer-dialog";
 import { AdjustmentDialog } from "./movements/adjustment-dialog";
 import MovementFiltersBar, { MovementFilters } from "./movements/movement-filters";
 import { InventoryMovementType } from "../_enums/inventory-movement-type";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/navigation";
 
 const DATE_TIME_DISPLAY_FORMAT = "dd/MM/yyyy HH:mm";
 const toBackendDate = (date?: Date) => (date ? format(date, "yyyy-MM-dd") : undefined);

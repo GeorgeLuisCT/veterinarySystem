@@ -1,11 +1,9 @@
 import api from "@/services/api";
-import Cookies from "js-cookie";
-
-const cookieExpiration = parseInt(process.env.NEXT_PUBLIC_COOKIE_EXPIRATION || "1", 10);
+import { getSessionToken, setSessionToken } from "@/services/session";
 
 export const selectBranch = async (branchId?: number): Promise<string | null> => {
   try {
-    const token = Cookies.get("token"); 
+    const token = getSessionToken();
     if (!token) throw new Error("No token found");
     const { data } = await api.post(
       "/auth/select-branch",
@@ -14,11 +12,7 @@ export const selectBranch = async (branchId?: number): Promise<string | null> =>
     );
 
     if (data.token) {
-      Cookies.set("token", data.token, { 
-        expires: cookieExpiration, 
-        secure: window.location.protocol === "https:", 
-        sameSite: "Strict" 
-      });
+      setSessionToken(data.token);
       return data.token;
     }
   } catch (err) {

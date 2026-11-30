@@ -9,12 +9,12 @@ import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
 import { Textarea } from "@/components/ui/textarea";
 import type { CreateClinicalAppointmentRequest } from "../../types/appointment-request";
-import ClinicalServiceService from "@/app/dashboard/clinical/service/clinical-service-service";
-import { ClinicalServiceCategory } from "@/app/dashboard/clinical/enums/clinical-service-category";
+import ClinicalServiceService from "@/app/[empresa]/dashboard/clinical/service/clinical-service-service";
+import { ClinicalServiceCategory } from "@/app/[empresa]/dashboard/clinical/enums/clinical-service-category";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 import type { Option } from "../types";
-import { AnimalPickerField } from "@/app/dashboard/crm/patients/components/animal-picker-field";
+import { AnimalPickerField } from "@/app/[empresa]/dashboard/crm/patients/components/animal-picker-field";
 
 interface ClinicalAppointmentTabProps {
   form: UseFormReturn<CreateClinicalAppointmentRequest>;

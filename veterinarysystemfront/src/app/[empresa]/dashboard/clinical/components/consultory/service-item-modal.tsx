@@ -18,12 +18,12 @@ import { ClinicalAttentionDetailResponse } from "../../types/clinical-attention-
 import { useUser } from "@/context/user-context";
 import { ClinicalServiceQuickSearchResponse, ClinicalServiceResponse } from "../../types/clinical-service-response";
 import ClinicalServiceService from "../../service/clinical-service-service";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
-import { AdministrationRoute, AdministrationRouteLabels } from "@/app/dashboard/inventory/_enums/administration-route";
-import { ProductUnitType, ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
+import { AdministrationRoute, AdministrationRouteLabels } from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
+import { ProductUnitType, ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 import { ClinicalServiceCategory, ClinicalServiceCategoryLabels } from "../../enums/clinical-service-category";
 import { PlusCircle, Trash2 } from "lucide-react";
-import { ProductQuickSearchResponse } from "@/app/dashboard/inventory/_types/product-response";
+import { ProductQuickSearchResponse } from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 
 type CommonProps = {
   id: number;

@@ -11,7 +11,7 @@ import type {
 } from "../../types/medical-history-response";
 import { ClinicalServiceCategory, ClinicalServiceCategoryLabels } from "../../enums/clinical-service-category";
 import { PageSection } from "@/components/page/page-section";
-import { GroomingStatusLabels } from "@/app/dashboard/grooming/enums/grooming-status";
+import { GroomingStatusLabels } from "@/app/[empresa]/dashboard/grooming/enums/grooming-status";
 
 const EmptyState = ({ icon: Icon, message }: { icon: React.ComponentType<{ className?: string }>; message: string }) => (
   <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">

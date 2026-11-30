@@ -6,7 +6,7 @@ import { UseFormReturn } from "react-hook-form";
 import { Form, FormField, FormControl, FormItem, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { FloatingLabelSelect } from "@/components/floating-label-select";
-import type { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { adjustmentCreateSchema } from "../../_types/inventory-movement-request";
 
 export const adjustmentFormSchema = adjustmentCreateSchema.pick({

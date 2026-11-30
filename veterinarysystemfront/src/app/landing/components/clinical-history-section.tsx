@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import type { DocumentTypeResponse } from "@/app/dashboard/crm/customers/types/document-type-response";
-import type { ClinicalHistoryDetailResponse } from "@/app/dashboard/clinical/types/medical-history-response";
-import { AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
+import type { DocumentTypeResponse } from "@/app/[empresa]/dashboard/crm/customers/types/document-type-response";
+import type { ClinicalHistoryDetailResponse } from "@/app/[empresa]/dashboard/clinical/types/medical-history-response";
+import { AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import PublicPortalService from "@/app/landing/service/public-portal-service";
 import type { PublicAnimalSummary } from "@/app/landing/types/public-portal.types";
 

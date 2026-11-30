@@ -9,7 +9,7 @@ import type { PaginatedResponse } from "@/types/paginated-response";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { CalendarDays, Eye, FileText, PlusCircle, Tag, Truck, UserRound } from "lucide-react";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { InventoryMovementType } from "../_enums/inventory-movement-type";

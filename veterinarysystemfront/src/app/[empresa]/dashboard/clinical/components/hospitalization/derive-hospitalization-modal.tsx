@@ -41,7 +41,7 @@ import { ClinicalServiceCategory } from "../../enums/clinical-service-category";
 import CageService from "../../service/cage-service";
 import { PaginatedResponse } from "@/types/paginated-response";
 import { CageResponse } from "../../types/cage-response";
-import { CageSizeLabels } from "@/app/dashboard/clinical/enums/cage-size";
+import { CageSizeLabels } from "@/app/[empresa]/dashboard/clinical/enums/cage-size";
 
 type Props = {
   open: boolean;

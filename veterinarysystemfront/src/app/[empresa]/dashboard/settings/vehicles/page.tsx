@@ -20,19 +20,19 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
-import VehicleService from "@/app/dashboard/fieldwork/services/vehicle-service";
-import { VehicleResponse } from "@/app/dashboard/fieldwork/types/vehicle-response";
+import VehicleService from "@/app/[empresa]/dashboard/fieldwork/services/vehicle-service";
+import { VehicleResponse } from "@/app/[empresa]/dashboard/fieldwork/types/vehicle-response";
 import {
   createVehicleSchema,
   CreateVehicleRequest,
   updateVehicleSchema,
   UpdateVehicleRequest,
-} from "@/app/dashboard/fieldwork/types/vehicle-request";
-import { EmployeeService } from "@/app/dashboard/staff/service/employee-service";
-import { EmployeeQuickSearchResponse } from "@/app/dashboard/staff/types/employee-quick-search-response";
-import { BranchService } from "@/app/dashboard/branche/services/branch-service";
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+} from "@/app/[empresa]/dashboard/fieldwork/types/vehicle-request";
+import { EmployeeService } from "@/app/[empresa]/dashboard/staff/service/employee-service";
+import { EmployeeQuickSearchResponse } from "@/app/[empresa]/dashboard/staff/types/employee-quick-search-response";
+import { BranchService } from "@/app/[empresa]/dashboard/branche/services/branch-service";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
 

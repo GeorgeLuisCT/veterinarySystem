@@ -1,8 +1,8 @@
 "use client";
 
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { CashSessionHistoryProvider } from "../_hooks/cash-history-context";
 import MainCashHistory from "../_components/main-cash-history";
 import { PageHeader } from "@/components/page/page-header";

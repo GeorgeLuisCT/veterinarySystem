@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/tenant-link";
 import { ChevronRight } from "lucide-react";
 import DashboardLayoutSection from "./dashboard-layout-section";
 import { PageContainer } from "@/components/page/page-container";

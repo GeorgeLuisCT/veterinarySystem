@@ -16,6 +16,7 @@ import { BarChart3, Download, Filter, Plus, Search, Settings } from "lucide-reac
 import { HeaderAction } from "@/types/header-calendar-actions";
 import { useCalendar, type Calendar, type CalendarEvent, type CalendarView } from "@/components/calendar/calendar-context";
 import { useToast } from "@/hooks/use-toast";
+import { getTenant, withTenant } from "@/services/tenant";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 import VisitService from "../services/visit-service";
 import { FieldVisitStatus, FieldVisitStatusLabels } from "../enums/field-visit-status";
@@ -155,7 +156,7 @@ export default function FieldCalendarPage() {
       case "filter": setModals(m => ({ ...m, filter: true })); break;
       case "analytics": setModals(m => ({ ...m, analytics: true })); break;
       case "export": console.log('Export'); break;
-      case "new-event": window.location.href = '/dashboard/fieldwork/visits'; break;
+      case "new-event": window.location.href = withTenant('/dashboard/fieldwork/visits', getTenant()); break;
     }
   };
 
@@ -164,7 +165,7 @@ export default function FieldCalendarPage() {
     if (selectedEvent) {
       const rawId = Number(selectedEvent.id);
       if (!Number.isFinite(rawId)) { setIsEventModalOpen(false); return; }
-      window.location.href = `/dashboard/fieldwork/visits/${rawId}`;
+      window.location.href = withTenant(`/dashboard/fieldwork/visits/${rawId}`, getTenant());
       setIsEventModalOpen(false);
     } else {
       setSelectedEvent(null);

@@ -18,10 +18,10 @@ import { Loader2 } from "lucide-react";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 
-import { BranchService } from "@/app/dashboard/branche/services/branch-service";
-import ClinicalServiceService from "@/app/dashboard/clinical/service/clinical-service-service";
-import AnimalService from "@/app/dashboard/crm/patients/service/animal-service";
-import { AnimalPickerField } from "@/app/dashboard/crm/patients/components/animal-picker-field";
+import { BranchService } from "@/app/[empresa]/dashboard/branche/services/branch-service";
+import ClinicalServiceService from "@/app/[empresa]/dashboard/clinical/service/clinical-service-service";
+import AnimalService from "@/app/[empresa]/dashboard/crm/patients/service/animal-service";
+import { AnimalPickerField } from "@/app/[empresa]/dashboard/crm/patients/components/animal-picker-field";
 import {
   QuickAnimalView,
   QUICK_ANIMAL_DESCRIPTION,
@@ -29,13 +29,13 @@ import {
   quickAnimalLabel,
   useQuickAnimalView,
   type QuickCreatedAnimal,
-} from "@/app/dashboard/crm/patients/components/quick-animal-view";
-import EmployeeService from "@/app/dashboard/staff/service/employee-service";
+} from "@/app/[empresa]/dashboard/crm/patients/components/quick-animal-view";
+import EmployeeService from "@/app/[empresa]/dashboard/staff/service/employee-service";
 import { useUser } from "@/context/user-context";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 import { useToast } from "@/hooks/use-toast";
 
-import { ClinicalServiceCategory } from "@/app/dashboard/clinical/enums/clinical-service-category";
+import { ClinicalServiceCategory } from "@/app/[empresa]/dashboard/clinical/enums/clinical-service-category";
 import { AttentionStatus, AttentionStatusOptions } from "../enums/attention-status";
 import { AttentionType, AttentionTypeOptions } from "../enums/attention-type";
 import AttentionService from "../service/attention-service";

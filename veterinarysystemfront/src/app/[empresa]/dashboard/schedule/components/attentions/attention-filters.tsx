@@ -16,8 +16,8 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { AttentionType, AttentionTypeOptions } from "@/app/dashboard/schedule/enums/attention-type";
-import { AttentionStatusDetails } from "@/app/dashboard/schedule/enums/attention-status";
+import { AttentionType, AttentionTypeOptions } from "@/app/[empresa]/dashboard/schedule/enums/attention-type";
+import { AttentionStatusDetails } from "@/app/[empresa]/dashboard/schedule/enums/attention-status";
 
 type Filters = {
   type: AttentionType | "ALL";

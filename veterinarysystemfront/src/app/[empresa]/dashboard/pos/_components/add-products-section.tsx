@@ -6,11 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
 import {
   ProductQuickSearchResponse,
   SaleModeSummary,
-} from "@/app/dashboard/inventory/_types/product-response";
+} from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 import { formatPresentation } from "../../inventory/_helpers/product-formatters";
 import { getSaleModeSummaryText } from "../../inventory/_utils/product-util-labels";
 

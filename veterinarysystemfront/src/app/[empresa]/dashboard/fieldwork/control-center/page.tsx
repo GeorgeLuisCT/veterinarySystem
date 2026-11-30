@@ -5,12 +5,12 @@ import TeamStatusGrid from "../components/control-center/team-status-grid";
 import PendingTasksCard from "../components/control-center/pending-tasks-card";
 import PlannedVisitsTable from "../components/control-center/planned-visits-table";
 import RecentReportsCard from "../components/control-center/recent-reports-card";
-import Link from "next/link";
+import Link from "@/lib/tenant-link";
 import { Button } from "@/components/ui/button";
 import { Car } from "lucide-react";
 import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 
 export default function FieldworkControlCenterPage() {
   return (

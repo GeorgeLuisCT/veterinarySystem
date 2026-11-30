@@ -11,11 +11,11 @@ import {
   DoorOpen,
   BriefcaseMedical,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/tenant-link";
 import { useUser } from "@/context/user-context";
-import { CageResponse } from "@/app/dashboard/clinical/types/cage-response";
-import { HospitalizationCauseDetails } from "@/app/dashboard/clinical/enums/hospitalization-cause";
-import CageService from "@/app/dashboard/clinical/service/cage-service";
+import { CageResponse } from "@/app/[empresa]/dashboard/clinical/types/cage-response";
+import { HospitalizationCauseDetails } from "@/app/[empresa]/dashboard/clinical/enums/hospitalization-cause";
+import CageService from "@/app/[empresa]/dashboard/clinical/service/cage-service";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";

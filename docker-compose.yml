@@ -15,7 +15,7 @@ services:
     networks:
       - internal_net
 
-  # 2. Backend (.NET 8, multiempresa: un schema de PostgreSQL por empresa)
+  # 2. Backend (.NET 10, multiempresa: un schema de PostgreSQL por empresa)
   backend:
     build:
       context: ./backend
@@ -26,9 +26,8 @@ services:
       ConnectionStrings__Default: "Host=database;Port=5432;Database=${DB_NAME};Username=${DB_USERNAME};Password=${DB_PASSWORD}"
       Jwt__Secret: ${JWT_SECRET}
       Jwt__ExpirationMs: ${JWT_EXPIRATION:-86400000}
-      Cors__Origins: ${CORS_ORIGINS:-https://veterinarysystem.gaedet.com}
-      # Dominio base para resolver la empresa por subdominio (<empresa>.dominio). Vacío = solo cabecera X-Tenant / ?company=
-      Tenancy__BaseDomain: ${TENANCY_BASE_DOMAIN:-}
+      # Mismo origen en producción (cada host sirve su /api, ADR 0002): CORS solo para orígenes extra, si los hubiera.
+      Cors__Origins: ${CORS_ORIGINS:-https://vet-app.gaedet.com}
       # Superadministrador de la plataforma (alta/suspensión de empresas); solo se crea si no existe
       Platform__BootstrapAdminEmail: ${PLATFORM_ADMIN_EMAIL:-}
       Platform__BootstrapAdminPassword: ${PLATFORM_ADMIN_PASSWORD:-}
@@ -49,10 +48,14 @@ services:
       context: ./veterinarysystemfront
       dockerfile: Dockerfile
       args:
-        # En producción, Nginx maneja la ruta /api, así que la URL es el mismo dominio
-        NEXT_PUBLIC_API_URL: https://veterinarysystem.gaedet.com/api
+        # Relativa: la app vive en vet-app.gaedet.com/<empresa> y Nginx sirve /api en ese mismo host (ADR 0002),
+        # así el navegador nunca hace peticiones cruzadas entre dominios.
+        NEXT_PUBLIC_API_URL: /api
     container_name: veterinarysystem_web
     restart: always
+    environment:
+      # Las llamadas desde el servidor de Next.js necesitan una URL absoluta: van directo al backend por la red interna.
+      INTERNAL_API_URL: http://backend:8080/api
     networks:
       - internal_net
 

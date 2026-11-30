@@ -1,4 +1,4 @@
-import { HospitalizationStatus } from "@/app/dashboard/clinical/enums/hospitalization-status";
+import { HospitalizationStatus } from "@/app/[empresa]/dashboard/clinical/enums/hospitalization-status";
 import { AdmissionTiming } from "../enums/admission-timing";
 import { HospitalizationCause } from "../enums/hospitalization-cause";
 import { CageSize } from "../enums/cage-size";

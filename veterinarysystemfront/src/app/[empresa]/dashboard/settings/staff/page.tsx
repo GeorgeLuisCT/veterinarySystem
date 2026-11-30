@@ -10,11 +10,11 @@ import {
   DialogDescription,
   Dialog,
 } from "@/components/ui/dialog";
-import MainEmployee from "@/app/dashboard/staff/components/main-employee";
+import MainEmployee from "@/app/[empresa]/dashboard/staff/components/main-employee";
 import { useUser } from "@/context/user-context";
-import { EmployeeForm } from "@/app/dashboard/staff/form/employee-form";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
-import { EmployeeProvider } from "@/app/dashboard/staff/context/employee-context";
+import { EmployeeForm } from "@/app/[empresa]/dashboard/staff/form/employee-form";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
+import { EmployeeProvider } from "@/app/[empresa]/dashboard/staff/context/employee-context";
 import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
 

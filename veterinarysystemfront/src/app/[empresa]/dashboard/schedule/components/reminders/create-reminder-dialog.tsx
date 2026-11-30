@@ -1,8 +1,8 @@
 "use client";
 
-import { AnimalSpecies, AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
-import { AnimalService } from "@/app/dashboard/crm/patients/service/animal-service";
-import type { AnimalQuickSearchResponse } from "@/app/dashboard/crm/patients/types/animal-quick-search-response";
+import { AnimalSpecies, AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
+import { AnimalService } from "@/app/[empresa]/dashboard/crm/patients/service/animal-service";
+import type { AnimalQuickSearchResponse } from "@/app/[empresa]/dashboard/crm/patients/types/animal-quick-search-response";
 import {
   QuickAnimalView,
   QUICK_ANIMAL_DESCRIPTION,
@@ -10,7 +10,7 @@ import {
   quickAnimalLabel,
   useQuickAnimalView,
   type QuickCreatedAnimal,
-} from "@/app/dashboard/crm/patients/components/quick-animal-view";
+} from "@/app/[empresa]/dashboard/crm/patients/components/quick-animal-view";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
 import type { Option as MultiSelectOption } from "@/components/floating-label-multi-select";
 import { FloatingLabelSelect } from "@/components/floating-label-select";

@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/tenant-link";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/context/user-context";
 

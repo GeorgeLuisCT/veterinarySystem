@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Save, Send, Loader2, Hospital } from "lucide-react";
 import PatientDetails from "../../components/consultory/patient-details";
 import QuickHistory from "../../components/consultory/quick-history";
@@ -12,9 +13,9 @@ import { ClinicalAttentionDetailResponse } from "../../types/clinical-attention-
 import { useToast } from "@/hooks/use-toast";
 import DeriveHospitalizationModal from "../../components/hospitalization/derive-hospitalization-modal";
 import { useUser } from "@/context/user-context";
-import SalesService from "@/app/dashboard/pos/_service/sales.service";
-import { BillableServiceType, SaleItemKind } from "@/app/dashboard/pos/_types/sale-enums";
-import { CreateSaleRequest, SaleItemRequest } from "@/app/dashboard/pos/_types/sale-request";
+import SalesService from "@/app/[empresa]/dashboard/pos/_service/sales.service";
+import { BillableServiceType, SaleItemKind } from "@/app/[empresa]/dashboard/pos/_types/sale-enums";
+import { CreateSaleRequest, SaleItemRequest } from "@/app/[empresa]/dashboard/pos/_types/sale-request";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
 export default function ConsultationPage() {

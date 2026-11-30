@@ -5,7 +5,7 @@ import {
     addClinicalAttentionLaboratorySchema,
     AddClinicalAttentionLaboratoryRequest,
 } from "../../types/clinical-attention-request";
-import { LabRequestStatus } from "@/app/dashboard/clinical/enums/lab-request-status";
+import { LabRequestStatus } from "@/app/[empresa]/dashboard/clinical/enums/lab-request-status";
 import { ClinicalAttentionService } from "../../service/clinical-attention-service";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";

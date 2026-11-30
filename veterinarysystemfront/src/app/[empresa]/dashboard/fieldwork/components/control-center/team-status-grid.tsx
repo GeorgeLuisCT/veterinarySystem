@@ -4,7 +4,7 @@ import * as React from "react";
 import TeamStatusService from "../../services/team-status-service";
 import type { TeamStatusResponse } from "../../types/team-status-response";
 import { PageSection } from "@/components/page/page-section";
-import { FieldTeamStatusLabels } from "@/app/dashboard/fieldwork/enums/field-team-status";
+import { FieldTeamStatusLabels } from "@/app/[empresa]/dashboard/fieldwork/enums/field-team-status";
 
 export default function TeamStatusGrid() {
   const [team, setTeam] = React.useState<TeamStatusResponse[]>([]);

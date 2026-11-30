@@ -11,15 +11,15 @@ import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
 import { Textarea } from "@/components/ui/textarea";
 import { ClinicalAttentionService } from "../../service/clinical-attention-service";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
-import type { ProductResponse } from "@/app/dashboard/inventory/_types/product-response";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
+import type { ProductResponse } from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 import {
   addClinicalAttentionMedicationSchema,
   AddClinicalAttentionMedicationRequest,
 } from "../../types/clinical-attention-request";
 import { ClinicalAttentionDetailResponse } from "../../types/clinical-attention-response";
-import { AdministrationRouteLabels } from "@/app/dashboard/inventory/_enums/administration-route";
-import { ProductUnitType, ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import { AdministrationRouteLabels } from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
+import { ProductUnitType, ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 import { FrequencyUnitLabels } from "../../enums/frequency-unit";
 import { useUser } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";

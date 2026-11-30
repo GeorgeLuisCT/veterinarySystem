@@ -1,5 +1,5 @@
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
-import { RoleName } from "../../../../../enums/role-name";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
+import { RoleName } from "@/enums/role-name";
 
 export type UserInfo = {
     userId: number;

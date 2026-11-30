@@ -19,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { CloseCashSessionRequest } from "../_types/cash-session-request";
 import { closeSessionSchema, CloseSessionFormValues } from "../_schemas/close-session-schema";
 import { CashboxPaymentBreakdownResponse } from "../_types/cash-session-response";
-import { TreasuryAccountResponse } from "@/app/dashboard/finance/_types/treasury-account";
+import { TreasuryAccountResponse } from "@/app/[empresa]/dashboard/finance/_types/treasury-account";
 import { PaymentMethod, PaymentMethodLabels } from "../../pos/_types/sale-enums";
 
 type Props = {

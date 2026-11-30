@@ -26,9 +26,9 @@ import {
   CreateSurgicalAppointmentRequest,
 } from "../types/appointment-request";
 import type { AppointmentDetailResponse } from "../types/appointment-response";
-import AnimalService from "@/app/dashboard/crm/patients/service/animal-service";
-import EmployeeService from "@/app/dashboard/staff/service/employee-service";
-import { BranchService } from "@/app/dashboard/branche/services/branch-service";
+import AnimalService from "@/app/[empresa]/dashboard/crm/patients/service/animal-service";
+import EmployeeService from "@/app/[empresa]/dashboard/staff/service/employee-service";
+import { BranchService } from "@/app/[empresa]/dashboard/branche/services/branch-service";
 import { useUser } from "@/context/user-context";
 import { ClinicalAppointmentTab } from "./new-appointment-modal/clinical-appointment-tab";
 import { GroomingAppointmentTab } from "./new-appointment-modal/grooming-appointment-tab";
@@ -45,7 +45,7 @@ import {
   quickAnimalLabel,
   useQuickAnimalView,
   type QuickCreatedAnimal,
-} from "@/app/dashboard/crm/patients/components/quick-animal-view";
+} from "@/app/[empresa]/dashboard/crm/patients/components/quick-animal-view";
 
 type NewAppointmentModalTab = "clinical" | "grooming" | "surgical";
 

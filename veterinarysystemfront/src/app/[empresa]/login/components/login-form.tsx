@@ -1,204 +1,313 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { useEffect, useState } from "react";
+import { useRouter } from "@/lib/navigation";
+import {
+  ArrowLeft,
+  Building2,
+  CalendarDays,
+  Check,
+  Eye,
+  EyeOff,
+  Loader2,
+  MapPin,
+  PawPrint,
+  Stethoscope,
+  Warehouse,
+} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { login } from "../services/auth-service";
-import { LoginSelectBranch } from "./login-select-branch";
-import PublicPortalService from "@/app/landing/service/public-portal-service";
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import { cn } from "@/lib/utils";
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import { PawPrint } from "lucide-react";
-import { getTenant } from "@/services/tenant";
+import PublicPortalService from "@/app/landing/service/public-portal-service";
+import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
+import { selectBranch } from "@/app/[empresa]/dashboard/branche/services/select-branch";
 import { resolveHomePage } from "@/services/preferences-service";
+import { getTenant, withTenant } from "@/services/tenant";
+import { login } from "../services/auth-service";
 
-function makeLCG(seed: number) {
-  let s = seed >>> 0;
-  return function next() {
-    // LCG clásico usado por muchos runtimes: a, c, m constantes
-    s = (1664525 * s + 1013904223) >>> 0;
-    return s / 0x100000000; // [0,1)
-  };
-}
+const LAST_USER_KEY = "lastUser";
 
-export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
+const FEATURES = [
+  { icon: CalendarDays, text: "Agenda, recepción y recordatorios" },
+  { icon: Stethoscope, text: "Historia clínica, laboratorio, cirugía y hospitalización" },
+  { icon: Warehouse, text: "Ventas, caja e inventario por sucursal" },
+];
+
+export function LoginForm() {
+  const router = useRouter();
+  const [companyName, setCompanyName] = useState<string | null>(null);
+
+  // Paso 1: credenciales
+  // La clínica sale de la ruta (/<clinica>/login); undefined = aún no se lee, null = la URL no trae una clínica válida.
+  const [tenant, setTenant] = useState<string | null | undefined>(undefined);
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
-  const [companyName, setCompanyName] = useState("");
-  // Código de la empresa (multiempresa); se precarga con ?empresa=, la última usada o NEXT_PUBLIC_TENANT
-  const [tenant, setTenantCode] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [branches, setBranches] = useState<BranchResponse[]>([]);
-  const router = useRouter();
 
-  // Crea posiciones DETERMINISTAS para las “estrellas” del header (sin Math.random() en render)
-  const stars = useMemo(() => {
-    const rand = makeLCG(42); // semilla fija
-    return Array.from({ length: 25 }, (_, i) => ({
-      cx: Math.floor(rand() * 800),
-      cy: Math.floor(rand() * 140),
-      r: 1.6,
-      key: i,
-    }));
-  }, []);
+  // Paso 2: sucursal (solo si el usuario trabaja en más de una)
+  const [branches, setBranches] = useState<BranchResponse[] | null>(null);
+  const [branchId, setBranchId] = useState<number | null>(null);
 
   useEffect(() => {
-    setTenantCode(getTenant() ?? "");
-    (async () => {
-      try {
-        const data = await PublicPortalService.getCompanyInfo();
-        setCompanyName(data.name);
-      } catch {
-        setCompanyName("Veterinaria Coryvet");
+    setTenant(getTenant());
+    try {
+      const last = window.localStorage.getItem(LAST_USER_KEY);
+      if (last) {
+        setUser(last);
+        setRemember(true);
       }
-    })();
+    } catch {
+      // sin almacenamiento: no se recuerda el usuario
+    }
+    PublicPortalService.getCompanyInfo()
+      .then((data) => setCompanyName(data.name))
+      .catch(() => setCompanyName(null));
   }, []);
+
+  const enter = async (branch?: number) => {
+    window.location.href = withTenant(await resolveHomePage(branch), getTenant());
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
-
     try {
-      const data = await login(user, password, tenant || undefined);
-      if (remember) {
-        // opcional: guarda el usuario para autocompletar
-        localStorage.setItem("lastUser", user);
+      const data = await login(user.trim(), password);
+      try {
+        if (remember) window.localStorage.setItem(LAST_USER_KEY, user.trim());
+        else window.localStorage.removeItem(LAST_USER_KEY);
+      } catch {
+        // sin almacenamiento
       }
-      if (data.branches && data.branches.length > 0) {
-        setBranches(data.branches as BranchResponse[]);
-      } else {
-        router.push(await resolveHomePage());
+
+      const list = (data.branches ?? []) as BranchResponse[];
+      if (list.length > 1) {
+        setBranches(list);
+        setLoading(false);
+        return;
       }
+      if (list.length === 1) {
+        await selectBranch(list[0].id);
+        await enter(list[0].id);
+        return;
+      }
+      router.push(await resolveHomePage());
     } catch (err) {
-      setError(getAaxiosErrorMessage(err));
-    } finally {
+      setError(getAaxiosErrorMessage(err) || "Usuario o contraseña incorrectos.");
       setLoading(false);
     }
   };
 
-  return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="overflow-hidden border-0 shadow-xl shadow-teal-200/40">
-        {/* Encabezado ilustrado estable (sin random en render) */}
-        <div className="relative h-40 w-full bg-gradient-to-b from-teal-500 to-teal-600">
-          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 800 300" aria-hidden="true">
-            <defs>
-              <linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#14b8a6" />
-                <stop offset="100%" stopColor="#0d9488" />
-              </linearGradient>
-            </defs>
-            <rect width="800" height="300" fill="url(#hdr)" />
-            <circle cx="640" cy="80" r="22" fill="#fff" opacity="0.95" />
-            {stars.map((s) => (
-              <circle key={s.key} cx={s.cx} cy={s.cy} r={s.r} fill="#fff" opacity="0.8" />
-            ))}
-            <path d="M0,180 C160,130 260,150 360,140 C470,128 560,152 800,120 V300 H0 Z" fill="#2dd4bf" opacity="0.9" />
-            <path d="M0,210 C140,180 260,195 420,185 C560,176 640,198 800,185 V300 H0 Z" fill="#99f6e4" opacity="0.95" />
-          </svg>
+  const confirmBranch = async (id: number | null = branchId) => {
+    if (!id) return;
+    setLoading(true);
+    setError("");
+    try {
+      await selectBranch(id);
+      await enter(id);
+    } catch (err) {
+      setError(getAaxiosErrorMessage(err) || "No se pudo seleccionar la sucursal.");
+      setLoading(false);
+    }
+  };
 
-          {/* Título */}
-          <div className="relative z-10 flex h-full flex-col items-center justify-center gap-2 text-white">
-            <div className="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
-              <PawPrint className="h-4 w-4" />
-              <span>Veterinaria</span>
-            </div>
-            <h1 className="text-lg font-semibold drop-shadow">
-              Bienvenido a {companyName || "la clínica"}
-            </h1>
-            <p className="text-white/80 text-xs">Inicia sesión para continuar</p>
-          </div>
+  const brand = companyName ?? "Tu veterinaria";
+
+  return (
+    <div className="grid min-h-svh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      {/* Panel de la clínica (escritorio) */}
+      <aside className="hidden flex-col justify-between border-r bg-sidebar p-10 lg:flex">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
+            <PawPrint className="h-5 w-5" />
+          </span>
+          <span className="text-lg font-semibold">{brand}</span>
         </div>
 
-        {/* Cuerpo “card” */}
-        <CardContent className="p-6 md:p-8">
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            <div className="space-y-2">
-              <Label htmlFor="tenant" className="text-teal-900">Empresa</Label>
-              <Input
-                id="tenant"
-                type="text"
-                value={tenant}
-                onChange={(e) => setTenantCode(e.target.value.trim().toLowerCase())}
-                className="h-11 rounded-full bg-teal-50/70 placeholder:text-teal-400 focus-visible:ring-teal-400"
-                placeholder="Código de tu clínica (ej. coryvet)"
-                autoComplete="organization"
-                autoCapitalize="none"
-                spellCheck={false}
-              />
-            </div>
+        <div className="max-w-md space-y-6">
+          <div className="space-y-2">
+            <h2 className="text-2xl font-semibold tracking-tight">Todo el día de tu clínica en un solo lugar</h2>
+            <p className="text-sm text-muted-foreground">
+              Pacientes, atención clínica, ventas e inventario conectados, para cada sucursal.
+            </p>
+          </div>
+          <ul className="space-y-3">
+            {FEATURES.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3 text-sm">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-background text-primary">
+                  <Icon className="h-4 w-4" />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="user" className="text-teal-900">Usuario</Label>
-              <Input
-                id="user"
-                type="text"
-                value={user}
-                onChange={(e) => setUser(e.target.value)}
-                required
-                className="h-11 rounded-full bg-teal-50/70 placeholder:text-teal-400 focus-visible:ring-teal-400"
-                placeholder="Correo o usuario"
-                autoComplete="username"
-                inputMode="email"
-              />
-            </div>
+        <p className="text-xs text-muted-foreground">
+          © {new Date().getFullYear()} {brand}
+        </p>
+      </aside>
 
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-teal-900">Contraseña</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="h-11 rounded-full bg-teal-50/70 placeholder:text-teal-400 focus-visible:ring-teal-400"
-                placeholder="••••••••"
-                autoComplete="current-password"
-              />
-            </div>
+      {/* Formulario */}
+      <main className="flex items-center justify-center px-4 py-10 sm:px-8">
+        <div className="w-full max-w-sm space-y-6">
+          {/* Marca en móvil */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/15 text-primary">
+              <PawPrint className="h-4 w-4" />
+            </span>
+            <span className="font-semibold">{brand}</span>
+          </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-teal-800/80">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
-                  className="h-4 w-4 rounded border-teal-300 text-teal-600 focus:ring-teal-400"
-                />
-                Recordarme
-              </label>
-              <a href="#" className="text-sm text-teal-700 hover:underline">¿Olvidaste tu contraseña?</a>
-            </div>
+          {branches === null ? (
+            <>
+              <div className="space-y-1">
+                <h1 className="text-2xl font-semibold tracking-tight">Iniciar sesión</h1>
+                <p className="text-sm text-muted-foreground">Ingresa con tu usuario y contraseña.</p>
+              </div>
 
-            {error && (
-              <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-                {error}
-              </p>
-            )}
+              <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+                {tenant === null && (
+                  <p role="alert" className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+                    <Building2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    No se pudo determinar la clínica desde esta dirección. Ingresa con el enlace de tu clínica
+                    (por ejemplo, <span className="font-medium">{typeof window !== "undefined" ? window.location.host : ""}/tuclinica/login</span>).
+                  </p>
+                )}
 
-            <Button
-              type="submit"
-              disabled={loading}
-              className="h-11 w-full cursor-pointer rounded-full bg-teal-600 text-white hover:bg-teal-700"
-            >
-              {loading ? "Ingresando…" : "Iniciar sesión"}
-            </Button>
+                <div className="space-y-1.5">
+                  <Label htmlFor="user">Usuario</Label>
+                  <Input
+                    id="user"
+                    value={user}
+                    onChange={(e) => setUser(e.target.value)}
+                    required
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    autoFocus={!user}
+                  />
+                </div>
 
-            <div className="text-center text-xs text-teal-800/60">
-              © {new Date().getFullYear()} {companyName || "Veterinaria Coryvet"} — Cuidamos lo que más quieres
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+                <div className="space-y-1.5">
+                  <Label htmlFor="password">Contraseña</Label>
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      autoComplete="current-password"
+                      autoFocus={!!user}
+                      className="pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground"
+                      aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
 
-      {branches.length > 0 && <LoginSelectBranch branches={branches} />}
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+                  Recordar mi usuario en este equipo
+                </label>
+
+                {error && (
+                  <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
+
+                <Button type="submit" className="w-full" disabled={loading || !tenant || !user.trim() || !password}>
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {loading ? "Ingresando…" : "Iniciar sesión"}
+                </Button>
+
+                <p className="text-center text-xs text-muted-foreground">
+                  ¿Olvidaste tu contraseña? Pide al administrador de tu clínica que la restablezca.
+                </p>
+              </form>
+            </>
+          ) : (
+            <>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  className="mb-2 inline-flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    setBranches(null);
+                    setBranchId(null);
+                    setError("");
+                  }}
+                >
+                  <ArrowLeft className="h-4 w-4" /> Volver
+                </button>
+                <h1 className="text-2xl font-semibold tracking-tight">Elige la sucursal</h1>
+                <p className="text-sm text-muted-foreground">Trabajas en varias sedes. ¿En cuál vas a trabajar ahora?</p>
+              </div>
+
+              <div role="radiogroup" aria-label="Sucursales" className="space-y-2">
+                {branches.map((b) => {
+                  const active = branchId === b.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setBranchId(b.id)}
+                      onDoubleClick={() => {
+                        setBranchId(b.id);
+                        void confirmBranch(b.id);
+                      }}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-3 rounded-md border p-3 text-left transition-colors",
+                        active ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted/50"
+                      )}
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                        <Building2 className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{b.name}</span>
+                        <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                          <MapPin className="h-3 w-3" /> {b.location || "Sin dirección"}
+                        </span>
+                      </span>
+                      {active && <Check className="h-4 w-4 text-primary" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {error && (
+                <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+
+              <Button className="w-full" disabled={!branchId || loading} onClick={() => void confirmBranch()}>
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Continuar
+              </Button>
+            </>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

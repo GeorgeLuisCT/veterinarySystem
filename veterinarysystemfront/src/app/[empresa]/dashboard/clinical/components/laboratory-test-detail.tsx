@@ -7,8 +7,8 @@ import { Separator } from "@/components/ui/separator";
 import LaboratoryTestService from "../service/laboratory-test-service";
 import { LaboratoryTestResponse, LaboratoryTestParameterResponse } from "../types/laboratory-test-response";
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import { LabValueTypeLabels } from "@/app/dashboard/clinical/enums/lab-value-type";
-import { LabUnitLabels } from "@/app/dashboard/clinical/enums/lab-unit";
+import { LabValueTypeLabels } from "@/app/[empresa]/dashboard/clinical/enums/lab-value-type";
+import { LabUnitLabels } from "@/app/[empresa]/dashboard/clinical/enums/lab-unit";
 
 interface LaboratoryTestDetailProps {
   labTestId: number;

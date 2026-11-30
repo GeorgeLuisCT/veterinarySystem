@@ -1,5 +1,5 @@
 "use client";
-import type { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getAaxiosErrorMessage } from "@/helpers/error";

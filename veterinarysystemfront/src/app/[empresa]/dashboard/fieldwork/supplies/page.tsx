@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import type { ProductResponse } from "@/app/dashboard/inventory/_types/product-response";
+import type { ProductResponse } from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 import { useUser } from "@/context/user-context";
 import VehicleSelectorCard from "../components/suplies/vehicle-selector-card";
 import VehicleInventoryCard from "../components/suplies/vehicle-inventory-card";
 import TransferDialog from "../components/suplies/transfer-dialog";
 import BranchInventoryCard from "../components/suplies/branch-inventory-card";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
 

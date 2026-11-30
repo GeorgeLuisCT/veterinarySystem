@@ -1,4 +1,4 @@
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { AttentionType } from "../enums/attention-type";
 import { AttentionStatus } from "../enums/attention-status";
 import { AnimalBasicResponse } from "../../crm/patients/types/animal-basic-response";

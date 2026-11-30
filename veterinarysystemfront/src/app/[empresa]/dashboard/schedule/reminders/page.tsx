@@ -1,4 +1,4 @@
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import MainRemindersPage from "../components/reminders/main-reminders";
 import { PageContainer } from "@/components/page/page-container";
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AppointmentType } from "@/app/dashboard/schedule/enums/appointment-type";
+import { AppointmentType } from "@/app/[empresa]/dashboard/schedule/enums/appointment-type";
 
 export const historySchema = z.object({
     documentTypeId: z.string().min(1, "Selecciona un tipo de documento"),

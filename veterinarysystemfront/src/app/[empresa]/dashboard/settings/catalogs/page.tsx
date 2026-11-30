@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { ArrowDown, ArrowUp, Ban, ListTree, Loader2, Pencil, PlusCircle, RotateCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { FloatingLabelInput } from "@/components/floating-label-input";
 import { PageContainer } from "@/components/page/page-container";

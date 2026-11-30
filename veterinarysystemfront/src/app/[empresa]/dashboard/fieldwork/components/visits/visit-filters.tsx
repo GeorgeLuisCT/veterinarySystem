@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { FieldVisitStatus } from "@/app/dashboard/fieldwork/enums/field-visit-status";
+import { FieldVisitStatus } from "@/app/[empresa]/dashboard/fieldwork/enums/field-visit-status";
 import { Input } from "@/components/ui/input";
 
 export type VisitFilterValue = {

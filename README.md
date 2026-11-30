@@ -17,11 +17,11 @@ Business tables have no `tenant_id` column. See [docs/adr/0001-multiempresa-por-
 - **Visualization**: Recharts
 
 ### 🛡️ Backend (Server)
-- **Framework**: [.NET 8](https://dotnet.microsoft.com/) — ASP.NET Core Minimal APIs
-- **Language**: C# 12
+- **Framework**: [.NET 10 LTS](https://dotnet.microsoft.com/) — ASP.NET Core Minimal APIs
+- **Language**: C# 14
 - **Database**: PostgreSQL 15 (one schema per clinic)
-- **ORM**: Entity Framework Core 8 + Npgsql (migrations applied to every clinic schema on startup)
-- **API Standards**: REST & GraphQL (reports, [HotChocolate](https://chillicream.com/docs/hotchocolate))
+- **ORM**: Entity Framework Core 10 + Npgsql (migrations applied to every clinic schema on startup)
+- **API Standards**: REST & GraphQL (reports, [HotChocolate 16](https://chillicream.com/docs/hotchocolate))
 - **Security**: JWT + BCrypt, role rules per route
 - **Validation / Logging**: FluentValidation, Serilog
 
@@ -39,7 +39,7 @@ Before you begin, ensure you have the following installed:
 - **Git**
 
 *(Optional for local non-Docker development)*
-- .NET 8 SDK
+- .NET 10 SDK
 - Node.js (LTS or Latest)
 
 ---
@@ -73,7 +73,7 @@ DB_PASSWORD=your_secure_password
 # Use a strong secret key for production (base64 or plain text, at least 32 bytes)!
 JWT_SECRET=YourSuperLongAndSecretKeyForSigningTokens123456
 JWT_EXPIRATION=86400000 # 24 hours in milliseconds
-CORS_ORIGINS=https://veterinarysystem.gaedet.com
+CORS_ORIGINS=https://vet-app.gaedet.com
 
 # Platform super-admin (creates / suspends clinics). Created only if it does not exist yet.
 PLATFORM_ADMIN_EMAIL=super@example.com
@@ -86,8 +86,6 @@ BOOTSTRAP_ADMIN_USERNAME=admin
 BOOTSTRAP_ADMIN_PASSWORD=a-strong-password-123
 BOOTSTRAP_ADMIN_EMAIL=admin@example.com
 
-# Optional: resolve the clinic from the subdomain (<slug>.TENANCY_BASE_DOMAIN)
-TENANCY_BASE_DOMAIN=
 ```
 
 ### 3. Run with Docker 🐳
@@ -102,20 +100,28 @@ docker-compose up -d --build
 - **Web Interface**: `http://localhost` (Proxied via Nginx)
 - **Backend API**: `http://localhost/api` (if configured in Nginx) or via internal networking.
 
-### 5. Clinics (tenants)
-Each clinic is identified by a short code (*slug*, e.g. `coryvet`):
+### 5. Clinics (tenants) and URLs
+URLs follow [docs/adr/0002-urls-por-producto-y-empresa.md](docs/adr/0002-urls-por-producto-y-empresa.md) (shared with the hardware store and the hotel). Every host is one level under `gaedet.com`, so the free Cloudflare certificate covers it:
 
-- **Staff login**: type the clinic code in the *Empresa* field (it is remembered), or open `/login?empresa=coryvet`.
-- **Public portal**: share `https://<host>/?empresa=coryvet`; the browser sends it as the `X-Tenant` header.
-- With `TENANCY_BASE_DOMAIN` set, `coryvet.<domain>` works without any code; with a single active clinic nothing is needed.
+| Host | What |
+|---|---|
+| `vet-app.gaedet.com/<clinic>` | Public portal of the clinic. `/<clinic>/login` is the staff login and `/<clinic>/dashboard` the app. `/api` holds the business API. |
+| `vet-admin.gaedet.com` | Super-admin: only `/api/platform` (the admin frontend is pending) |
+| `vet.gaedet.com` | Commercial site (pending; redirects to the app for now) |
+
+- Each clinic is identified by a short code (*slug*, e.g. `coryvet`) taken from the URL. Users never type it.
+- **Local development**: `http://localhost:3100/coryvet`. `http://localhost:3100/` lets you type the code once.
+- The frontend sends the clinic from the URL as the `X-Tenant` header. With a session the JWT decides, and a mismatch returns 403 (back to `/<clinic>/login`).
+- The session cookie is scoped to `/<clinic>`, so one browser can hold a session per clinic.
+- Reserved slugs (`api`, `admin`, `login`, `dashboard`, `demo`…) cannot be used as clinic codes.
 
 Create more clinics with the platform API:
 
 ```bash
-TOKEN=$(curl -s http://localhost/api/platform/auth/login -H 'Content-Type: application/json' \
+TOKEN=$(curl -s https://vet-admin.gaedet.com/api/platform/auth/login -H 'Content-Type: application/json' \
   -d '{"email":"super@example.com","password":"change-me-please-123"}' | jq -r .token)
 
-curl http://localhost/api/platform/tenants -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
+curl https://vet-admin.gaedet.com/api/platform/tenants -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
   "slug": "patitas", "name": "Veterinaria Patitas", "industry": "Veterinaria",
   "adminUsername": "admin", "adminPassword": "another-strong-pass-1", "adminEmail": "admin@patitas.pe",
   "branchName": "Sede principal", "branchLocation": "Lima"
@@ -140,7 +146,7 @@ veterinarySystem/
 ├── .env                     # Environment variables (Create this!)
 ├── nginx/                   # Nginx gateway configuration
 ├── docs/adr/                # Architecture decisions (multi-tenancy by schema)
-├── backend/                 # .NET 8 Backend Source
+├── backend/                 # .NET 10 Backend Source
 │   ├── src/VetSaas/
 │   │   ├── Modules/         # Platform, Users, Customers, Inventory, Finance, Sales, Clinic, Fieldwork, Reports, PublicPortal
 │   │   └── Shared/          # Tenancy, persistence, security, validation, JSON

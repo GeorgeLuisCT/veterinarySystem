@@ -11,11 +11,11 @@ import type {
 } from "../../types/medical-history-response";
 import { ClinicalServiceCategoryLabels } from "../../enums/clinical-service-category";
 import { PageSection } from "@/components/page/page-section";
-import { ProductUnitType, ProductUnitTypeAbbreviations } from "@/app/dashboard/inventory/_enums/product-unit-type";
-import { AdministrationRoute, AdministrationRouteLabels } from "@/app/dashboard/inventory/_enums/administration-route";
-import { FrequencyUnit, FrequencyUnitLabels } from "@/app/dashboard/clinical/enums/frequency-unit";
-import { SurgicalReportStatus, SurgicalReportStatusLabels } from "@/app/dashboard/clinical/enums/surgical-report-status";
-import { HospitalizationStatus, HospitalizationStatusLabels } from "@/app/dashboard/clinical/enums/hospitalization-status";
+import { ProductUnitType, ProductUnitTypeAbbreviations } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
+import { AdministrationRoute, AdministrationRouteLabels } from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
+import { FrequencyUnit, FrequencyUnitLabels } from "@/app/[empresa]/dashboard/clinical/enums/frequency-unit";
+import { SurgicalReportStatus, SurgicalReportStatusLabels } from "@/app/[empresa]/dashboard/clinical/enums/surgical-report-status";
+import { HospitalizationStatus, HospitalizationStatusLabels } from "@/app/[empresa]/dashboard/clinical/enums/hospitalization-status";
 
 /** El estado de un procedimiento viene como texto: de cirugía o de hospitalización según su tipo. */
 const procedureStatusLabel = (p: { type: string; status?: string }) =>

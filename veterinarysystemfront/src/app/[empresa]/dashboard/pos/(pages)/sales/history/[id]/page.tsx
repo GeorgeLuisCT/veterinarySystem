@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import {
   ArrowLeft,
   Loader2,
@@ -28,14 +29,14 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import { SaleResponse } from "@/app/dashboard/pos/_types/sale-response";
-import SalesService from "@/app/dashboard/pos/_service/sales.service";
+import { SaleResponse } from "@/app/[empresa]/dashboard/pos/_types/sale-response";
+import SalesService from "@/app/[empresa]/dashboard/pos/_service/sales.service";
 import {
   BillableServiceTypeLabels,
   PaymentMethodLabels,
   SalesDocumentTypeLabels,
   SaleStatus,
-} from "@/app/dashboard/pos/_types/sale-enums";
+} from "@/app/[empresa]/dashboard/pos/_types/sale-enums";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";

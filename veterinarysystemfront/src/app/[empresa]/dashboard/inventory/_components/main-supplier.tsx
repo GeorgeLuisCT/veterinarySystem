@@ -21,7 +21,7 @@ import { SupplierDetail } from "./supplier-detail";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 import SupplierFilters from "./supplier-filters";
 import { Badge } from "@/components/ui/badge";
-import { SupplierTypeLabels } from "@/app/dashboard/inventory/_enums/supplier-type";
+import { SupplierTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/supplier-type";
 
 enum SupplierPanel {
   View = "view",

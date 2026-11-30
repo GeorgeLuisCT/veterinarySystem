@@ -21,7 +21,7 @@ import type { ProductQuickSearchResponse } from "../../../_types/product-respons
 import type { ProductBatchSearchResponse } from "../../../_types/product-batch-response";
 import { KardexMovementTypeLabels } from "../../../_enums/kardex-movement-type";
 import KardexFiltersBar from "../../../_components/movements/kardex-filters";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { PageContainer } from "@/components/page/page-container";
 
 import { PageHeader } from "@/components/page/page-header";

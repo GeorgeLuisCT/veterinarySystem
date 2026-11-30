@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import Cookies from "js-cookie";
+import { useRouter } from "@/lib/navigation";
+import { clearSessionToken } from "@/services/session";
 import { toast } from "sonner";
 
 import { PREF, parsePref, type PrefKey } from "@/config/preferences";
@@ -82,7 +82,7 @@ function useIdleLogout(minutes: number) {
     if (!minutes || minutes <= 0) return;
     let timer = 0;
     const logout = () => {
-      Cookies.remove("token");
+      clearSessionToken();
       toast.info("Tu sesión se cerró por inactividad.");
       router.push("/login");
     };

@@ -4,13 +4,13 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
 import type { PaginatedResponse } from "@/types/paginated-response";
 import { FloatingLabelInput } from "@/components/floating-label-input";
 import DataTable, { type Action } from "@/components/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import { Plus } from "lucide-react";
-import type { ProductResponse, ProductSummaryResponse } from "@/app/dashboard/inventory/_types/product-response";
+import type { ProductResponse, ProductSummaryResponse } from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 import { PageSection } from "@/components/page/page-section";
 
 export default function BranchInventoryCard({ branchId, onAddToVehicle, vehicleSelected, refreshKey }: { branchId: number | null; onAddToVehicle: (product: ProductResponse) => void; vehicleSelected: boolean; refreshKey?: number; }) {

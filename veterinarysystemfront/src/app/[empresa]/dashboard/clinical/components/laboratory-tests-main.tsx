@@ -23,8 +23,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { Action } from "@/components/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import LaboratoryService from "@/app/dashboard/branche/services/laboratory-service";
-import { LaboratoryResponse } from "@/app/dashboard/branche/types/laboratory-response";
+import LaboratoryService from "@/app/[empresa]/dashboard/branche/services/laboratory-service";
+import { LaboratoryResponse } from "@/app/[empresa]/dashboard/branche/types/laboratory-response";
 
 export function LaboratoryTestsMain() {
     const [pageData, setPageData] = useState<PaginatedResponse<LaboratoryTestSummaryResponse> | null>(null);

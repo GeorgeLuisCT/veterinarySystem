@@ -19,13 +19,13 @@ import { MedicationModal } from "./add-medication-modal";
 import { ServiceItemModal } from "./service-item-modal";
 import { SurgicalOrderModal } from "./surgical-order-modal";
 import { LaboratoryRequestModal } from "./laboratory-request-modal";
-import { ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
-import { AdministrationRouteLabels } from "@/app/dashboard/inventory/_enums/administration-route";
+import { ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
+import { AdministrationRouteLabels } from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
 import PrescriptionTemplateApplyModal from "./prescription-template-apply-modal";
 import { ClinicalServiceCategory, ClinicalServiceCategoryLabels } from "../../enums/clinical-service-category";
 import { LabRequestItemStatusLabels } from "../../enums/lab-request-item-status";
 import { FrequencyUnitLabels } from "../../enums/frequency-unit";
-import { SurgicalOrderStatusLabels } from "@/app/dashboard/schedule/enums/surgical-order-status";
+import { SurgicalOrderStatusLabels } from "@/app/[empresa]/dashboard/schedule/enums/surgical-order-status";
 
 type FormShape = z.infer<typeof updateClinicalAttentionSchema>;
 

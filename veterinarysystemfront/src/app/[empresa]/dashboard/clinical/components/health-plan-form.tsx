@@ -25,7 +25,7 @@ import { HealthPlanResponse } from "../types/health-plan-response";
 import HealthPlanService from "../service/health-plan-service";
 import ClinicalServiceService from "../service/clinical-service-service";
 import { ClinicalServiceQuickSearchResponse } from "../types/clinical-service-response";
-import { ClinicalServiceCategory, ClinicalServiceCategoryLabels } from "@/app/dashboard/clinical/enums/clinical-service-category";
+import { ClinicalServiceCategory, ClinicalServiceCategoryLabels } from "@/app/[empresa]/dashboard/clinical/enums/clinical-service-category";
 
 interface HealthPlanFormProps {
   setOpen: (open: boolean) => void;

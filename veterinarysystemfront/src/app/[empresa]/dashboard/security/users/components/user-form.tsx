@@ -15,8 +15,8 @@ import { useUser } from "@/context/user-context";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
 import { userCreateSchema, type UserCreateFormValues } from "../types/user-form";
-import { EmployeeQuickSearchResponse } from "@/app/dashboard/staff/types/employee-quick-search-response";
-import EmployeeService from "@/app/dashboard/staff/service/employee-service";
+import { EmployeeQuickSearchResponse } from "@/app/[empresa]/dashboard/staff/types/employee-quick-search-response";
+import EmployeeService from "@/app/[empresa]/dashboard/staff/service/employee-service";
 import UserService, { CreateUserRequest } from "../service/users-service";
 import { RoleName } from "@/enums/role-name";
 

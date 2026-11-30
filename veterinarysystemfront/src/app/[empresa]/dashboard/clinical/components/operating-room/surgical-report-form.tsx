@@ -12,8 +12,8 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
-import { AdministrationRouteLabels } from "@/app/dashboard/inventory/_enums/administration-route";
-import { ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import { AdministrationRouteLabels } from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
+import { ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 import { AnestheticPhase, AnestheticPhaseLabels } from "../../enums/anesthetic-phase";
 import { FrequencyUnitLabels } from "../../enums/frequency-unit";
 import { SurgicalReportStatus, SurgicalReportStatusLabels } from "../../enums/surgical-report-status";

@@ -1,7 +1,7 @@
 import { FieldVisitStatus } from '../enums/field-visit-status';
-import { ProductUnitType } from '@/app/dashboard/inventory/_enums/product-unit-type';
-import { AdministrationRoute } from '@/app/dashboard/inventory/_enums/administration-route';
-import { AnimalSpecies } from '@/app/dashboard/crm/patients/enums/animal-species';
+import { ProductUnitType } from '@/app/[empresa]/dashboard/inventory/_enums/product-unit-type';
+import { AdministrationRoute } from '@/app/[empresa]/dashboard/inventory/_enums/administration-route';
+import { AnimalSpecies } from '@/app/[empresa]/dashboard/crm/patients/enums/animal-species';
 import { ProductSummaryResponse } from '../../inventory/_types/product-response';
 
 export interface FieldVisitCompanionResponse {

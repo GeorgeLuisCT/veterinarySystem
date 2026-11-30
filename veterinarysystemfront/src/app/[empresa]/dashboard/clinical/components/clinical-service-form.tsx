@@ -15,9 +15,9 @@ import { Input } from "@/components/ui/input";
 import { useUser } from "@/context/user-context";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
-import { BranchService } from "@/app/dashboard/branche/services/branch-service";
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
-import { BranchActivationInput } from "@/app/dashboard/branche/types/branch-activation-input";
+import { BranchService } from "@/app/[empresa]/dashboard/branche/services/branch-service";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
+import { BranchActivationInput } from "@/app/[empresa]/dashboard/branche/types/branch-activation-input";
 import {
   createClinicalServiceSchema,
   updateClinicalServiceSchema,
@@ -30,7 +30,7 @@ import {
   ClinicalServiceCategory,
 } from "../enums/clinical-service-category";
 import { TimeUnit } from "@/enums/time-unit";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
 import { useToast } from "@/hooks/use-toast";
 import { ProductQuickSearchResponse } from "../../inventory/_types/product-response";
 

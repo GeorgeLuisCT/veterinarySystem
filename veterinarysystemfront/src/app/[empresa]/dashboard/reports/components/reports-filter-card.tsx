@@ -5,7 +5,7 @@ import { CalendarIcon, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import { useMemo } from "react";
 import type { DateRange } from "react-day-picker";
 
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { MultiSelect } from "@/components/multi-select";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";

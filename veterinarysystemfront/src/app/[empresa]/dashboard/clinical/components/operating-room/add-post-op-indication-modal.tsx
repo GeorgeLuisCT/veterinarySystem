@@ -17,14 +17,14 @@ import {
   AddSurgicalReportPostOperativeIndicationRequest,
   addSurgicalReportPostOpIndicationSchema,
 } from "../../types/surgical-report-request";
-import ProductService from "@/app/dashboard/inventory/_service/product-service";
+import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product-service";
 import SurgicalReportService from "../../service/surgical-report-service";
 import { SurgicalReportDetailResponse } from "../../types/surgical-report-response";
 import { useUser } from "@/context/user-context";
-import { ProductUnitTypeLabels } from "@/app/dashboard/inventory/_enums/product-unit-type";
+import { ProductUnitTypeLabels } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 import { FrequencyUnitLabels } from "../../enums/frequency-unit";
-import { AdministrationRouteLabels } from "@/app/dashboard/inventory/_enums/administration-route";
-import { ProductQuickSearchResponse } from "@/app/dashboard/inventory/_types/product-response";
+import { AdministrationRouteLabels } from "@/app/[empresa]/dashboard/inventory/_enums/administration-route";
+import { ProductQuickSearchResponse } from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 import { SegmentedControl } from "@/components/page/segmented-control";
 
 type Option = { value: string; label: string };

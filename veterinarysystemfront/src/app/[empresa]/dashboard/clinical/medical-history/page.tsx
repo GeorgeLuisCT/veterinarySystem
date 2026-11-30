@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
+import { AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import DataTable, { type Action } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import type { PaginatedResponse } from "@/types/paginated-response";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ClipboardList, Eye, FlaskConical, Loader2, Mail, PawPrint, Phone, Scissors, Search } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import DashboardLayoutSection from "../../dashboard-layout-section";
 import MedicalHistoryService, { type ClinicalHistoryListParams } from "../service/medical-history-service";

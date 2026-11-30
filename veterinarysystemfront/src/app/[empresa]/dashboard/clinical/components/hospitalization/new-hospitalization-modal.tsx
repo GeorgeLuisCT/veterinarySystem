@@ -27,10 +27,10 @@ import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
-import { CageResponse } from "@/app/dashboard/clinical/types/cage-response";
+import { CageResponse } from "@/app/[empresa]/dashboard/clinical/types/cage-response";
 import HospitalizationService from "../../service/hospitalization-service";
-import AnimalService from "@/app/dashboard/crm/patients/service/animal-service";
-import { AnimalPickerField } from "@/app/dashboard/crm/patients/components/animal-picker-field";
+import AnimalService from "@/app/[empresa]/dashboard/crm/patients/service/animal-service";
+import { AnimalPickerField } from "@/app/[empresa]/dashboard/crm/patients/components/animal-picker-field";
 import {
   QuickAnimalView,
   QUICK_ANIMAL_DESCRIPTION,
@@ -38,7 +38,7 @@ import {
   quickAnimalLabel,
   useQuickAnimalView,
   type QuickCreatedAnimal,
-} from "@/app/dashboard/crm/patients/components/quick-animal-view";
+} from "@/app/[empresa]/dashboard/crm/patients/components/quick-animal-view";
 
 import { createHospitalizationSchema } from "../../types/hospitalization-request";
 import { AdmissionTiming } from "../../enums/admission-timing";
@@ -46,7 +46,7 @@ import {
   HospitalizationCause,
   HospitalizationCauseOptions,
 } from "../../enums/hospitalization-cause";
-import { AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
+import { AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 
 interface Props {
   open: boolean;

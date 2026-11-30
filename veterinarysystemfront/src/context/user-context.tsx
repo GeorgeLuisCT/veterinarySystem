@@ -1,6 +1,6 @@
 "use client";
 
-import { UserInfo } from "@/app/dashboard/security/users/types/user-info";
+import { UserInfo } from "@/app/[empresa]/dashboard/security/users/types/user-info";
 import { createContext, useContext, useState, ReactNode } from "react";
 
 interface UserContextType {

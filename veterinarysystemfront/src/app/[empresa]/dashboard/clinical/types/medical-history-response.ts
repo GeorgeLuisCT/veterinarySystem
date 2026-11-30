@@ -1,5 +1,5 @@
-import { AnimalSex } from "@/app/dashboard/crm/patients/enums/animal-sex";
-import { AnimalSpecies } from "@/app/dashboard/crm/patients/enums/animal-species";
+import { AnimalSex } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-sex";
+import { AnimalSpecies } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import { ClinicalServiceCategory } from "../enums/clinical-service-category";
 import { GroomingStatus } from "../../grooming/enums/grooming-status";
 import { HospitalizationCause } from "../enums/hospitalization-cause";

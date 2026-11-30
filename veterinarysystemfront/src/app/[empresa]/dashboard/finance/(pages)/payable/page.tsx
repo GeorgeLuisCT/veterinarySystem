@@ -1,7 +1,7 @@
 // app/dashboard/finance/(pages)/accounts-payable/page.tsx
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import DashboardLayoutSection from "@/app/dashboard/dashboard-layout-section";
+import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
