@@ -43,13 +43,15 @@ public sealed class CoreTenantSeeder : ITenantSeeder
         };
         db.Branches.Add(branch);
 
+        (string firstName, string lastName) = SplitAdminName(newTenant.AdminName, newTenant.Name.Trim());
         var employee = new Employee
         {
-            FirstName = "Admin",
-            LastName = newTenant.Name.Trim(),
+            FirstName = firstName,
+            LastName = lastName,
             Email = string.IsNullOrWhiteSpace(newTenant.AdminEmail)
                 ? $"admin@{newTenant.Slug}.local"
                 : newTenant.AdminEmail.Trim(),
+            PhoneNumber = string.IsNullOrWhiteSpace(newTenant.ContactPhone) ? null : newTenant.ContactPhone.Trim(),
             Burden = "Administrador",
         };
         employee.EmployeeBranches.Add(new EmployeeBranch { Employee = employee, Branch = branch, Active = true });
@@ -66,5 +68,17 @@ public sealed class CoreTenantSeeder : ITenantSeeder
         db.Users.Add(admin);
 
         await db.SaveChangesAsync(ct);
+    }
+
+    private static (string FirstName, string LastName) SplitAdminName(string? adminName, string fallbackLastName)
+    {
+        string trimmed = (adminName ?? "").Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            return ("Admin", fallbackLastName);
+
+        string[] parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 1
+            ? (parts[0], fallbackLastName)
+            : (parts[0], string.Join(' ', parts.Skip(1)));
     }
 }

@@ -18,7 +18,8 @@ public sealed record NewTenant(
     string? Industry = null,
     bool StartActive = false,
     string? ContactPhone = null,
-    string? Ruc = null);
+    string? Ruc = null,
+    string? AdminName = null);
 
 /// <summary>
 /// Datos iniciales que cada módulo deja en el schema de una empresa recién creada (roles, catálogos base, administrador…).
@@ -69,8 +70,8 @@ public sealed class TenantProvisioner : ITenantProvisioner
             throw new BadRequestException("El nombre de la empresa es obligatorio");
         if (string.IsNullOrWhiteSpace(request.AdminUsername))
             throw new BadRequestException("El usuario administrador es obligatorio");
-        if (request.AdminPassword is null || request.AdminPassword.Length < 12)
-            throw new BadRequestException("La contraseña del administrador debe tener al menos 12 caracteres");
+        if (request.AdminPassword is null || request.AdminPassword.Length < 10)
+            throw new BadRequestException("La contraseña del administrador debe tener al menos 10 caracteres");
 
         string schema = TenantSchema.FromSlug(slug);
         TenantSchema.EnsureValid(schema);

@@ -8,6 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { normalizeTenant } from "@/services/tenant";
 
+const PUBLIC_SITE_URL = (
+  process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:3101" : "https://vet.gaedet.com")
+).replace(/\/$/, "");
+const PUBLIC_SIGNUP_URL = PUBLIC_SITE_URL.endsWith("/registro")
+  ? PUBLIC_SITE_URL
+  : `${PUBLIC_SITE_URL}/registro`;
+
 /**
  * Raíz de la app (`vet-app.gaedet.com/`): cada clínica entra por su propio enlace (`/<clínica>`). Si alguien llega
  * aquí sin él, puede escribir el código una vez y se le lleva al login de su clínica.
@@ -67,6 +75,12 @@ export default function Home() {
             Continuar <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </form>
+        <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
+          ¿Aún no tienes cuenta?{" "}
+          <a href={PUBLIC_SIGNUP_URL} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
+            Prueba gratis
+          </a>
+        </p>
       </div>
     </main>
   );

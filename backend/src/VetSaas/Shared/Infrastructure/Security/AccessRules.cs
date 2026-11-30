@@ -22,6 +22,9 @@ public static class AccessRules
     private static readonly Rule[] Rules =
     {
         Public("/api/auth/login"),
+        // API pública de la plataforma (sin empresa / X-Tenant): planes, cotización y registro de nuevas clínicas.
+        Public("/api/public/plans", "/api/public/plans/**", "/api/public/signup", "/api/public/signup/**"),
+        // Portal público de cada clínica (resuelve empresa por X-Tenant).
         Public("/api/public/**"),
         Public("/api/document-types/**"),
         Public("/api/platform/auth/login"),

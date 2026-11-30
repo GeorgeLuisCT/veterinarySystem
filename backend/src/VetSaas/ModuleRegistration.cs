@@ -50,6 +50,7 @@ public static class ModuleRegistration
         services.AddScoped<IBillingJobService, BillingJobService>();
         services.AddHostedService<BillingBackgroundService>();
         services.AddScoped<IPlatformService, PlatformService>();
+        services.AddScoped<IPublicPlatformService, PublicPlatformService>();
         services.AddScoped<IPlatformTeamService, PlatformTeamService>();
         services.AddScoped<IPlatformTenantService, PlatformTenantService>();
         services.AddScoped<IPlatformSystemService, PlatformSystemService>();
@@ -138,6 +139,7 @@ public static class ModuleRegistration
     public static void MapModules(this WebApplication app)
     {
         app.MapPlatformEndpoints();
+        app.MapPublicPlatformEndpoints();
         app.MapBillingEndpoints();
         app.MapUserEndpoints();
         app.MapEmployeeEndpoints();

@@ -154,6 +154,8 @@ public sealed class TenantMiddleware
         else if (context.Request.Path.StartsWithSegments("/api")
                  && !context.Request.Path.StartsWithSegments("/api/platform")
                  && !context.Request.Path.StartsWithSegments("/api/auth")
+                 && !context.Request.Path.StartsWithSegments("/api/public/plans")
+                 && !context.Request.Path.StartsWithSegments("/api/public/signup")
                  && AccessRules.IsAnonymous(context.Request))
         {
             // Portal público y catálogos abiertos: la empresa viene en la cabecera X-Tenant (ruta /<empresa> del frontend).
