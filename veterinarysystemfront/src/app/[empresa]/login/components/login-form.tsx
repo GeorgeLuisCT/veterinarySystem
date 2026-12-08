@@ -26,6 +26,7 @@ import PublicPortalService from "@/app/landing/service/public-portal-service";
 import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { selectBranch } from "@/app/[empresa]/dashboard/branche/services/select-branch";
 import { resolveHomePage } from "@/services/preferences-service";
+import { setSessionToken } from "@/services/session";
 import { getTenant, withTenant } from "@/services/tenant";
 import { login } from "../services/auth-service";
 
@@ -49,6 +50,7 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [impersonating, setImpersonating] = useState(false);
   const [error, setError] = useState("");
 
   // Paso 2: sucursal (solo si el usuario trabaja en más de una)
@@ -56,7 +58,22 @@ export function LoginForm() {
   const [branchId, setBranchId] = useState<number | null>(null);
 
   useEffect(() => {
-    setTenant(getTenant());
+    const currentTenant = getTenant();
+    setTenant(currentTenant);
+
+    // Impersonación desde el panel de superadmin: /<clínica>/login#impersonate=<token>
+    const match = /^#impersonate=(.+)$/.exec(window.location.hash);
+    if (match && currentTenant) {
+      const token = decodeURIComponent(match[1]).trim();
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (token) {
+        setImpersonating(true);
+        setSessionToken(token);
+        window.location.replace(withTenant("/dashboard", currentTenant));
+        return;
+      }
+    }
+
     try {
       const last = window.localStorage.getItem(LAST_USER_KEY);
       if (last) {
@@ -120,6 +137,15 @@ export function LoginForm() {
   };
 
   const brand = companyName ?? "Tu veterinaria";
+
+  if (impersonating) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-background px-4 text-sm text-muted-foreground">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        Iniciando sesión de soporte…
+      </div>
+    );
+  }
 
   return (
     <div className="grid min-h-svh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

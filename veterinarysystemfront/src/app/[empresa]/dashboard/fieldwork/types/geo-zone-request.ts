@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { GeoZoneType } from '../enums/geo-zone-type';
 
 const baseSchema = z.object({
   name: z.string().trim().min(1, 'El nombre es obligatorio.').max(255, 'No puede exceder 255 caract.'),

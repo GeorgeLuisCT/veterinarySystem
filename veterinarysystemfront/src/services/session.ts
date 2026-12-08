@@ -28,3 +28,24 @@ export function clearSessionToken(): void {
   Cookies.remove(TOKEN, { path: cookiePath() });
   Cookies.remove(TOKEN); // restos de antes de que la cookie fuera por clínica
 }
+
+/** Devuelve el correo del superadmin (claim `impersonated_by`) si el token es una sesión de soporte. */
+export function getImpersonatedBy(token: string | undefined = getSessionToken()): string | null {
+  if (!token) return null;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const json =
+      typeof window === "undefined"
+        ? Buffer.from(padded, "base64").toString("utf8")
+        : atob(padded);
+    const payload = JSON.parse(json) as { impersonated_by?: unknown };
+    return typeof payload.impersonated_by === "string" && payload.impersonated_by.trim()
+      ? payload.impersonated_by
+      : null;
+  } catch {
+    return null;
+  }
+}

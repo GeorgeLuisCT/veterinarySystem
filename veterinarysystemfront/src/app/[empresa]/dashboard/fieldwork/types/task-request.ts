@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { FieldTaskPriority } from '../enums/field-task-priority';
 import { FieldTaskStatus } from '../enums/field-task-status';
 
 export const createTaskSchema = z.object({
