@@ -17,4 +17,4 @@ columnas `tenant_id` (ADR 0001).
 | 5. Web pública `vet` | Next.js: inicio, funcionalidades, precios (calculadora), registro, contacto, términos y privacidad | hecho |
 | 6. App de la clínica | Facturación (`/<clínica>/dashboard/billing`), activar plan, candados por módulo, avisos de límite | pospuesta (etapa posterior) |
 | 7. Despliegue | docker-compose (3 frontends), Nginx por host, README | al final, cuando todo esté listo |
-| 8. Ferretería y hotel | Alinear sus URLs al ADR 0002 (ver ese documento) | pendiente |
+| 8. Ferretería y hotel | Alinear sus URLs al ADR 0002 (ver ese documento) | hecho (falta push y DNS al desplegar) |
