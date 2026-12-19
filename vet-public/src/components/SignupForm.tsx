@@ -53,7 +53,6 @@ export default function SignupForm() {
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false)
   const [adminName, setAdminName] = useState('')
   const [adminEmail, setAdminEmail] = useState('')
-  const [adminUsername, setAdminUsername] = useState('admin')
   const [adminPassword, setAdminPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [phone, setPhone] = useState('')
@@ -138,10 +137,9 @@ export default function SignupForm() {
     }
   }, [slug])
 
-  const pwdHasLength = adminPassword.length >= 10
-  const pwdHasUpper = /[A-Z]/.test(adminPassword)
-  const pwdHasDigit = /[0-9]/.test(adminPassword)
-  const pwdValid = pwdHasLength && pwdHasUpper && pwdHasDigit
+  // ADR 0003 §1: entre 8 y 128 caracteres, sin exigir mayúsculas ni números.
+  const pwdHasLength = adminPassword.length >= 8 && adminPassword.length <= 128
+  const pwdValid = pwdHasLength
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -151,7 +149,6 @@ export default function SignupForm() {
     const normalizedSlug = slug.trim().toLowerCase()
     const trimmedAdminName = adminName.trim()
     const trimmedEmail = adminEmail.trim().toLowerCase()
-    const trimmedUsername = adminUsername.trim()
     const trimmedRuc = ruc.trim()
 
     if (!trimmedClinic) {
@@ -174,12 +171,8 @@ export default function SignupForm() {
       setError('Ingresa un correo electrónico válido.')
       return
     }
-    if (!/^[a-zA-Z0-9._-]{3,60}$/.test(trimmedUsername)) {
-      setError('El usuario administrador debe tener entre 3 y 60 caracteres (letras, números, punto, guion o guion bajo).')
-      return
-    }
     if (!pwdValid) {
-      setError('La contraseña debe tener al menos 10 caracteres, una mayúscula y un número.')
+      setError('La contraseña debe tener entre 8 y 128 caracteres.')
       return
     }
     if (adminPassword !== confirmPassword) {
@@ -205,7 +198,6 @@ export default function SignupForm() {
           slug: normalizedSlug,
           adminName: trimmedAdminName,
           adminEmail: trimmedEmail,
-          adminUsername: trimmedUsername,
           adminPassword,
           phone: phone.trim() || undefined,
           ruc: trimmedRuc || undefined,
@@ -216,11 +208,15 @@ export default function SignupForm() {
       })
 
       const body = (await res.json().catch(() => null)) as
-        | (SignupResult & { message?: string; error?: string })
+        | (SignupResult & { message?: string; errors?: { field: string; message: string }[] | null })
         | null
 
       if (!res.ok) {
-        setError(body?.message || body?.error || 'No se pudo completar el registro. Inténtalo nuevamente.')
+        // Cuerpo único de error (ADR 0003 §4): {code, message, errors, traceId}.
+        const detail = body?.errors?.map((e) => e.message).filter((m) => m && m !== body?.message)
+        setError(
+          [body?.message || 'No se pudo completar el registro. Inténtalo nuevamente.', ...(detail ?? [])].join(' ')
+        )
         return
       }
 
@@ -263,8 +259,8 @@ export default function SignupForm() {
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Usuario administrador</span>
-            <span className="font-mono text-xs font-semibold text-foreground">{adminUsername}</span>
+            <span className="text-muted-foreground">Correo para ingresar</span>
+            <span className="break-all font-mono text-xs font-semibold text-foreground">{adminEmail.trim().toLowerCase()}</span>
           </div>
           {trialDate && (
             <div className="flex items-center justify-between gap-2">
@@ -409,31 +405,13 @@ export default function SignupForm() {
               value={adminEmail}
               onChange={(e) => setAdminEmail(e.target.value)}
               placeholder="correo@miclinica.pe"
+              aria-describedby="adminEmail-hint"
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
+            <p id="adminEmail-hint" className="mt-1 text-xs text-muted-foreground">
+              Con este correo y tu contraseña inicias sesión; ahí también te llega la recuperación de contraseña.
+            </p>
           </div>
-        </div>
-
-        <div>
-          <label htmlFor="adminUsername" className="mb-1.5 block text-sm font-medium text-foreground">
-            Usuario para ingresar <span className="text-destructive">*</span>
-          </label>
-          <input
-            id="adminUsername"
-            name="adminUsername"
-            type="text"
-            required
-            maxLength={60}
-            autoCapitalize="none"
-            spellCheck={false}
-            value={adminUsername}
-            onChange={(e) => setAdminUsername(e.target.value.trim())}
-            placeholder="admin"
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Lo usarás junto con tu contraseña para iniciar sesión en el panel.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -472,9 +450,7 @@ export default function SignupForm() {
 
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
           {[
-            { ok: pwdHasLength, label: 'Mínimo 10 caracteres' },
-            { ok: pwdHasUpper, label: 'Una mayúscula' },
-            { ok: pwdHasDigit, label: 'Un número' },
+            { ok: pwdHasLength, label: 'Entre 8 y 128 caracteres' },
           ].map((rule) => (
             <li
               key={rule.label}
