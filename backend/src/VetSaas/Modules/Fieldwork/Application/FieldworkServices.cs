@@ -238,9 +238,9 @@ internal static class VehicleStockLock
 public sealed class VehicleService : IVehicleService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public VehicleService(TenantDbContext db, IClock clock)
+    public VehicleService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;
@@ -439,9 +439,9 @@ internal static class FieldVisitMapping
 public sealed class FieldVisitService : IFieldVisitService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public FieldVisitService(TenantDbContext db, IClock clock)
+    public FieldVisitService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;
@@ -716,9 +716,9 @@ public sealed class FieldTaskService : IFieldTaskService
 {
     private readonly TenantDbContext _db;
     private readonly IFieldVisitService _visits;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public FieldTaskService(TenantDbContext db, IFieldVisitService visits, IClock clock)
+    public FieldTaskService(TenantDbContext db, IFieldVisitService visits, IBranchClock clock)
     {
         _db = db;
         _visits = visits;

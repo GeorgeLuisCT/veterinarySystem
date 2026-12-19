@@ -78,9 +78,9 @@ public interface ILaboratoryRequestService
 public sealed class LaboratoryRequestService : ILaboratoryRequestService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public LaboratoryRequestService(TenantDbContext db, IClock clock)
+    public LaboratoryRequestService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;

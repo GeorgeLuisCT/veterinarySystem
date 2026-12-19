@@ -4,7 +4,6 @@ using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Http;
 using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Shared.Infrastructure.Validation;
-using static VetSaas.Modules.Users.Domain.RoleName;
 
 namespace VetSaas.Modules.Inventory.Endpoints;
 
@@ -40,7 +39,7 @@ public static class InventoryEndpoints
 
         products.MapPost("/create", async (ProductCreateRequest request, IProductService s, CancellationToken ct) =>
             Results.Ok(await s.CreateAsync(request, ct)))
-            .Validate<ProductCreateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            .Validate<ProductCreateRequest>();
 
         products.MapGet("/get", async (long id, IProductService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
 
@@ -59,30 +58,29 @@ public static class InventoryEndpoints
 
         products.MapPut("/update", async (ProductUpdateRequest request, IProductService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(request, ct)))
-            .Validate<ProductUpdateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            .Validate<ProductUpdateRequest>();
 
         products.MapDelete("/soft-delete", async (long id, IProductService s, CancellationToken ct, long? branchId = null) =>
         {
             await s.SoftDeleteAsync(id, branchId, ct);
             return Results.Ok(new MessageResponse("Producto desavilitado correctamente"));
-        }).RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+        });
 
         products.MapDelete("/hard-delete", async (long id, IProductService s, CancellationToken ct) =>
         {
             await s.HardDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Producto eliminado permanentemente"));
-        }).RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+        });
 
         products.MapPut("/restore", async (long id, IProductService s, CancellationToken ct, long? branchId = null) =>
-            Results.Ok(await s.RestoreAsync(id, branchId, ct)))
-            .RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            Results.Ok(await s.RestoreAsync(id, branchId, ct)));
 
         // ---- Proveedores ----
         var suppliers = app.MapGroup("/api/suppliers").WithTags("Inventory");
 
         suppliers.MapPost("/create", async (SupplierCreateRequest request, ISupplierService s, CancellationToken ct) =>
             Results.Ok(await s.CreateAsync(request, ct)))
-            .Validate<SupplierCreateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            .Validate<SupplierCreateRequest>();
 
         suppliers.MapGet("/get", async (long id, ISupplierService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
 
@@ -95,38 +93,37 @@ public static class InventoryEndpoints
 
         suppliers.MapPut("/update", async (SupplierUpdateRequest request, ISupplierService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(request, ct)))
-            .Validate<SupplierUpdateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            .Validate<SupplierUpdateRequest>();
 
         suppliers.MapDelete("/soft-delete", async (long id, ISupplierService s, CancellationToken ct) =>
         {
             await s.SetActiveAsync(id, false, ct);
             return Results.Ok(new MessageResponse("Proveedor desactivado correctamente"));
-        }).RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+        });
 
         suppliers.MapDelete("/hard-delete", async (long id, ISupplierService s, CancellationToken ct) =>
         {
             await s.HardDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Proveedor eliminado permanentemente"));
-        }).RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+        });
 
         suppliers.MapPut("/restore", async (long id, ISupplierService s, CancellationToken ct) =>
-            Results.Ok(await s.SetActiveAsync(id, true, ct)))
-            .RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            Results.Ok(await s.SetActiveAsync(id, true, ct)));
 
         // ---- Movimientos y kardex ----
         var movements = app.MapGroup("/api/inventory-movements").WithTags("Inventory");
 
         movements.MapPost("/purchase", async (PurchaseCreateRequest request, ICurrentUser user, IInventoryMovementService s,
                 CancellationToken ct) => Results.Ok(await s.CreatePurchaseAsync(request, user.RequireEmployeeId(), ct)))
-            .Validate<PurchaseCreateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            .Validate<PurchaseCreateRequest>();
 
         movements.MapPost("/transfer", async (TransferCreateRequest request, ICurrentUser user, IInventoryMovementService s,
                 CancellationToken ct) => Results.Ok(await s.CreateTransferAsync(request, user.RequireEmployeeId(), ct)))
-            .Validate<TransferCreateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            .Validate<TransferCreateRequest>();
 
         movements.MapPost("/adjustment", async (AdjustmentCreateRequest request, ICurrentUser user, IInventoryMovementService s,
                 CancellationToken ct) => Results.Ok(await s.CreateAdjustmentAsync(request, user.RequireEmployeeId(), ct)))
-            .Validate<AdjustmentCreateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_WAREHOUSE);
+            .Validate<AdjustmentCreateRequest>();
 
         movements.MapGet("/", async (IInventoryMovementService s, CancellationToken ct, int page = 0, int size = 10,
                 long? branchId = null, QueryList<InventoryMovementType>? types = null, DateOnly? startDate = null, DateOnly? endDate = null) =>

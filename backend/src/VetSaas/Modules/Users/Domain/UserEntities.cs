@@ -1,46 +1,37 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using VetSaas.Modules.Employees.Domain;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Users.Domain;
 
-/// <summary>Roles del sistema. Los nombres viajan tal cual en el JWT y en la API.</summary>
-public enum RoleName
-{
-    ROLE_USER,
-    ROLE_ADMIN,
-    ROLE_VETERINARIAN,
-    ROLE_ASSISTANT,
-    ROLE_RECEPTIONIST,
-    ROLE_MANAGER,
-    ROLE_GROOMER,
-    ROLE_SUPERVISOR,
-    ROLE_WAREHOUSE,
-    ROLE_CASHIER
-}
-
-public static class RoleNameExtensions
-{
-    public static string Label(this RoleName role) => role switch
-    {
-        RoleName.ROLE_USER => "Cliente",
-        RoleName.ROLE_ADMIN => "Administrador",
-        RoleName.ROLE_VETERINARIAN => "Veterinario",
-        RoleName.ROLE_ASSISTANT => "Asistente",
-        RoleName.ROLE_RECEPTIONIST => "Recepcionista",
-        RoleName.ROLE_MANAGER => "Gerente",
-        RoleName.ROLE_GROOMER => "Peluquero",
-        RoleName.ROLE_SUPERVISOR => "Supervisor",
-        RoleName.ROLE_WAREHOUSE => "Encargado",
-        RoleName.ROLE_CASHIER => "Cajero",
-        _ => role.ToString()
-    };
-}
-
+/// <summary>
+/// Rol de la clínica: un conjunto editable de permisos del catálogo (<see cref="Permissions"/>). Los roles semilla
+/// (<see cref="SystemRoles"/>) se crean solos y no se eliminan; la clínica puede crear los suyos. <see cref="Code"/> viaja en el JWT.
+/// </summary>
 [Table("roles")]
 public class Role
 {
     public long Id { get; set; }
-    public RoleName Name { get; set; }
+    /// <summary>Código estable (ROLE_ADMIN, ROLE_VETERINARIAN… o ROLE_X_… para los propios de la clínica).</summary>
+    public string Code { get; set; } = null!;
+    public string Name { get; set; } = null!;
+    public string? Description { get; set; }
+    /// <summary>Rol semilla del sistema: no se elimina ni cambia de código.</summary>
+    public bool IsSystem { get; set; }
+    /// <summary>Códigos de permiso. Null en un rol semilla recién migrado: el seeder le pone los de fábrica.</summary>
+    public List<string>? Permissions { get; set; }
+}
+
+public static class RolePermissions
+{
+    /// <summary>Permisos efectivos de un usuario: unión de sus roles; el administrador siempre tiene todos.</summary>
+    public static IReadOnlyList<string> Effective(IEnumerable<Role> roles)
+    {
+        List<Role> list = roles.ToList();
+        if (list.Any(r => SystemRoles.IsAdmin(r.Code)))
+            return Permissions.All.Select(p => p.Code).ToList();
+        return list.SelectMany(r => r.Permissions ?? []).Where(Permissions.Exists).Distinct().Order(StringComparer.Ordinal).ToList();
+    }
 }
 
 [Table("users")]

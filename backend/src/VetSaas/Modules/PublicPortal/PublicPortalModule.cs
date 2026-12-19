@@ -29,7 +29,7 @@ public sealed record PublicAppointmentRequest(long? DocumentTypeId, string? Docu
 
 public sealed class PublicAppointmentValidator : AbstractValidator<PublicAppointmentRequest>
 {
-    public PublicAppointmentValidator(IClock clock)
+    public PublicAppointmentValidator(IBranchClock clock)
     {
         RuleFor(r => r.DocumentTypeId).NotNull().WithMessage("El tipo de documento es obligatorio");
         RuleFor(r => r.DocumentNumber).NotEmpty().WithMessage("Debes ingresar un número de documento.")
@@ -67,9 +67,9 @@ public sealed class PublicPortalService : IPublicPortalService
     private readonly TenantDbContext _db;
     private readonly IBranchService _branches;
     private readonly IClinicalHistoryService _history;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public PublicPortalService(TenantDbContext db, IBranchService branches, IClinicalHistoryService history, IClock clock)
+    public PublicPortalService(TenantDbContext db, IBranchService branches, IClinicalHistoryService history, IBranchClock clock)
     {
         _db = db;
         _branches = branches;
@@ -112,7 +112,7 @@ public sealed class PublicPortalService : IPublicPortalService
         var branch = await _db.Branches.FirstOrDefaultAsync(b => b.Id == r.BranchId, ct) ?? throw new BadRequestException("La sede seleccionada no existe.");
         string requesterName = Trim(r.RequesterName) ?? throw new BadRequestException("Indica el nombre de contacto para la cita.");
         if (r.PreferredDateTime is null) throw new BadRequestException("Selecciona la fecha y hora deseadas para la cita.");
-        if (r.PreferredDateTime.Value < _clock.Now.AddMinutes(-1)) throw new BadRequestException("La fecha de cita debe ser actual o posterior.");
+        if (r.PreferredDateTime.Value < _clock.NowIn(branch.Id).AddMinutes(-1)) throw new BadRequestException("La fecha de cita debe ser actual o posterior.");
 
         var appointment = new Appointment
         {

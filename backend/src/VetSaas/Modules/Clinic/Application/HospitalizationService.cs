@@ -295,9 +295,9 @@ public sealed class HospitalizationService : IHospitalizationService
     private const string TreatmentOrigin = "TreatmentSchedule";
     private readonly TenantDbContext _db;
     private readonly IInventoryConsumptionService _consumption;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public HospitalizationService(TenantDbContext db, IInventoryConsumptionService consumption, IClock clock)
+    public HospitalizationService(TenantDbContext db, IInventoryConsumptionService consumption, IBranchClock clock)
     {
         _db = db;
         _consumption = consumption;

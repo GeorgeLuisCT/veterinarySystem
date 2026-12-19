@@ -20,6 +20,8 @@ public class Branch
     public long Id { get; set; }
     public string Name { get; set; } = null!;
     public string Location { get; set; } = null!;
+    /// <summary>Zona horaria IANA de la sucursal (ADR 0003 §5): define su «hoy» (agenda, caja, reportes, vencimientos).</summary>
+    [MaxLength(60)] public string TimeZone { get; set; } = Shared.Infrastructure.Time.TimeZones.DefaultId;
     public long CompanyId { get; set; }
     public Company Company { get; set; } = null!;
     public ICollection<EmployeeBranch> EmployeeBranches { get; set; } = new HashSet<EmployeeBranch>();

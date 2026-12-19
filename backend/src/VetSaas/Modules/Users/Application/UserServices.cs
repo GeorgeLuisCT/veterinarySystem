@@ -1,3 +1,4 @@
+using VetSaas.Modules.Audit;
 using Microsoft.EntityFrameworkCore;
 using VetSaas.Modules.Billing.Application;
 using VetSaas.Modules.Branches.Application;
@@ -20,6 +21,8 @@ public interface IUserService
     Task DeleteUserAsync(long userId, long? actorUserId, CancellationToken ct = default);
     Task<UserSummaryResponse> RegisterUserAsync(RegisterRequest request, CancellationToken ct = default);
     Task<UserSummaryResponse> UpdateUserEmailAsync(long userId, string email, CancellationToken ct = default);
+    Task<UserDetailResponse> UpdateUserRolesAsync(long userId, IReadOnlyCollection<string> roles, long? actorUserId,
+        CancellationToken ct = default);
 }
 
 public sealed class UserService : IUserService
@@ -28,13 +31,30 @@ public sealed class UserService : IUserService
     private readonly IPasswordHasher _hasher;
     private readonly ITenantContext _tenant;
     private readonly IPlanLimitService _planLimits;
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditLog _audit;
 
-    public UserService(TenantDbContext db, IPasswordHasher hasher, ITenantContext tenant, IPlanLimitService planLimits)
+    public UserService(TenantDbContext db, IPasswordHasher hasher, ITenantContext tenant, IPlanLimitService planLimits,
+        ICurrentUser currentUser, IAuditLog audit)
     {
+        _audit = audit;
         _db = db;
         _hasher = hasher;
         _tenant = tenant;
         _planLimits = planLimits;
+        _currentUser = currentUser;
+    }
+
+    /// <summary>Roles por código; 404 si alguno no existe.</summary>
+    private async Task<List<Role>> ResolveRolesAsync(IReadOnlyCollection<string> codes, CancellationToken ct)
+    {
+        List<string> wanted = codes.Select(c => c.Trim()).Where(c => c.Length > 0).Distinct().ToList();
+        List<Role> roles = await _db.Roles.Where(r => wanted.Contains(r.Code)).ToListAsync(ct);
+        string? missing = wanted.FirstOrDefault(code => roles.All(r => r.Code != code));
+        if (missing is not null) throw new NotFoundException("No existe el rol " + missing);
+        if (roles.Count == 0) throw new ValidationFailedException("Debes seleccionar al menos un rol",
+            [new FieldError("roles", "Debes seleccionar al menos un rol")]);
+        return roles;
     }
 
     private IQueryable<User> Bundle() => _db.Users
@@ -58,8 +78,9 @@ public sealed class UserService : IUserService
             : branches.FirstOrDefault(b => b.Id == branchId)
               ?? throw new NotFoundException("Sucursal no encontrada para este usuario");
 
-        return new UserInfoResponse(user.Id, user.Email, user.Roles.Select(r => r.Name.ToString()).ToList(), selected,
-            employee.Id, employee.FirstName, employee.LastName, employee.Email, employee.PhoneNumber, employee.Burden, branches);
+        return new UserInfoResponse(user.Id, user.Email, user.Roles.Select(r => r.Code).ToList(), RolePermissions.Effective(user.Roles),
+            selected, employee.Id, employee.FirstName, employee.LastName, employee.Email, employee.PhoneNumber, employee.Burden, branches,
+            _currentUser.ImpersonatedBy);
     }
 
     public async Task<UserDetailResponse> GetUserDetailAsync(long userId, CancellationToken ct = default)
@@ -67,7 +88,7 @@ public sealed class UserService : IUserService
         User user = await Bundle().AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct)
             ?? throw new NotFoundException("User not found");
         Employee employee = user.Employee;
-        return new UserDetailResponse(user.Id, user.Email, user.IsActive, user.Roles.Select(r => r.Name).ToList(),
+        return new UserDetailResponse(user.Id, user.Email, user.IsActive, user.Roles.Select(r => r.Code).ToList(),
             employee.Id, employee.FirstName, employee.LastName, employee.Email, employee.PhoneNumber, employee.Burden,
             employee.EmployeeBranches.OrderBy(eb => eb.BranchId).Select(eb => BranchResponse.From(eb.Branch)).ToList());
     }
@@ -109,7 +130,11 @@ public sealed class UserService : IUserService
             AssertNotSelf(userId, actorUserId, "desactivar");
             await AssertNotLastAdminAsync(user, "desactivar", ct);
         }
+        bool was = user.IsActive;
         user.IsActive = active;
+        if (was != active)
+            _audit.Stage(active ? AuditEvents.UserEnabled : AuditEvents.UserDisabled, "user", user.Id.ToString(),
+                $"{(active ? "Activó" : "Desactivó")} al usuario {user.Email}", new { active = was }, new { active });
         await _db.SaveChangesAsync(ct);
         if (!active) await UserSessions.RevokeAllAsync(_db, userId, "user_disabled", ct);
         return ToSummary(user);
@@ -123,6 +148,8 @@ public sealed class UserService : IUserService
         if (user.Employee.EmployeeBranches.Any(eb => eb.Active))
             throw new BusinessRuleException("No se puede eliminar el usuario porque el empleado asociado tiene sucursales activas.");
         _db.Users.Remove(user);
+        _audit.Stage(AuditEvents.UserDeleted, "user", user.Id.ToString(), $"Eliminó al usuario {user.Email}",
+            before: new { user.Email, roles = user.Roles.Select(r => r.Code).ToList() });
         await _db.SaveChangesAsync(ct);
     }
 
@@ -142,9 +169,7 @@ public sealed class UserService : IUserService
         if (await _db.Users.AnyAsync(u => u.EmployeeId == employee.Id, ct))
             throw new BadRequestException("El empleado ya tiene un usuario asociado");
 
-        List<Role> roles = await _db.Roles.Where(r => request.Roles!.Contains(r.Name)).ToListAsync(ct);
-        RoleName? missing = request.Roles!.Cast<RoleName?>().FirstOrDefault(name => roles.All(r => r.Name != name));
-        if (missing is not null) throw new NotFoundException("Role not found: " + missing);
+        List<Role> roles = await ResolveRolesAsync(request.Roles!, ct);
 
         var user = new User
         {
@@ -156,6 +181,9 @@ public sealed class UserService : IUserService
         foreach (Role role in roles) user.Roles.Add(role);
         _db.Users.Add(user);
         await _db.SaveChangesAsync(ct);
+        _audit.Stage(AuditEvents.UserCreated, "user", user.Id.ToString(), $"Creó el usuario {user.Email}",
+            after: new { user.Email, user.EmployeeId, roles = roles.Select(r => r.Code).ToList() });
+        await _db.SaveChangesAsync(ct);
         return ToSummary(user);
     }
 
@@ -166,9 +194,34 @@ public sealed class UserService : IUserService
         if (normalized == user.Email) return ToSummary(user);
         if (await _db.Users.AnyAsync(u => u.Email == normalized && u.Id != userId, ct))
             throw new ConflictException("Ya existe un usuario con ese correo en la clínica");
+        _audit.Stage(AuditEvents.UserEmailChanged, "user", user.Id.ToString(), $"Cambió el correo de acceso de {user.Email} a {normalized}",
+            new { email = user.Email }, new { email = normalized });
         user.Email = normalized;
         await _db.SaveChangesAsync(ct);
         return ToSummary(user);
+    }
+
+    public async Task<UserDetailResponse> UpdateUserRolesAsync(long userId, IReadOnlyCollection<string> roles, long? actorUserId,
+        CancellationToken ct = default)
+    {
+        User user = await RequireAsync(userId, ct);
+        List<Role> newRoles = await ResolveRolesAsync(roles, ct);
+        List<string> before = user.Roles.Select(r => r.Code).Order().ToList();
+        List<string> after = newRoles.Select(r => r.Code).Order().ToList();
+        if (!before.SequenceEqual(after))
+        {
+            if (before.Contains(SystemRoles.Admin) && !after.Contains(SystemRoles.Admin))
+            {
+                AssertNotSelf(userId, actorUserId, "quitar el rol Administrador a");
+                await AssertNotLastAdminAsync(user, "quitar el rol Administrador", ct);
+            }
+            user.Roles.Clear();
+            foreach (Role role in newRoles) user.Roles.Add(role);
+            _audit.Stage(AuditEvents.UserRolesChanged, "user", user.Id.ToString(), $"Cambió los roles de {user.Email}",
+                new { roles = before }, new { roles = after });
+            await _db.SaveChangesAsync(ct);
+        }
+        return await GetUserDetailAsync(userId, ct);
     }
 
     private static void AssertNotSelf(long userId, long? actorUserId, string action)
@@ -180,10 +233,10 @@ public sealed class UserService : IUserService
     /// <summary>El sistema no puede quedarse sin ningún administrador activo.</summary>
     private async Task AssertNotLastAdminAsync(User user, string action, CancellationToken ct)
     {
-        bool isAdmin = user.IsActive && user.Roles.Any(r => r.Name == RoleName.ROLE_ADMIN);
+        bool isAdmin = user.IsActive && user.Roles.Any(r => r.Code == SystemRoles.Admin);
         if (!isAdmin) return;
         long activeAdmins = await _db.Users.LongCountAsync(
-            u => u.IsActive && u.Roles.Any(r => r.Name == RoleName.ROLE_ADMIN), ct);
+            u => u.IsActive && u.Roles.Any(r => r.Code == SystemRoles.Admin), ct);
         if (activeAdmins <= 1)
             throw new BusinessRuleException($"No se puede {action} al único administrador activo del sistema");
     }

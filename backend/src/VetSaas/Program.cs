@@ -10,6 +10,7 @@ using VetSaas.Modules.Platform;
 using VetSaas.Modules.Platform.Application;
 using VetSaas.Modules.Platform.Domain;
 using VetSaas.Shared.Application;
+using VetSaas.Shared.Infrastructure;
 using VetSaas.Shared.Infrastructure.Json;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Security;
@@ -48,7 +49,11 @@ var jwtOptions = new JwtOptions
 builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton<IJwtService, JwtService>();
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IClock, SystemClock>();
+// «Hoy» de la clínica en la zona de cada sucursal (ADR 0003 §5).
+builder.Services.AddScoped<IBranchTimeZoneSource, DbBranchTimeZoneSource>();
+builder.Services.AddScoped<IBranchClock, BranchClock>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
@@ -132,17 +137,19 @@ app.UseMiddleware<TenantMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<FeatureGateMiddleware>();
 
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).ExcludeFromDescription();
+app.MapHealthEndpoints();
 app.MapModules();
-
-// Comprueba que cada regla de FeatureGateMap cubra al menos una ruta registrada; si no, la API no arranca.
-FeatureGateGuard.Verify(((IEndpointRouteBuilder)app).DataSources.SelectMany(ds => ds.Endpoints));
 
 // Una ruta de la API que no existe responde con el mismo formato de error que el resto.
 app.MapFallback("/api/{**path}", () =>
 {
     throw new NotFoundException("Recurso no encontrado");
 });
+
+// La API no arranca si un endpoint queda sin clasificar en EndpointAccessMap o si una regla de FeatureGateMap no cubre ninguna ruta.
+IEnumerable<Endpoint> registered = ((IEndpointRouteBuilder)app).DataSources.SelectMany(ds => ds.Endpoints).ToList();
+EndpointAccessGuard.Verify(registered);
+FeatureGateGuard.Verify(registered);
 
 // Al arrancar: migraciones de la plataforma y del schema de cada empresa, y datos iniciales.
 if (!args.Contains("--no-migrate"))

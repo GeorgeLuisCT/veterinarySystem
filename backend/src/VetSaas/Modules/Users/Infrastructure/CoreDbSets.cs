@@ -10,6 +10,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence
     {
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
+        public DbSet<VetSaas.Modules.Audit.AuditLog> AuditLogs => Set<VetSaas.Modules.Audit.AuditLog>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
         public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
         public DbSet<Employee> Employees => Set<Employee>();
@@ -71,7 +72,15 @@ namespace VetSaas.Modules.Users.Infrastructure
 
     public sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
     {
-        public void Configure(EntityTypeBuilder<Role> builder) => builder.HasIndex(r => r.Name).IsUnique();
+        public void Configure(EntityTypeBuilder<Role> builder)
+        {
+            builder.Property(r => r.Code).HasMaxLength(60);
+            builder.Property(r => r.Name).HasMaxLength(80);
+            builder.Property(r => r.Description).HasMaxLength(250);
+            builder.Property(r => r.Permissions).HasColumnType("text[]");
+            builder.HasIndex(r => r.Code).IsUnique();
+            builder.HasIndex(r => r.Name).IsUnique();
+        }
     }
 
     public sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>

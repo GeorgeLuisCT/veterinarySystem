@@ -7,7 +7,6 @@ using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Shared.Infrastructure.Time;
 using VetSaas.Shared.Infrastructure.Validation;
 using FluentValidation;
-using static VetSaas.Modules.Users.Domain.RoleName;
 
 namespace VetSaas.Modules.Catalogs;
 
@@ -47,9 +46,9 @@ public interface ICatalogService
 public sealed class CatalogService : ICatalogService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public CatalogService(TenantDbContext db, IClock clock)
+    public CatalogService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;
@@ -198,15 +197,15 @@ public static class CatalogEndpoints
             Results.Ok(await s.ItemsAsync(key, includeInactive, ct)));
         g.MapPost("/{key}", async (string key, CatalogItemRequest r, ICatalogService s, CancellationToken ct) =>
             Results.Json(await s.CreateAsync(key, r, ct), statusCode: StatusCodes.Status201Created))
-            .Validate<CatalogItemRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+            .Validate<CatalogItemRequest>();
         g.MapPut("/{key}/{id:long}", async (string key, long id, CatalogItemRequest r, ICatalogService s, CancellationToken ct) =>
-            Results.Ok(await s.UpdateAsync(key, id, r, ct))).Validate<CatalogItemRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+            Results.Ok(await s.UpdateAsync(key, id, r, ct))).Validate<CatalogItemRequest>();
         g.MapDelete("/{key}/{id:long}", async (string key, long id, ICatalogService s, CancellationToken ct) =>
         {
             await s.DeleteAsync(key, id, ct);
             return Results.NoContent();
-        }).RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+        });
         g.MapPut("/{key}/order", async (string key, CatalogOrderRequest r, ICatalogService s, CancellationToken ct) =>
-            Results.Ok(await s.ReorderAsync(key, r.Ids ?? new(), ct))).RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+            Results.Ok(await s.ReorderAsync(key, r.Ids ?? new(), ct)));
     }
 }

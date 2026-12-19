@@ -101,6 +101,8 @@ public sealed class ReportFilters
 {
     public DateTime From { get; private init; }
     public DateTime To { get; private init; }
+    /// <summary>«Hoy» en la zona de la sucursal de la sesión (edades, vencimientos); nunca CURRENT_DATE del servidor.</summary>
+    public DateOnly Today { get; private init; }
     public long[] BranchIds { get; private init; } = Array.Empty<long>();
     public long[] EmployeeIds { get; private init; } = Array.Empty<long>();
     public long[] CustomerIds { get; private init; } = Array.Empty<long>();
@@ -123,6 +125,7 @@ public sealed class ReportFilters
         {
             From = from.Date,
             To = to.Date.AddHours(23).AddMinutes(59).AddSeconds(59).AddMilliseconds(999),
+            Today = DateOnly.FromDateTime(now),
             BranchIds = ToIds(input?.BranchIds),
             EmployeeIds = ToIds(input?.EmployeeIds),
             CustomerIds = ToIds(input?.CustomerIds),

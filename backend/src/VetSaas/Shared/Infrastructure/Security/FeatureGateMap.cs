@@ -56,7 +56,7 @@ public static class FeatureGateMap
         {
             if (gate.Method is not null && !string.Equals(gate.Method, method, StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (AccessRules.AntMatch(gate.Pattern, path))
+            if (RoutePatterns.AntMatch(gate.Pattern, path))
                 return gate;
         }
         return null;
@@ -121,7 +121,7 @@ public static class FeatureGateGuard
         foreach (FeatureGate gate in FeatureGateMap.Gates)
         {
             bool covered = routes.Any(r =>
-                AccessRules.AntMatch(gate.Pattern, r.Pattern)
+                RoutePatterns.AntMatch(gate.Pattern, r.Pattern)
                 && (gate.Method is null
                     || r.Methods is null
                     || r.Methods.Count == 0
@@ -140,5 +140,23 @@ public static class FeatureGateGuard
                 "El mapa de módulos (FeatureGateMap.cs) tiene reglas que no coinciden con ningún endpoint:\n  "
                 + string.Join("\n  ", problems));
         }
+    }
+}
+
+public static class RoutePatterns
+{
+    /// <summary>Coincidencia estilo Ant: «*» es un segmento, «**» al final es cualquier resto (incluido ninguno).</summary>
+    public static bool AntMatch(string pattern, string path)
+    {
+        string[] patternSegments = pattern.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        string[] pathSegments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < patternSegments.Length; i++)
+        {
+            if (patternSegments[i] == "**") return true;
+            if (i >= pathSegments.Length) return false;
+            if (patternSegments[i] != "*" && !string.Equals(patternSegments[i], pathSegments[i], StringComparison.Ordinal))
+                return false;
+        }
+        return patternSegments.Length == pathSegments.Length;
     }
 }

@@ -64,9 +64,9 @@ public interface IKardexService
 public sealed class KardexService : IKardexService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public KardexService(TenantDbContext db, IClock clock)
+    public KardexService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;
@@ -107,7 +107,7 @@ public sealed class KardexService : IKardexService
                 ProductId = product.Id,
                 BranchId = request.BranchId,
                 BatchId = request.BatchId.Value,
-                Date = _clock.Now,
+                Date = _clock.NowIn(request.BranchId),
                 Type = request.Type,
                 Quantity = baseQuantity,
                 ResultingStock = resultingStock,
@@ -191,9 +191,9 @@ public sealed class InventoryConsumptionService : IInventoryConsumptionService
     private const string ReturnSuffix = "_RETURN";
     private readonly TenantDbContext _db;
     private readonly IKardexService _kardex;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public InventoryConsumptionService(TenantDbContext db, IKardexService kardex, IClock clock)
+    public InventoryConsumptionService(TenantDbContext db, IKardexService kardex, IBranchClock clock)
     {
         _db = db;
         _kardex = kardex;
@@ -209,7 +209,8 @@ public sealed class InventoryConsumptionService : IInventoryConsumptionService
 
             decimal remaining = await _kardex.ConvertToBaseUnitAsync(productId, quantity.Value, unit, ct);
             Dictionary<long, decimal> stockByBatch = await _kardex.GetStockForProductByBatchAsync(productId, branchId.Value, ct);
-            DateOnly today = _clock.Today;
+            // Lotes vencidos según el «hoy» de la sucursal que consume (ADR 0003 §5).
+            DateOnly today = _clock.TodayIn(branchId);
             List<ProductBatch> batches = await _db.ProductBatches.AsNoTracking()
                 .Where(b => b.ProductId == productId && b.ExpirationDate >= today)
                 .OrderBy(b => b.ExpirationDate)

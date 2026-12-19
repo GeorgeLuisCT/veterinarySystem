@@ -52,7 +52,7 @@ public sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPassw
 
 // ---- Gestión de usuarios ----
 
-public sealed record RegisterRequest(string? Email, string? Password, HashSet<RoleName>? Roles, long? EmployeeId);
+public sealed record RegisterRequest(string? Email, string? Password, HashSet<string>? Roles, long? EmployeeId);
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
@@ -99,7 +99,7 @@ public sealed record UserDetailResponse(
     long UserId,
     string LoginEmail,
     bool Active,
-    IReadOnlyCollection<RoleName> Roles,
+    IReadOnlyCollection<string> Roles,
     long EmployeeId,
     string FirstName,
     string LastName,
@@ -112,6 +112,8 @@ public sealed record UserInfoResponse(
     long UserId,
     string LoginEmail,
     IReadOnlyCollection<string> Roles,
+    /// <summary>Permisos efectivos (unión de los roles): el frontend oculta lo que no puede usar.</summary>
+    IReadOnlyCollection<string> Permissions,
     BranchResponse SelectedBranch,
     long EmployeeId,
     string FirstName,
@@ -119,4 +121,15 @@ public sealed record UserInfoResponse(
     string Email,
     string? PhoneNumber,
     string Burden,
-    IReadOnlyCollection<BranchResponse> Branches);
+    IReadOnlyCollection<BranchResponse> Branches,
+    /// <summary>Correo del superadmin en una sesión de soporte; null en una sesión normal.</summary>
+    string? ImpersonatedBy);
+
+/// <summary>Reemplaza los roles de un usuario (por código).</summary>
+public sealed record UserRolesUpdateRequest(HashSet<string>? Roles);
+
+public sealed class UserRolesUpdateRequestValidator : AbstractValidator<UserRolesUpdateRequest>
+{
+    public UserRolesUpdateRequestValidator() =>
+        RuleFor(r => r.Roles).NotEmpty().WithMessage("Debes seleccionar al menos un rol");
+}

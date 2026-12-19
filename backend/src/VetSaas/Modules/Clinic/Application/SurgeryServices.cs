@@ -50,9 +50,9 @@ public interface ISurgicalOrderService
 public sealed class SurgicalOrderService : ISurgicalOrderService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public SurgicalOrderService(TenantDbContext db, IClock clock)
+    public SurgicalOrderService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;

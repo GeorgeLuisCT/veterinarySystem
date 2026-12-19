@@ -17,9 +17,9 @@ public interface IReportsService
 public sealed class ReportsService : IReportsService
 {
     private readonly IReadOnlyList<IReportDataProvider> _providers;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public ReportsService(IEnumerable<IReportDataProvider> providers, IClock clock)
+    public ReportsService(IEnumerable<IReportDataProvider> providers, IBranchClock clock)
     {
         _providers = providers.OrderBy(p => p.Module).ToList();
         _clock = clock;

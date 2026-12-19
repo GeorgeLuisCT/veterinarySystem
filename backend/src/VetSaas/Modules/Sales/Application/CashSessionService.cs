@@ -1,3 +1,4 @@
+using VetSaas.Modules.Audit;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using VetSaas.Modules.Finance;
@@ -87,10 +88,12 @@ public sealed class CashSessionService : ICashSessionService
 {
     private readonly TenantDbContext _db;
     private readonly IAccountMovementService _accountMovements;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
+    private readonly IAuditLog _audit;
 
-    public CashSessionService(TenantDbContext db, IAccountMovementService accountMovements, IClock clock)
+    public CashSessionService(TenantDbContext db, IAccountMovementService accountMovements, IBranchClock clock, IAuditLog audit)
     {
+        _audit = audit;
         _db = db;
         _accountMovements = accountMovements;
         _clock = clock;
@@ -131,10 +134,13 @@ public sealed class CashSessionService : ICashSessionService
                 Cashier = cashier,
                 OpeningAmount = Money(request.OpeningAmount!.Value),
                 Status = CashSessionStatus.OPEN,
-                OpenedAt = _clock.Now,
+                OpenedAt = _clock.NowIn(branch.Id),
             };
             _db.CashSessions.Add(session);
             await _db.SaveChangesAsync(ct);
+            await _audit.WriteAsync(AuditEvents.CashOpened, "cash_session", session.Id.ToString(),
+                $"Abrió la caja #{session.Id} con {session.OpeningAmount:0.00}", after: new { session.OpeningAmount, cashierId = cashier.Id },
+                branchId: branch.Id, ct: ct);
             return await SummaryAsync(session, ct);
         }, ct);
 
@@ -176,9 +182,13 @@ public sealed class CashSessionService : ICashSessionService
                 Amount = Money(request.Amount!.Value),
                 Reason = request.Reason!,
                 RegisteredBy = registeredBy,
-                RegisteredAt = _clock.Now,
+                RegisteredAt = _clock.NowIn(session.BranchId),
                 Reference = request.Reference,
             });
+            _audit.Stage(AuditEvents.CashMovement, "cash_session", session.Id.ToString(),
+                $"{request.MovementType} de {Money(request.Amount!.Value):0.00} en la caja #{session.Id}: {request.Reason}",
+                after: new { request.MovementType, amount = Money(request.Amount!.Value), request.Reason, request.Reference },
+                branchId: session.BranchId);
             await _db.SaveChangesAsync(ct);
             return await DetailAsync(session, ct);
         }, ct);
@@ -203,15 +213,18 @@ public sealed class CashSessionService : ICashSessionService
                 if (targets.GetValueOrDefault(method) is not long accountId)
                     throw new BadRequestException("Selecciona una cuenta para " + method.Label());
                 await _accountMovements.RegisterMovementAsync(accountId, amount, AccountMovementType.CASHBOX_CLOSING,
-                    $"Cierre caja #{session.Id} - {method.Label()}", _clock.Now, null, ct);
+                    $"Cierre caja #{session.Id} - {method.Label()}", _clock.NowIn(session.BranchId), null, ct);
             }
 
             session.Status = CashSessionStatus.CLOSED;
-            session.ClosedAt = _clock.Now;
+            session.ClosedAt = _clock.NowIn(session.BranchId);
             session.CountedClosingAmount = counted;
             session.CalculatedClosingAmount = calculated;
             session.DifferenceAmount = Money(counted - calculated);
             session.ClosingNotes = request.Notes;
+            _audit.Stage(AuditEvents.CashClosed, "cash_session", session.Id.ToString(),
+                $"Cerró la caja #{session.Id}: contado {counted:0.00}, calculado {calculated:0.00}, diferencia {session.DifferenceAmount:0.00}",
+                after: new { counted, calculated, difference = session.DifferenceAmount, request.Notes }, branchId: session.BranchId);
             await _db.SaveChangesAsync(ct);
             return await SummaryAsync(session, ct);
         }, ct);

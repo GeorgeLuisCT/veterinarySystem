@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using VetSaas.Modules.Audit;
 using VetSaas.Modules.Billing.Application;
 using VetSaas.Modules.Billing.Endpoints;
 using VetSaas.Modules.Billing.Infrastructure;
@@ -72,6 +73,8 @@ public static class ModuleRegistration
         services.AddScoped<IAuthService, AuthService>();
         services.TryAddSingleton<AttemptLimiter>(); // login, recuperación de contraseña y portal público
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IRoleService, RoleService>();
+        services.AddAudit();
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<IBranchService, BranchService>();
 
@@ -154,6 +157,7 @@ public static class ModuleRegistration
         app.MapPublicPlatformEndpoints();
         app.MapBillingEndpoints();
         app.MapUserEndpoints();
+        app.MapAuditEndpoints();
         app.MapEmployeeEndpoints();
         app.MapCustomerEndpoints();
         app.MapInventoryEndpoints();

@@ -233,7 +233,7 @@ public sealed class PlatformTenantService : IPlatformTenantService
                 u.Email,
                 u.Employee.FullName,
                 u.Employee.Email,
-                u.Roles.Select(r => r.Name.ToString()).OrderBy(r => r).ToList(),
+                u.Roles.Select(r => r.Code).OrderBy(r => r).ToList(),
                 u.IsActive)).ToList();
 
             branches = await tenantDb.Branches.AsNoTracking()
@@ -453,6 +453,10 @@ public sealed class PlatformTenantService : IPlatformTenantService
                 ?? throw new NotFoundException("Usuario no encontrado en esta empresa");
             user.IsActive = isEnabled;
             username = user.Email;
+            scope.ServiceProvider.GetRequiredService<VetSaas.Modules.Audit.IAuditLog>().Stage(
+                isEnabled ? VetSaas.Modules.Audit.AuditEvents.UserEnabled : VetSaas.Modules.Audit.AuditEvents.UserDisabled, "user",
+                user.Id.ToString(), $"Soporte ({_actor.Email}) {(isEnabled ? "activó" : "desactivó")} al usuario {user.Email}",
+                after: new { active = isEnabled }, actor: new VetSaas.Modules.Audit.AuditActor(null, _actor.Email));
             await tenantDb.SaveChangesAsync(ct);
             if (!isEnabled)
                 await VetSaas.Modules.Users.Application.UserSessions.RevokeAllAsync(tenantDb, userId, "user_disabled", ct);
@@ -484,7 +488,7 @@ public sealed class PlatformTenantService : IPlatformTenantService
                 .Include(u => u.Roles)
                 .Include(u => u.Employee).ThenInclude(e => e.EmployeeBranches)
                 .AsSplitQuery()
-                .Where(u => u.IsActive && u.Roles.Any(r => r.Name == RoleName.ROLE_ADMIN))
+                .Where(u => u.IsActive && u.Roles.Any(r => r.Code == SystemRoles.Admin))
                 .OrderBy(u => u.Id)
                 .FirstOrDefaultAsync(ct)
                 ?? throw new BusinessRuleException("La empresa no tiene un administrador activo");
@@ -494,11 +498,17 @@ public sealed class PlatformTenantService : IPlatformTenantService
                 .OrderBy(eb => eb.BranchId)
                 .Select(eb => (long?)eb.BranchId)
                 .FirstOrDefault();
+
+            // También queda en el registro de la clínica: quién de soporte entró, como quién y por qué.
+            await scope.ServiceProvider.GetRequiredService<VetSaas.Modules.Audit.IAuditLog>().WriteAsync(
+                VetSaas.Modules.Audit.AuditEvents.SupportSessionStarted, "user", target.Id.ToString(),
+                $"Soporte ({_actor.Email}) ingresó como {target.Email}", after: new { reason = reason.Trim() },
+                branchId: branchId, actor: new VetSaas.Modules.Audit.AuditActor(null, _actor.Email), ct: ct);
         }
 
-        List<string> roles = target.Roles.Select(r => r.Name.ToString()).ToList();
+        List<string> roles = target.Roles.Select(r => r.Code).ToList();
         string token = _jwt.CreateImpersonationToken(new UserTokenClaims(tenant.Slug, tenant.SchemaName, target.Id,
-            target.EmployeeId, target.Email, roles, branchId), _actor.Email).Token;
+            target.EmployeeId, target.Email, roles, RolePermissions.Effective(target.Roles), branchId), _actor.Email).Token;
 
         await _audit.LogAsync("impersonation.start", "tenant", tenantId.ToString(), tenantId,
             $"Soporte ingresó como {target.Email} en «{tenant.Name}»",

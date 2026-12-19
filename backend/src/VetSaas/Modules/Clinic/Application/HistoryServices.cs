@@ -87,7 +87,7 @@ public sealed record ReminderUpdateStatusRequest(ReminderStatus? Status);
 
 public sealed class ReminderCreateValidator : AbstractValidator<ReminderCreateRequest>
 {
-    public ReminderCreateValidator(IClock clock)
+    public ReminderCreateValidator(IBranchClock clock)
     {
         RuleFor(r => r.AnimalId).NotNull().WithMessage("El animal es obligatorio");
         RuleFor(r => r.ReminderType).NotNull().WithMessage("El tipo de recordatorio es obligatorio");
@@ -119,9 +119,9 @@ public interface IReminderService
 public sealed class ReminderService : IReminderService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public ReminderService(TenantDbContext db, IClock clock)
+    public ReminderService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;
@@ -318,9 +318,9 @@ public interface IClinicalHistoryService
 public sealed class ClinicalHistoryService : IClinicalHistoryService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public ClinicalHistoryService(TenantDbContext db, IClock clock)
+    public ClinicalHistoryService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;

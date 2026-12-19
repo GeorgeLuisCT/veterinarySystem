@@ -4,7 +4,6 @@ using VetSaas.Modules.Customers.Domain;
 using VetSaas.Shared.Infrastructure.Http;
 using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Shared.Infrastructure.Validation;
-using static VetSaas.Modules.Users.Domain.RoleName;
 
 namespace VetSaas.Modules.Clinic.Endpoints;
 
@@ -122,16 +121,14 @@ public static class ProcedureEndpoints
         app.MapGet("/api/history/summary", async (long animalId, IMedicalRecordService s, CancellationToken ct) =>
             Results.Ok(await s.Last20Async(animalId, ct))).WithTags("History");
 
-        var history = app.MapGroup("/api/history/clinical").WithTags("History")
-            .RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_VETERINARIAN, ROLE_ASSISTANT);
+        var history = app.MapGroup("/api/history/clinical").WithTags("History");
         history.MapGet("/animals", async (IClinicalHistoryService s, CancellationToken ct, int page = 0, int size = 10, string? query = null,
                 QueryList<string>? species = null, bool? active = null) =>
             Results.Ok(await s.SearchAnimalsAsync(query, species, active, page, size, ct)));
         history.MapGet("/animal", async (long animalId, IClinicalHistoryService s, CancellationToken ct, DateOnly? from = null, DateOnly? to = null) =>
             Results.Ok(await s.GetAnimalHistoryAsync(animalId, from, to, ct)));
 
-        var reminders = app.MapGroup("/api/reminders").WithTags("Reminders")
-            .RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_VETERINARIAN, ROLE_ASSISTANT, ROLE_RECEPTIONIST);
+        var reminders = app.MapGroup("/api/reminders").WithTags("Reminders");
         reminders.MapGet("/", async (IReminderService s, CancellationToken ct, int page = 0, int size = 10, string? query = null,
                 QueryList<ReminderType>? types = null, QueryList<ReminderStatus>? statuses = null, DateOnly? dueFrom = null, DateOnly? dueTo = null,
                 bool includeManual = true, bool includeAutomatic = true) =>

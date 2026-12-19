@@ -1,3 +1,4 @@
+using VetSaas.Modules.Audit;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -101,8 +102,15 @@ public interface IAnimalService
 public sealed class AnimalService : IAnimalService
 {
     private readonly TenantDbContext _db;
+    private readonly IAuditLog _audit;
 
-    public AnimalService(TenantDbContext db) => _db = db;
+    public AnimalService(TenantDbContext db, IAuditLog audit)
+    {
+        _db = db;
+        _audit = audit;
+    }
+
+    private static object Snapshot(Animal a) => new { a.Name, OwnerId = a.Owner?.Id ?? a.OwnerId, a.Species, a.Breed, a.BirthDate, a.IsActive };
 
     private async Task<Animal> RequireAsync(long id, string message, CancellationToken ct) =>
         await _db.Animals.Include(a => a.Owner).ThenInclude(o => o.DocumentType).FirstOrDefaultAsync(a => a.Id == id, ct)
@@ -136,7 +144,13 @@ public sealed class AnimalService : IAnimalService
             IsActive = true,
         };
         _db.Animals.Add(animal);
-        await _db.SaveChangesAsync(ct);
+        await _db.InTransactionAsync(async () =>
+        {
+            await _db.SaveChangesAsync(ct);
+            _audit.Stage(AuditEvents.PatientCreated, "patient", animal.Id.ToString(),
+                $"Creó el paciente «{animal.Name}» de {owner.Name}", after: Snapshot(animal));
+            await _db.SaveChangesAsync(ct);
+        }, ct);
         return Summary(animal);
     }
 
@@ -166,11 +180,14 @@ public sealed class AnimalService : IAnimalService
         Animal animal = await RequireAsync(request.Id!.Value, "Animal no encontrado", ct);
         Customer owner = await _db.Customers.FirstOrDefaultAsync(c => c.Id == request.OwnerId, ct)
             ?? throw new NotFoundException("Dueño no encontrado");
+        object before = Snapshot(animal);
         animal.Name = request.Name!;
         animal.Owner = owner;
         animal.Species = request.Species!;
         animal.Breed = request.Breed;
         animal.BirthDate = request.BirthDate!.Value;
+        _audit.Stage(AuditEvents.PatientUpdated, "patient", animal.Id.ToString(), $"Modificó el paciente «{animal.Name}»",
+            before, Snapshot(animal));
         await _db.SaveChangesAsync(ct);
         return Summary(animal);
     }
@@ -178,6 +195,9 @@ public sealed class AnimalService : IAnimalService
     public async Task SoftDeleteAsync(long id, CancellationToken ct = default)
     {
         Animal animal = await RequireAsync(id, "Animal no encontrado", ct);
+        if (animal.IsActive)
+            _audit.Stage(AuditEvents.PatientDeactivated, "patient", animal.Id.ToString(), $"Desactivó el paciente «{animal.Name}»",
+                new { active = true }, new { active = false });
         animal.IsActive = false;
         await _db.SaveChangesAsync(ct);
     }
@@ -186,12 +206,17 @@ public sealed class AnimalService : IAnimalService
     {
         Animal animal = await RequireAsync(id, "Animal no encontrado", ct);
         _db.Animals.Remove(animal);
+        _audit.Stage(AuditEvents.PatientDeleted, "patient", animal.Id.ToString(),
+            $"Eliminó definitivamente el paciente «{animal.Name}»", before: Snapshot(animal));
         await _db.SaveChangesAsync(ct);
     }
 
     public async Task<AnimalSummaryResponse> RestoreAsync(long id, CancellationToken ct = default)
     {
         Animal animal = await RequireAsync(id, "Animal no encontrado", ct);
+        if (!animal.IsActive)
+            _audit.Stage(AuditEvents.PatientRestored, "patient", animal.Id.ToString(), $"Reactivó el paciente «{animal.Name}»",
+                new { active = false }, new { active = true });
         animal.IsActive = true;
         await _db.SaveChangesAsync(ct);
         return Summary(animal);

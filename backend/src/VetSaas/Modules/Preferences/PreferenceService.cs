@@ -3,7 +3,6 @@ using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Shared.Infrastructure.Time;
-using static VetSaas.Modules.Users.Domain.RoleName;
 
 namespace VetSaas.Modules.Preferences;
 
@@ -42,11 +41,11 @@ public sealed class PreferenceService : IPreferenceService
     private readonly TenantDbContext _db;
     private readonly ICurrentUser _user;
     private readonly PreferenceRegistry _registry;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
     // Una sola consulta por petición y sucursal (servicio «scoped»); se invalida al escribir.
     private readonly Dictionary<long, Snapshot> _cache = [];
 
-    public PreferenceService(TenantDbContext db, ICurrentUser user, PreferenceRegistry registry, IClock clock)
+    public PreferenceService(TenantDbContext db, ICurrentUser user, PreferenceRegistry registry, IBranchClock clock)
     {
         _db = db;
         _user = user;
@@ -250,7 +249,7 @@ public static class PreferencesEndpoints
         app.MapGet("/api/preferences/effective", async (IPreferenceService s, CancellationToken ct, long? branchId = null) =>
             Results.Ok(await s.EffectiveAsync(branchId, ct))).WithTags("Preferences");
 
-        var company = app.MapGroup("/api/preferences/company").WithTags("Preferences").RequireRoles(ROLE_ADMIN);
+        var company = app.MapGroup("/api/preferences/company").WithTags("Preferences");
         company.MapGet("/", async (IPreferenceService s, CancellationToken ct) => Results.Ok(await s.ListAsync(PreferenceOwner.Company, null, ct)));
         company.MapPut("/{key}", async (string key, SetPreferenceRequest r, IPreferenceService s, CancellationToken ct) =>
             Results.Ok(await s.SetAsync(PreferenceOwner.Company, null, key, r.Value, ct)));
@@ -260,7 +259,7 @@ public static class PreferencesEndpoints
             return Results.NoContent();
         });
 
-        var branch = app.MapGroup("/api/branches/{branchId:long}/preferences").WithTags("Preferences").RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+        var branch = app.MapGroup("/api/branches/{branchId:long}/preferences").WithTags("Preferences");
         branch.MapGet("/", async (long branchId, IPreferenceService s, CancellationToken ct) =>
             Results.Ok(await s.ListAsync(PreferenceOwner.Branch, branchId, ct)));
         branch.MapPut("/{key}", async (long branchId, string key, SetPreferenceRequest r, IPreferenceService s, CancellationToken ct) =>

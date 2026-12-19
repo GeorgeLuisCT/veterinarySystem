@@ -13,6 +13,8 @@ public static class AppClaims
     public const string EmployeeId = "employeeId";
     public const string BranchId = "branchId";
     public const string Roles = "roles";
+    /// <summary>Permisos efectivos (unión de los roles) separados por coma; ver Permissions y EndpointAccessMap.</summary>
+    public const string Permissions = "permissions";
     public const string Email = "email";
     /// <summary>Slug de la empresa a la que pertenece la sesión.</summary>
     public const string Tenant = "tenant";
@@ -61,6 +63,7 @@ public sealed record UserTokenClaims(
     long EmployeeId,
     string Email,
     IReadOnlyCollection<string> Roles,
+    IReadOnlyCollection<string> Permissions,
     long? BranchId);
 
 /// <summary>Access token firmado y su vida en segundos.</summary>
@@ -153,6 +156,7 @@ public sealed class JwtService : IJwtService
             new(AppClaims.EmployeeId, c.EmployeeId.ToString(), ClaimValueTypes.Integer64),
         };
         claims.AddRange(c.Roles.Select(role => new Claim(AppClaims.Roles, role)));
+        claims.Add(new Claim(AppClaims.Permissions, string.Join(',', c.Permissions)));
         if (c.BranchId is not null)
             claims.Add(new Claim(AppClaims.BranchId, c.BranchId.Value.ToString(), ClaimValueTypes.Integer64));
         return claims;

@@ -131,7 +131,7 @@ public sealed class TenantMiddleware
     public async Task InvokeAsync(HttpContext context, ITenantContext tenantContext, ITenantRegistry registry,
         ITenantResolver resolver)
     {
-        AccessRules.Enforce(context);
+        EndpointAccessGuard.Enforce(context);
 
         if (context.User.Identity?.IsAuthenticated == true)
         {
@@ -156,7 +156,7 @@ public sealed class TenantMiddleware
                  && !context.Request.Path.StartsWithSegments("/api/auth")
                  && !context.Request.Path.StartsWithSegments("/api/public/plans")
                  && !context.Request.Path.StartsWithSegments("/api/public/signup")
-                 && AccessRules.IsAnonymous(context.Request))
+                 && EndpointAccessGuard.Resolve(context) is { Kind: AccessKind.Public })
         {
             // Portal público y catálogos abiertos: la empresa viene en la cabecera X-Tenant (ruta /<empresa> del frontend).
             TenantInfo? tenant = await resolver.ResolveAnonymousAsync(context, ct: context.RequestAborted);
@@ -187,7 +187,7 @@ public sealed class TenantMiddleware
                 "La empresa está suspendida. Contacta al proveedor del servicio");
 
         // Vencida o cancelada: solo el administrador, y solo lo necesario para pagar.
-        bool isAdmin = context.User.HasAnyRole(Modules.Users.Domain.RoleName.ROLE_ADMIN);
+        bool isAdmin = context.User.HasClaim(AppClaims.Roles, SystemRoles.Admin);
         bool allowedPath = LockedAllowed.Any(p => context.Request.Path.StartsWithSegments(p));
         if (!isAdmin || !allowedPath)
             throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.CompanyExpired,

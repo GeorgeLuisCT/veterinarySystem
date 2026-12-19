@@ -134,11 +134,11 @@ public sealed class AppointmentService : IAppointmentService
     };
 
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
     private readonly IPreferenceService _prefs;
 
-    public AppointmentService(TenantDbContext db, IClock clock, IPreferenceService prefs)
+    public AppointmentService(TenantDbContext db, IBranchClock clock, IPreferenceService prefs)
     {
         _db = db;
         _clock = clock;
@@ -479,9 +479,9 @@ public interface IAttentionService
 public sealed class AttentionService : IAttentionService
 {
     private readonly TenantDbContext _db;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public AttentionService(TenantDbContext db, IClock clock)
+    public AttentionService(TenantDbContext db, IBranchClock clock)
     {
         _db = db;
         _clock = clock;

@@ -37,32 +37,29 @@ public static class BillingEndpoints
             Results.Ok(await limits.GetTenantSubscriptionAsync(RequireTenantId(tenant), ct)));
 
         subs.MapGet("/payments", async (ITenantContext tenant, ISubscriptionBillingService billing, CancellationToken ct) =>
-            Results.Ok(await billing.ListTenantPaymentsAsync(RequireTenantId(tenant), ct)))
-            .RequireRoles(RoleName.ROLE_ADMIN);
+            Results.Ok(await billing.ListTenantPaymentsAsync(RequireTenantId(tenant), ct)));
 
         subs.MapPost("/checkout", async (CheckoutRequest request, ITenantContext tenant, ICurrentUser user,
                 ISubscriptionBillingService billing, CancellationToken ct) =>
-            Results.Ok(await billing.CheckoutAsync(RequireTenantId(tenant), ActorLabel(tenant, user), request, ct)))
-            .RequireRoles(RoleName.ROLE_ADMIN);
+            Results.Ok(await billing.CheckoutAsync(RequireTenantId(tenant), ActorLabel(tenant, user), request, ct)));
 
         subs.MapPost("/addons", async (ChangeAddonsRequest request, ITenantContext tenant, ICurrentUser user,
                 ISubscriptionBillingService billing, CancellationToken ct) =>
-            Results.Ok(await billing.ChangeAddonsAsync(RequireTenantId(tenant), ActorLabel(tenant, user), request, ct)))
-            .RequireRoles(RoleName.ROLE_ADMIN);
+            Results.Ok(await billing.ChangeAddonsAsync(RequireTenantId(tenant), ActorLabel(tenant, user), request, ct)));
 
         subs.MapPost("/cancel", async (ITenantContext tenant, ICurrentUser user,
                 ISubscriptionBillingService billing, CancellationToken ct) =>
         {
             await billing.CancelAsync(RequireTenantId(tenant), ActorLabel(tenant, user), ct);
             return Results.Ok(new MessageResponse("Tu suscripción se cancelará al final del período."));
-        }).RequireRoles(RoleName.ROLE_ADMIN);
+        });
 
         subs.MapPost("/resume", async (ITenantContext tenant, ICurrentUser user,
                 ISubscriptionBillingService billing, CancellationToken ct) =>
         {
             await billing.ResumeAsync(RequireTenantId(tenant), ActorLabel(tenant, user), ct);
             return Results.Ok(new MessageResponse("Cancelación revertida."));
-        }).RequireRoles(RoleName.ROLE_ADMIN);
+        });
     }
 
     private static Guid RequireTenantId(ITenantContext tenant) =>

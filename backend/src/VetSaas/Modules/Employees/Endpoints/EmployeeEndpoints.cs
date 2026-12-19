@@ -5,7 +5,6 @@ using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Http;
 using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Shared.Infrastructure.Validation;
-using static VetSaas.Modules.Users.Domain.RoleName;
 
 namespace VetSaas.Modules.Employees.Endpoints;
 
@@ -17,7 +16,7 @@ public static class EmployeeEndpoints
 
         group.MapPost("/create", async (EmployeeCreateRequest request, IEmployeeService service, CancellationToken ct) =>
             Results.Ok(await service.CreateAsync(request, ct)))
-            .Validate<EmployeeCreateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+            .Validate<EmployeeCreateRequest>();
 
         group.MapGet("/get", async (long id, IEmployeeService service, CancellationToken ct) =>
             Results.Ok(await service.GetAsync(id, ct)));
@@ -31,30 +30,28 @@ public static class EmployeeEndpoints
 
         group.MapPut("/update", async (EmployeeUpdateRequest request, IEmployeeService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateAsync(request, ct)))
-            .Validate<EmployeeUpdateRequest>().RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+            .Validate<EmployeeUpdateRequest>();
 
         group.MapDelete("/soft-delete", async (long id, IEmployeeService service, CancellationToken ct, long? branchId = null) =>
         {
             await service.SoftDeleteAsync(id, branchId, ct);
             return Results.Ok(new MessageResponse("Empleado desactivado correctamente"));
-        }).RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+        });
 
         group.MapDelete("/hard-delete", async (long id, IEmployeeService service, CancellationToken ct) =>
         {
             await service.HardDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Empleado eliminado permanentemente"));
-        }).RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+        });
 
         group.MapPut("/restore", async (long id, IEmployeeService service, CancellationToken ct, long? branchId = null) =>
-            Results.Ok(await service.RestoreAsync(id, branchId, ct)))
-            .RequireRoles(ROLE_ADMIN, ROLE_MANAGER);
+            Results.Ok(await service.RestoreAsync(id, branchId, ct)));
 
-        group.MapGet("/by-roles", async (QueryList<RoleName> roles, ICurrentUser current, IEmployeeService service, CancellationToken ct) =>
+        group.MapGet("/by-roles", async (QueryList<string> roles, ICurrentUser current, IEmployeeService service, CancellationToken ct) =>
         {
             if (current.BranchId is not long branchId) return Results.BadRequest();
             return Results.Ok(await service.GetByUserRolesAndBranchAsync(roles, branchId, ct));
-        }).RequireRoles(ROLE_ADMIN, ROLE_MANAGER, ROLE_SUPERVISOR, ROLE_VETERINARIAN, ROLE_ASSISTANT, ROLE_CASHIER,
-            ROLE_RECEPTIONIST, ROLE_GROOMER);
+        });
 
         var branches = app.MapGroup("/api/branches").WithTags("Branches");
 
@@ -65,7 +62,10 @@ public static class EmployeeEndpoints
         {
             BranchResponse created = await service.CreateAsync(request, ct);
             return Results.Created($"/api/branches/{created.Id}", created);
-        }).RequireRoles(ROLE_ADMIN);
+        });
+
+        branches.MapPut("/{id:long}", async (long id, UpdateBranchRequest request, IBranchService service, CancellationToken ct) =>
+            Results.Ok(await service.UpdateAsync(id, request, ct)));
 
         branches.MapGet("/by-employee", async (ICurrentUser current, IBranchService service, CancellationToken ct) =>
             Results.Ok(await service.GetByEmployeeAsync(current.RequireEmployeeId(), ct)));

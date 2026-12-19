@@ -58,35 +58,49 @@ public static class UserEndpoints
 
         users.MapGet("/list", async (bool active, IUserService service, CancellationToken ct,
                 int page = 0, int size = 10, long? branchId = null, string? q = null) =>
-            Results.Ok(await service.GetAllUsersAsync(branchId, active, page, size, q, ct)))
-            .RequireRoles(RoleName.ROLE_ADMIN);
+            Results.Ok(await service.GetAllUsersAsync(branchId, active, page, size, q, ct)));
 
         users.MapGet("/{userId:long}", async (long userId, IUserService service, CancellationToken ct) =>
-            Results.Ok(await service.GetUserDetailAsync(userId, ct)))
-            .RequireRoles(RoleName.ROLE_ADMIN);
+            Results.Ok(await service.GetUserDetailAsync(userId, ct)));
 
         users.MapPatch("/{userId:long}/status", async (long userId, UserStatusUpdateRequest request, ICurrentUser current,
                 IUserService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateUserStatusAsync(userId, request.Active!.Value, current.UserId, ct)))
-            .Validate<UserStatusUpdateRequest>()
-            .RequireRoles(RoleName.ROLE_ADMIN);
+            .Validate<UserStatusUpdateRequest>();
 
         users.MapPatch("/{userId:long}/email", async (long userId, UserEmailUpdateRequest request, IUserService service,
                 CancellationToken ct) =>
             Results.Ok(await service.UpdateUserEmailAsync(userId, request.Email!, ct)))
-            .Validate<UserEmailUpdateRequest>()
-            .RequireRoles(RoleName.ROLE_ADMIN);
+            .Validate<UserEmailUpdateRequest>();
 
         users.MapDelete("/{userId:long}", async (long userId, ICurrentUser current, IUserService service, CancellationToken ct) =>
         {
             await service.DeleteUserAsync(userId, current.UserId, ct);
             return Results.Ok(new MessageResponse("Usuario eliminado correctamente"));
-        }).RequireRoles(RoleName.ROLE_ADMIN);
+        });
+
+        users.MapPut("/{userId:long}/roles", async (long userId, UserRolesUpdateRequest request, ICurrentUser current,
+                IUserService service, CancellationToken ct) =>
+            Results.Ok(await service.UpdateUserRolesAsync(userId, request.Roles!, current.UserId, ct)))
+            .Validate<UserRolesUpdateRequest>();
+
+        // Roles editables de la clínica y catálogo de permisos (ADR 0003 §6).
+        var roles = app.MapGroup("/api/roles").WithTags("Roles");
+        roles.MapGet("/", async (IRoleService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct)));
+        roles.MapGet("/permissions", (IRoleService service) => Results.Ok(service.Catalog()));
+        roles.MapPost("/", async (RoleRequest request, IRoleService service, CancellationToken ct) =>
+            Results.Ok(await service.CreateAsync(request, ct))).Validate<RoleRequest>();
+        roles.MapPut("/{id:long}", async (long id, RoleRequest request, IRoleService service, CancellationToken ct) =>
+            Results.Ok(await service.UpdateAsync(id, request, ct))).Validate<RoleRequest>();
+        roles.MapDelete("/{id:long}", async (long id, IRoleService service, CancellationToken ct) =>
+        {
+            await service.DeleteAsync(id, ct);
+            return Results.Ok(new MessageResponse("Rol eliminado"));
+        });
 
         app.MapPost("/api/admin/register", async (RegisterRequest request, IUserService service, CancellationToken ct) =>
             Results.Ok(await service.RegisterUserAsync(request, ct)))
             .WithTags("Users")
-            .Validate<RegisterRequest>()
-            .RequireRoles(RoleName.ROLE_ADMIN);
+            .Validate<RegisterRequest>();
     }
 }

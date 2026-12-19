@@ -48,7 +48,7 @@ public sealed class AuthFlowTests
         Assert.Equal(ApiFixture.AdminEmail, body.GetProperty("loginEmail").GetString());
 
         // El correo quedó guardado normalizado (la semilla lo recibió con espacios y mayúsculas).
-        object? stored = await _api.ScalarAsync($"SELECT email FROM {ApiFixture.TenantSchema}.users LIMIT 1");
+        object? stored = await _api.ScalarAsync($"SELECT email FROM {ApiFixture.TenantSchema}.users ORDER BY id LIMIT 1");
         Assert.Equal(ApiFixture.AdminEmail, stored);
     }
 

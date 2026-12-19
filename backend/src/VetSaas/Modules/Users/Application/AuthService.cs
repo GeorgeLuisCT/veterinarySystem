@@ -1,3 +1,4 @@
+using VetSaas.Modules.Audit;
 using Microsoft.EntityFrameworkCore;
 using VetSaas.Modules.Branches.Application;
 using VetSaas.Modules.Notifications;
@@ -46,11 +47,13 @@ public sealed class AuthService : IAuthService
     private readonly AppLinks _links;
     private readonly IHttpContextAccessor _http;
     private readonly ILogger<AuthService> _logger;
+    private readonly IAuditLog _audit;
 
     public AuthService(TenantDbContext db, ITenantContext tenant, ITenantRegistry registry, IPasswordHasher hasher,
         IJwtService jwt, JwtOptions jwtOptions, ICurrentUser currentUser, AttemptLimiter limiter, IEmailSender email,
-        AppLinks links, IHttpContextAccessor http, ILogger<AuthService> logger)
+        AppLinks links, IHttpContextAccessor http, ILogger<AuthService> logger, IAuditLog audit)
     {
+        _audit = audit;
         _db = db;
         _tenant = tenant;
         _registry = registry;
@@ -93,10 +96,16 @@ public sealed class AuthService : IAuthService
         if (user is null)
         {
             _hasher.VerifyDummy(password);
+            await _audit.WriteAsync(AuditEvents.LoginFailed, "user", null, $"Intento fallido con un correo no registrado: {email}",
+                actor: new AuditActor(null, email), ct: ct);
             throw new InvalidCredentialsException();
         }
         if (!_hasher.Verify(password, user.Password))
+        {
+            await _audit.WriteAsync(AuditEvents.LoginFailed, "user", user.Id.ToString(), $"Contraseña incorrecta para {email}",
+                actor: new AuditActor(user.Id, user.Email), ct: ct);
             throw new InvalidCredentialsException();
+        }
         if (_hasher.NeedsRehash(user.Password))
         {
             // Hash del esquema anterior (BCrypt directo): se vuelve a guardar con el esquema vigente.
@@ -118,6 +127,8 @@ public sealed class AuthService : IAuthService
         long? branchId = branches.Count == 1 ? branches[0].Id : null;
         RefreshToken refresh = NewRefreshToken(user.Id, Guid.CreateVersion7(), branchId, out string rawRefresh);
         _db.RefreshTokens.Add(refresh);
+        _audit.Stage(AuditEvents.LoginSucceeded, "user", user.Id.ToString(), $"{user.Email} inició sesión",
+            branchId: branchId, actor: new AuditActor(user.Id, user.Email));
         await _db.SaveChangesAsync(ct);
 
         SignedToken access = _jwt.CreateUserToken(Claims(tenant, user, branchId));
@@ -208,9 +219,12 @@ public sealed class AuthService : IAuthService
         if (!_tenant.HasTenant) _tenant.Use(tenant);
 
         string hash = OpaqueToken.Hash(request.RefreshToken.Trim());
-        Guid? family = await _db.RefreshTokens.Where(t => t.TokenHash == hash).Select(t => (Guid?)t.FamilyId)
-            .FirstOrDefaultAsync(ct);
-        if (family is not null) await RevokeFamilyAsync(family.Value, "logout", ct);
+        var session = await _db.RefreshTokens.Where(t => t.TokenHash == hash)
+            .Select(t => new { t.FamilyId, t.UserId, t.BranchId, t.User.Email }).FirstOrDefaultAsync(ct);
+        if (session is null) return;
+        await RevokeFamilyAsync(session.FamilyId, "logout", ct);
+        await _audit.WriteAsync(AuditEvents.Logout, "user", session.UserId.ToString(), $"{session.Email} cerró sesión",
+            branchId: session.BranchId, actor: new AuditActor(session.UserId, session.Email), ct: ct);
     }
 
     // ---------------------------------------------------------------- select-branch
@@ -233,6 +247,8 @@ public sealed class AuthService : IAuthService
         RefreshToken current = await RotateAsync(request.RefreshToken, userId, ct);
         RefreshToken next = NewRefreshToken(userId, current.FamilyId, branchId, out string rawRefresh);
         _db.RefreshTokens.Add(next);
+        _audit.Stage(AuditEvents.BranchSelected, "user", userId.ToString(), $"{user.Email} cambió a la sucursal #{branchId}",
+            branchId: branchId);
         await _db.SaveChangesAsync(ct);
 
         SignedToken access = _jwt.CreateUserToken(Claims(tenant, user, branchId));
@@ -268,6 +284,7 @@ public sealed class AuthService : IAuthService
         {
             user.Password = _hasher.Hash(request.NewPassword!);
             user.PasswordChangedAt = now;
+            _audit.Stage(AuditEvents.PasswordChanged, "user", user.Id.ToString(), $"{user.Email} cambió su contraseña");
             await _db.SaveChangesAsync(ct);
             // Se cierran las demás sesiones; la actual (la de este refresh) sigue abierta.
             await _db.RefreshTokens
@@ -319,6 +336,8 @@ public sealed class AuthService : IAuthService
                 ExpiresAt = now + ResetTokenLifetime,
                 RequestedIp = Ip,
             });
+            _audit.Stage(AuditEvents.PasswordResetRequested, "user", user.Id.ToString(),
+                $"Se pidió un enlace de recuperación para {user.Email}", actor: new AuditActor(null, user.Email));
             await _db.SaveChangesAsync(ct);
             await _email.EnqueueAsync(_db, EmailTemplates.PasswordResetKind, user.Email, user.Employee.FullName,
                 EmailTemplates.PasswordReset(user.Employee.FullName, tenant.Name, link, (int)ResetTokenLifetime.TotalMinutes),
@@ -356,6 +375,8 @@ public sealed class AuthService : IAuthService
 
             user.Password = _hasher.Hash(request.NewPassword!);
             user.PasswordChangedAt = now;
+            _audit.Stage(AuditEvents.PasswordReset, "user", user.Id.ToString(), $"{user.Email} restableció su contraseña por enlace",
+                actor: new AuditActor(user.Id, user.Email));
             await _db.SaveChangesAsync(ct);
             await InvalidateResetTokensAsync(user.Id, now, ct);
             // Recuperar la contraseña cierra todas las sesiones del usuario.
@@ -382,7 +403,7 @@ public sealed class AuthService : IAuthService
             throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.CompanySuspended,
                 "La clínica está suspendida. Contacta al proveedor del servicio");
         // Vencida o cancelada: solo entra el administrador, para renovar (el resto de la API queda bloqueada en el middleware).
-        if (TenantStatusRules.IsLocked(status) && user.Roles.All(r => r.Name != RoleName.ROLE_ADMIN))
+        if (TenantStatusRules.IsLocked(status) && user.Roles.All(r => !SystemRoles.IsAdmin(r.Code)))
             throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.CompanyExpired,
                 "La suscripción de la clínica venció. Pide al administrador que la renueve");
     }
@@ -441,7 +462,7 @@ public sealed class AuthService : IAuthService
 
     private static UserTokenClaims Claims(TenantInfo tenant, User user, long? branchId) => new(
         tenant.Slug, tenant.Schema, user.Id, user.EmployeeId, user.Email,
-        user.Roles.Select(r => r.Name.ToString()).ToList(), branchId);
+        user.Roles.Select(r => r.Code).ToList(), RolePermissions.Effective(user.Roles), branchId);
 }
 
 /// <summary>Cierre de sesiones de un usuario desde la gestión de usuarios (al desactivarlo o eliminarlo).</summary>

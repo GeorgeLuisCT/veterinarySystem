@@ -85,7 +85,7 @@ public interface IEmployeeService
     Task SoftDeleteAsync(long employeeId, long? branchId, CancellationToken ct = default);
     Task HardDeleteAsync(long employeeId, CancellationToken ct = default);
     Task<EmployeeSummaryResponse> RestoreAsync(long employeeId, long? branchId, CancellationToken ct = default);
-    Task<List<EmployeeSummaryResponse>> GetByUserRolesAndBranchAsync(IReadOnlyCollection<RoleName> roles, long branchId, CancellationToken ct = default);
+    Task<List<EmployeeSummaryResponse>> GetByUserRolesAndBranchAsync(IReadOnlyCollection<string> roles, long branchId, CancellationToken ct = default);
 }
 
 public sealed class EmployeeService : IEmployeeService
@@ -222,12 +222,12 @@ public sealed class EmployeeService : IEmployeeService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<EmployeeSummaryResponse>> GetByUserRolesAndBranchAsync(IReadOnlyCollection<RoleName> roles,
+    public async Task<List<EmployeeSummaryResponse>> GetByUserRolesAndBranchAsync(IReadOnlyCollection<string> roles,
         long branchId, CancellationToken ct = default)
     {
         List<Employee> employees = await WithBranches().AsNoTracking()
             .Where(e => e.EmployeeBranches.Any(eb => eb.BranchId == branchId && eb.Active))
-            .Where(e => _db.Users.Any(u => u.EmployeeId == e.Id && u.Roles.Any(r => roles.Contains(r.Name))))
+            .Where(e => _db.Users.Any(u => u.EmployeeId == e.Id && u.Roles.Any(r => roles.Contains(r.Code))))
             .OrderBy(e => e.Id)
             .ToListAsync(ct);
         return employees.Select(EmployeeSummaryResponse.From).ToList();

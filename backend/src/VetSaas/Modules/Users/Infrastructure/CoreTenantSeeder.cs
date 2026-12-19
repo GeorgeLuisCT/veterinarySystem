@@ -10,7 +10,7 @@ namespace VetSaas.Modules.Users.Infrastructure;
 
 /// <summary>
 /// Lo mínimo para que una empresa pueda entrar: los roles del sistema y, en el alta, su razón social,
-/// la primera sucursal y el administrador inicial (con todos los roles y todas las sucursales).
+/// la primera sucursal y el administrador inicial (rol Administrador, que tiene todos los permisos).
 /// </summary>
 public sealed class CoreTenantSeeder : ITenantSeeder
 {
@@ -22,10 +22,24 @@ public sealed class CoreTenantSeeder : ITenantSeeder
 
     public async Task SeedAsync(TenantDbContext db, NewTenant? newTenant, CancellationToken ct)
     {
-        // Los roles salen del enum: se crean los que falten (también al agregar uno nuevo en una versión posterior).
-        List<RoleName> existing = await db.Roles.Select(r => r.Name).ToListAsync(ct);
-        foreach (RoleName name in Enum.GetValues<RoleName>().Except(existing))
-            db.Roles.Add(new Role { Name = name });
+        // Roles semilla: se crean los que falten (también al agregar uno nuevo en una versión posterior) y reciben sus permisos de
+        // fábrica solo si aún no tienen (permissions NULL); después son de la clínica y no se pisan. El administrador siempre tiene todos.
+        List<Role> existing = await db.Roles.ToListAsync(ct);
+        foreach (SystemRoleInfo seed in SystemRoles.All)
+        {
+            Role? role = existing.FirstOrDefault(r => r.Code == seed.Code);
+            if (role is null)
+            {
+                db.Roles.Add(new Role
+                {
+                    Code = seed.Code, Name = seed.Name, Description = seed.Description, IsSystem = true,
+                    Permissions = seed.Permissions.ToList(),
+                });
+                continue;
+            }
+            role.IsSystem = true;
+            if (role.Permissions is null || SystemRoles.IsAdmin(seed.Code)) role.Permissions = seed.Permissions.ToList();
+        }
         await db.SaveChangesAsync(ct);
 
         if (newTenant is null) return;
@@ -62,7 +76,7 @@ public sealed class CoreTenantSeeder : ITenantSeeder
             Employee = employee,
             IsActive = true,
         };
-        foreach (Role role in await db.Roles.ToListAsync(ct)) admin.Roles.Add(role);
+        admin.Roles.Add(await db.Roles.FirstAsync(r => r.Code == SystemRoles.Admin, ct));
         db.Users.Add(admin);
 
         await db.SaveChangesAsync(ct);

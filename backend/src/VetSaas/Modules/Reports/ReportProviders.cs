@@ -708,11 +708,12 @@ public sealed class AnimalsReportProvider : ReportProviderBase
             .Ids("a.customer_id", f.CustomerIds, "animalCustomers")
             .Ids("a.id", f.AnimalIds, "animalIds")
             .In("a.species", f.Species, "animalSpecies");
+        w.Params["reportToday"] = f.Today;
 
         ReportRow s = await Db.OneAsync($"""
             SELECT COUNT(*) AS total_animals,
                    SUM(CASE WHEN a.is_active THEN 1 ELSE 0 END) AS active_animals,
-                   COALESCE(AVG(EXTRACT(YEAR FROM AGE(CURRENT_DATE, a.birth_date))), 0) AS avg_age
+                   COALESCE(AVG(EXTRACT(YEAR FROM AGE(@reportToday, a.birth_date))), 0) AS avg_age
             FROM animal a{w}
             """, w, ct);
         double avgAge = s.D("avg_age");

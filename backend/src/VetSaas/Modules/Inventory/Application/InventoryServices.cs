@@ -211,9 +211,9 @@ public sealed class InventoryMovementService : IInventoryMovementService
     private readonly TenantDbContext _db;
     private readonly IKardexService _kardex;
     private readonly IPurchasePayableRegistrar _payables;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
 
-    public InventoryMovementService(TenantDbContext db, IKardexService kardex, IPurchasePayableRegistrar payables, IClock clock)
+    public InventoryMovementService(TenantDbContext db, IKardexService kardex, IPurchasePayableRegistrar payables, IBranchClock clock)
     {
         _db = db;
         _kardex = kardex;
@@ -274,7 +274,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
             var movement = new InventoryMovement
             {
                 Type = InventoryMovementType.TRANSFER,
-                Date = _clock.Now,
+                Date = _clock.NowIn(request.SourceBranchId),
                 SourceBranchId = request.SourceBranchId!.Value,
                 TargetBranchId = request.TargetBranchId!.Value,
                 EmployeeId = employeeId,
@@ -305,7 +305,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
             var movement = new InventoryMovement
             {
                 Type = InventoryMovementType.ADJUSTMENT,
-                Date = _clock.Now,
+                Date = _clock.NowIn(request.BranchId),
                 SourceBranchId = request.BranchId!.Value,
                 EmployeeId = employeeId,
                 Description = request.Description,

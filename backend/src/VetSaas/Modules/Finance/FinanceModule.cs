@@ -1,3 +1,4 @@
+using VetSaas.Modules.Audit;
 using VetSaas.Modules.Catalogs;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -216,12 +217,14 @@ namespace VetSaas.Modules.Finance
     public sealed class AccountMovementService : IAccountMovementService
     {
         private readonly TenantDbContext _db;
-        private readonly IClock _clock;
+        private readonly IBranchClock _clock;
+        private readonly IAuditLog _audit;
 
-        public AccountMovementService(TenantDbContext db, IClock clock)
+        public AccountMovementService(TenantDbContext db, IBranchClock clock, IAuditLog audit)
         {
             _db = db;
             _clock = clock;
+            _audit = audit;
         }
 
         public Task<AccountMovement> RegisterMovementAsync(long treasuryAccountId, decimal amount, AccountMovementType type,
@@ -255,6 +258,17 @@ namespace VetSaas.Modules.Finance
                 };
                 _db.AccountMovements.Add(movement);
                 await _db.SaveChangesAsync(ct);
+                // Todo movimiento de tesorería (cierre de caja, pago a proveedor, manual, egreso, transferencia) queda auditado.
+                string evt = type switch
+                {
+                    AccountMovementType.EXPENSE => AuditEvents.ExpenseRegistered,
+                    AccountMovementType.TRANSFER => AuditEvents.TransferRegistered,
+                    _ => AuditEvents.TreasuryMovement,
+                };
+                _audit.Stage(evt, "treasury_account", account.Id.ToString(),
+                    $"{type} de {normalized:0.00} en «{account.Name}»{(description is null ? "" : ": " + description)}",
+                    after: new { movementId = movement.Id, type, amount = normalized, description, reference, movement.MovementDate });
+                await _db.SaveChangesAsync(ct);
                 return movement;
             }, ct);
 
@@ -276,10 +290,12 @@ namespace VetSaas.Modules.Finance
     {
         private readonly TenantDbContext _db;
         private readonly IAccountMovementService _movements;
-        private readonly IClock _clock;
+        private readonly IBranchClock _clock;
+        private readonly IAuditLog _audit;
 
-        public AccountPayableService(TenantDbContext db, IAccountMovementService movements, IClock clock)
+        public AccountPayableService(TenantDbContext db, IAccountMovementService movements, IBranchClock clock, IAuditLog audit)
         {
+            _audit = audit;
             _db = db;
             _movements = movements;
             _clock = clock;
@@ -323,9 +339,18 @@ namespace VetSaas.Modules.Finance
         {
             AccountPayable payable = await NewPayableAsync(request.SupplierId, request.Description!.Trim(),
                 request.IssueDateTime!.Value, request.TotalAmount!.Value, ct);
-            await _db.SaveChangesAsync(ct);
+            await _db.InTransactionAsync(async () =>
+            {
+                await _db.SaveChangesAsync(ct);
+                await AuditCreatedAsync(payable, ct);
+            }, ct);
             return AccountPayableSummaryResponse.From(payable);
         }
+
+        private Task AuditCreatedAsync(AccountPayable payable, CancellationToken ct) =>
+            _audit.WriteAsync(AuditEvents.PayableCreated, "account_payable", payable.Id.ToString(),
+                $"Registró la cuenta por pagar #{payable.Id} por {payable.TotalAmount:0.00}: {payable.Description}",
+                after: new { payable.SupplierId, payable.Description, payable.TotalAmount, payable.IssueDateTime }, ct: ct);
 
         private async Task<AccountPayable> NewPayableAsync(long? supplierId, string description, DateTime issueDate,
             decimal total, CancellationToken ct)
@@ -388,6 +413,9 @@ namespace VetSaas.Modules.Finance
                     payable.Status = AccountPayableStatus.PAID;
                 }
                 else payable.Status = payable.AmountPaid > 0 ? AccountPayableStatus.PARTIALLY_PAID : AccountPayableStatus.PENDING;
+                _audit.Stage(AuditEvents.PayablePaid, "account_payable", payable.Id.ToString(),
+                    $"Pagó {amount:0.00} de la cuenta por pagar #{payable.Id} desde «{account.Name}»",
+                    after: new { amount, treasuryAccountId = account.Id, payable.AmountPaid, payable.Status });
                 await _db.SaveChangesAsync(ct);
                 return await GetDetailAsync(payable.Id, ct);
             }, ct);
@@ -398,6 +426,7 @@ namespace VetSaas.Modules.Finance
             {
                 AccountPayable payable = await NewPayableAsync(supplierId, description, issueDate, totalAmount, ct);
                 await _db.SaveChangesAsync(ct);
+                await AuditCreatedAsync(payable, ct);
                 if (upfrontPayment is > 0 && treasuryAccountId is not null)
                     await RegisterPaymentAsync(payable.Id,
                         new RegisterPaymentRequest(upfrontPayment, treasuryAccountId, issueDate, paymentDescription), ct);
@@ -421,11 +450,13 @@ namespace VetSaas.Modules.Finance
     {
         private readonly TenantDbContext _db;
         private readonly IAccountMovementService _movements;
+        private readonly IAuditLog _audit;
 
-        public TreasuryService(TenantDbContext db, IAccountMovementService movements)
+        public TreasuryService(TenantDbContext db, IAccountMovementService movements, IAuditLog audit)
         {
             _db = db;
             _movements = movements;
+            _audit = audit;
         }
 
         private async Task<TreasuryAccountResponse> ToResponseAsync(TreasuryAccount a, CancellationToken ct) =>
@@ -463,7 +494,12 @@ namespace VetSaas.Modules.Finance
                 Name = request.Name!.Trim(), Description = request.Description, Type = request.Type!, Active = true,
             };
             _db.TreasuryAccounts.Add(account);
-            await _db.SaveChangesAsync(ct);
+            await _db.InTransactionAsync(async () =>
+            {
+                await _db.SaveChangesAsync(ct);
+                await _audit.WriteAsync(AuditEvents.TreasuryAccountCreated, "treasury_account", account.Id.ToString(),
+                    $"Creó la cuenta de tesorería «{account.Name}»", after: new { account.Name, account.Type, account.Description }, ct: ct);
+            }, ct);
             return new TreasuryAccountResponse(account.Id, account.Name, account.Type, account.Description, true, 0m);
         }
 
@@ -471,9 +507,12 @@ namespace VetSaas.Modules.Finance
         {
             TreasuryAccount account = await RequireAsync(id, ct);
             await EnsureUniqueNameAsync(request.Name, id, ct);
+            object before = new { account.Name, account.Type, account.Description };
             account.Name = request.Name!.Trim();
             account.Description = request.Description;
             account.Type = request.Type!;
+            _audit.Stage(AuditEvents.TreasuryAccountUpdated, "treasury_account", account.Id.ToString(),
+                $"Modificó la cuenta de tesorería «{account.Name}»", before, new { account.Name, account.Type, account.Description });
             await _db.SaveChangesAsync(ct);
             return await ToResponseAsync(account, ct);
         }
@@ -484,6 +523,8 @@ namespace VetSaas.Modules.Finance
             if (await _db.AccountMovements.AnyAsync(m => m.TreasuryAccountId == id, ct))
                 throw new BadRequestException("No se puede eliminar la cuenta porque tiene movimientos asociados");
             _db.TreasuryAccounts.Remove(account);
+            _audit.Stage(AuditEvents.TreasuryAccountDeleted, "treasury_account", account.Id.ToString(),
+                $"Eliminó la cuenta de tesorería «{account.Name}»", before: new { account.Name, account.Type, account.Description });
             await _db.SaveChangesAsync(ct);
         }
 

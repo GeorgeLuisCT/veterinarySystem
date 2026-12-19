@@ -28,6 +28,8 @@ public static class ErrorCodes
     public const string BusinessRule = "BUSINESS_RULE";
     public const string TooManyAttempts = "TOO_MANY_ATTEMPTS";
     public const string InternalError = "INTERNAL_ERROR";
+    /// <summary>503: una dependencia (la base de datos) no responde; lo usa /health/ready.</summary>
+    public const string ServiceUnavailable = "SERVICE_UNAVAILABLE";
 
     // ---- Sesión y cuentas ----
     public const string UserDisabled = "USER_DISABLED";

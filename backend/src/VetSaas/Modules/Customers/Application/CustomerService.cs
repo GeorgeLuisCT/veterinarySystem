@@ -1,3 +1,4 @@
+using VetSaas.Modules.Audit;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -92,8 +93,18 @@ public interface ICustomerService
 public sealed class CustomerService : ICustomerService
 {
     private readonly TenantDbContext _db;
+    private readonly IAuditLog _audit;
 
-    public CustomerService(TenantDbContext db) => _db = db;
+    public CustomerService(TenantDbContext db, IAuditLog audit)
+    {
+        _db = db;
+        _audit = audit;
+    }
+
+    private static object Snapshot(Customer c) => new
+    {
+        c.Name, c.DocumentTypeId, c.DocumentNumber, c.PhoneNumber, c.Email, c.Address, c.IsActive,
+    };
 
     private async Task<Customer> RequireAsync(long id, CancellationToken ct) =>
         await _db.Customers.Include(c => c.DocumentType).FirstOrDefaultAsync(c => c.Id == id, ct)
@@ -122,7 +133,13 @@ public sealed class CustomerService : ICustomerService
             IsActive = true,
         };
         _db.Customers.Add(customer);
-        await _db.SaveChangesAsync(ct);
+        await _db.InTransactionAsync(async () =>
+        {
+            await _db.SaveChangesAsync(ct);
+            _audit.Stage(AuditEvents.CustomerCreated, "customer", customer.Id.ToString(), $"Creó el cliente «{customer.Name}»",
+                after: Snapshot(customer));
+            await _db.SaveChangesAsync(ct);
+        }, ct);
         return Summary(customer);
     }
 
@@ -165,12 +182,15 @@ public sealed class CustomerService : ICustomerService
         DocumentType documentType = await RequireDocumentTypeAsync(request.DocumentTypeId, ct);
         if (await _db.Customers.AnyAsync(c => c.DocumentNumber == request.DocumentNumber && c.Id != customer.Id, ct))
             throw new BadRequestException("El número de documento ya está en uso por otro cliente");
+        object before = Snapshot(customer);
         customer.Name = request.Name!;
         customer.DocumentType = documentType;
         customer.DocumentNumber = request.DocumentNumber!;
         customer.PhoneNumber = request.PhoneNumber;
         customer.Email = request.Email;
         customer.Address = request.Address;
+        _audit.Stage(AuditEvents.CustomerUpdated, "customer", customer.Id.ToString(), $"Modificó el cliente «{customer.Name}»",
+            before, Snapshot(customer));
         await _db.SaveChangesAsync(ct);
         return Summary(customer);
     }
@@ -178,6 +198,9 @@ public sealed class CustomerService : ICustomerService
     public async Task SetActiveAsync(long id, bool active, CancellationToken ct = default)
     {
         Customer customer = await RequireAsync(id, ct);
+        if (customer.IsActive != active)
+            _audit.Stage(active ? AuditEvents.CustomerRestored : AuditEvents.CustomerDeactivated, "customer", customer.Id.ToString(),
+                $"{(active ? "Reactivó" : "Desactivó")} el cliente «{customer.Name}»", new { active = customer.IsActive }, new { active });
         customer.IsActive = active;
         await _db.SaveChangesAsync(ct);
     }
@@ -185,6 +208,9 @@ public sealed class CustomerService : ICustomerService
     public async Task<CustomerSummaryResponse> RestoreAsync(long id, CancellationToken ct = default)
     {
         Customer customer = await RequireAsync(id, ct);
+        if (!customer.IsActive)
+            _audit.Stage(AuditEvents.CustomerRestored, "customer", customer.Id.ToString(), $"Reactivó el cliente «{customer.Name}»",
+                new { active = false }, new { active = true });
         customer.IsActive = true;
         await _db.SaveChangesAsync(ct);
         return Summary(customer);
@@ -194,6 +220,8 @@ public sealed class CustomerService : ICustomerService
     {
         Customer customer = await RequireAsync(id, ct);
         _db.Customers.Remove(customer);
+        _audit.Stage(AuditEvents.CustomerDeleted, "customer", customer.Id.ToString(),
+            $"Eliminó definitivamente el cliente «{customer.Name}»", before: Snapshot(customer));
         await _db.SaveChangesAsync(ct);
     }
 

@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using VetSaas.Modules.Users.Domain;
 using VetSaas.Shared.Application;
 
 namespace VetSaas.Shared.Infrastructure.Security;
@@ -15,7 +14,10 @@ public interface ICurrentUser
     /// <summary>Correo del usuario de la sesión.</summary>
     string? Email { get; }
     IReadOnlyCollection<string> Roles { get; }
-    bool HasAnyRole(params RoleName[] roles);
+    IReadOnlySet<string> Permissions { get; }
+    bool HasPermission(string permission);
+    /// <summary>Correo del superadmin si es una sesión de soporte (impersonación); null si no.</summary>
+    string? ImpersonatedBy { get; }
     /// <summary>Id del usuario; 401 si la petición no trae sesión.</summary>
     long RequireUserId();
     long RequireEmployeeId();
@@ -36,22 +38,13 @@ public sealed class CurrentUser : ICurrentUser
     public IReadOnlyCollection<string> Roles =>
         _principal?.FindAll(AppClaims.Roles).Select(claim => claim.Value).ToList() ?? new List<string>();
 
-    public bool HasAnyRole(params RoleName[] roles) => _principal.HasAnyRole(roles);
+    public IReadOnlySet<string> Permissions => _principal.Permissions();
+    public bool HasPermission(string permission) => _principal.HasPermission(permission);
+    public string? ImpersonatedBy => _principal?.FindFirstValue(AppClaims.ImpersonatedBy);
 
     public long RequireUserId() => UserId ?? throw new UnauthorizedException();
     public long RequireEmployeeId() => EmployeeId ?? throw new UnauthorizedException();
 
     private long? Long(string claim) =>
         long.TryParse(_principal?.FindFirstValue(claim), out long value) ? value : null;
-}
-
-public static class ClaimsPrincipalExtensions
-{
-    public static bool HasAnyRole(this ClaimsPrincipal? principal, params RoleName[] roles)
-    {
-        if (principal is null) return false;
-        foreach (RoleName role in roles)
-            if (principal.HasClaim(AppClaims.Roles, role.ToString())) return true;
-        return false;
-    }
 }

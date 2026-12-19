@@ -1,3 +1,4 @@
+using VetSaas.Modules.Audit;
 using Microsoft.EntityFrameworkCore;
 using VetSaas.Modules.Customers.Domain;
 using VetSaas.Modules.Inventory.Application;
@@ -68,10 +69,12 @@ public sealed class SaleService : ISaleService
     private readonly TenantDbContext _db;
     private readonly IKardexService _kardex;
     private readonly BillableServiceRegistry _billables;
-    private readonly IClock _clock;
+    private readonly IBranchClock _clock;
+    private readonly IAuditLog _audit;
 
-    public SaleService(TenantDbContext db, IKardexService kardex, BillableServiceRegistry billables, IClock clock)
+    public SaleService(TenantDbContext db, IKardexService kardex, BillableServiceRegistry billables, IBranchClock clock, IAuditLog audit)
     {
+        _audit = audit;
         _db = db;
         _kardex = kardex;
         _billables = billables;
@@ -112,7 +115,17 @@ public sealed class SaleService : ISaleService
         return sale;
     }
 
-    private void Touch(Sale sale) => sale.UpdatedAt = _clock.Now;
+    private void Touch(Sale sale) => sale.UpdatedAt = _clock.NowIn(sale.BranchId);
+
+    private static object Totals(Sale s) => new
+    {
+        s.Status, s.Subtotal, s.TaxTotal, s.GrandTotal, s.CustomerId,
+        payments = s.Payments.Select(p => new { p.Id, p.PaymentMethod, p.AmountPaid }).ToList(),
+    };
+
+    /// <summary>Registro de auditoría en la misma transacción de la venta (se guarda antes de recargarla).</summary>
+    private Task AuditAsync(string evt, Sale sale, string summary, object? before, CancellationToken ct) =>
+        _audit.WriteAsync(evt, "sale", sale.Id.ToString(), summary, before, Totals(sale), sale.BranchId, ct: ct);
 
     // ---- Crear / editar ----
 
@@ -128,7 +141,7 @@ public sealed class SaleService : ISaleService
                 ? null
                 : await _db.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId, ct) ?? throw new NotFoundException("Cliente no encontrado");
 
-            DateTime now = _clock.Now;
+            DateTime now = _clock.NowIn(branch.Id);
             var sale = new Sale
             {
                 Branch = branch, Seller = seller, Customer = customer, DocumentType = request.DocumentType,
@@ -155,6 +168,8 @@ public sealed class SaleService : ISaleService
             _db.Sales.Add(sale);
             await _db.SaveChangesAsync(ct);
             if (finalize) await ApplyCompletionEffectsAsync(sale, ct);
+            await AuditAsync(finalize ? AuditEvents.SaleFinalized : AuditEvents.SaleCreated, sale,
+                $"{(finalize ? "Registró y cerró" : "Creó")} la venta #{sale.Id} por {sale.GrandTotal:0.00}", null, ct);
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
@@ -162,6 +177,7 @@ public sealed class SaleService : ISaleService
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
+            object before = new { sale.BranchId, sale.SellerId, sale.CustomerId, sale.DocumentType, sale.DocumentNumber, sale.Notes };
             if (request.BranchId is not null && request.BranchId != sale.BranchId)
             {
                 if (sale.Details.Count > 0 || sale.Payments.Count > 0)
@@ -189,6 +205,9 @@ public sealed class SaleService : ISaleService
             sale.SourceAttentionId = request.SourceAttentionId;
             Touch(sale);
             await _db.SaveChangesAsync(ct);
+            await _audit.WriteAsync(AuditEvents.SaleUpdated, "sale", sale.Id.ToString(), $"Modificó los datos de la venta #{sale.Id}",
+                before, new { sale.BranchId, sale.SellerId, sale.CustomerId, sale.DocumentType, sale.DocumentNumber, sale.Notes },
+                sale.BranchId, ct: ct);
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
@@ -240,8 +259,9 @@ public sealed class SaleService : ISaleService
                 throw new BadRequestException("No se puede anular: el cobro pertenece a una caja ya cerrada. " +
                                               "Solicita al administrador la devolución desde tesorería.");
 
+            object before = Totals(sale);
             sale.Status = SaleStatus.VOIDED;
-            sale.VoidedAt = _clock.Now;
+            sale.VoidedAt = _clock.NowIn(sale.BranchId);
             sale.VoidReason = request.Reason;
             Touch(sale);
             await _db.SaveChangesAsync(ct);
@@ -253,6 +273,8 @@ public sealed class SaleService : ISaleService
                     KardexMovementType.ADJUSTMENT_ENTRY, detail.Id, SaleVoidOrigin), ct);
             foreach (SaleDetail detail in sale.Details.Where(d => d.ServiceType is not null && d.ServiceItemId is not null))
                 await _billables.MarkAsUnbilledAsync(detail.ServiceType!.Value, detail.ServiceItemId!.Value, ct);
+            await AuditAsync(AuditEvents.SaleVoided, sale, $"Anuló la venta #{sale.Id} ({sale.GrandTotal:0.00}). Motivo: {request.Reason}",
+                before, ct);
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
@@ -304,9 +326,12 @@ public sealed class SaleService : ISaleService
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
+            object before = Totals(sale);
             sale.Payments.Add(await MapPaymentAsync(sale, sale.BranchId, request, ct));
             Touch(sale);
             await _db.SaveChangesAsync(ct);
+            await AuditAsync(AuditEvents.SalePaymentAdded, sale,
+                $"Registró un cobro de {request.Amount:0.00} ({request.Method}) en la venta #{sale.Id}", before, ct);
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
@@ -315,13 +340,15 @@ public sealed class SaleService : ISaleService
         {
             Sale sale = await GetDraftAsync(id, ct);
             SalePayment payment = sale.Payments.FirstOrDefault(p => p.Id == paymentId) ?? throw new NotFoundException("Pago no encontrado");
+            object before = Totals(sale);
             payment.AmountPaid = Money(request.Amount!.Value);
             payment.PaymentMethod = request.Method!.Value;
-            payment.PaidAt = request.PaidAt ?? _clock.Now;
+            payment.PaidAt = request.PaidAt ?? _clock.NowIn(sale.BranchId);
             payment.PaymentReference = request.Reference;
             payment.Notes = request.Notes;
             Touch(sale);
             await _db.SaveChangesAsync(ct);
+            await AuditAsync(AuditEvents.SalePaymentUpdated, sale, $"Modificó el cobro #{paymentId} de la venta #{sale.Id}", before, ct);
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
@@ -330,16 +357,20 @@ public sealed class SaleService : ISaleService
         {
             Sale sale = await GetDraftAsync(id, ct);
             SalePayment payment = sale.Payments.FirstOrDefault(p => p.Id == paymentId) ?? throw new NotFoundException("Pago no encontrado");
+            object before = Totals(sale);
             sale.Payments.Remove(payment);
             _db.SalePayments.Remove(payment);
             Touch(sale);
             await _db.SaveChangesAsync(ct);
+            await AuditAsync(AuditEvents.SalePaymentDeleted, sale,
+                $"Eliminó el cobro #{paymentId} ({payment.AmountPaid:0.00}) de la venta #{sale.Id}", before, ct);
         }, ct);
 
     public Task<SaleResponse> FinalizeAsync(long id, FinalizeSaleRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
+            object before = Totals(sale);
             if (sale.Details.Count == 0) throw new BadRequestException("No se puede finalizar una venta sin ítems");
             foreach (SalePaymentRequest payment in request.Payments ?? new())
                 sale.Payments.Add(await MapPaymentAsync(sale, sale.BranchId, payment, ct));
@@ -370,6 +401,7 @@ public sealed class SaleService : ISaleService
             Touch(sale);
             await _db.SaveChangesAsync(ct);
             await ApplyCompletionEffectsAsync(sale, ct);
+            await AuditAsync(AuditEvents.SaleFinalized, sale, $"Cerró la venta #{sale.Id} por {sale.GrandTotal:0.00}", before, ct);
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
@@ -432,7 +464,7 @@ public sealed class SaleService : ISaleService
             Sale = sale,
             AmountPaid = Money(request.Amount!.Value),
             PaymentMethod = request.Method!.Value,
-            PaidAt = request.PaidAt ?? _clock.Now,
+            PaidAt = request.PaidAt ?? _clock.NowIn(branchId),
             PaymentReference = request.Reference,
             Notes = request.Notes,
             CashSession = session,
@@ -464,7 +496,7 @@ public sealed class SaleService : ISaleService
         if (factor <= 0) throw new BadRequestException("El modo de venta tiene un factor de equivalencia inválido.");
         decimal toFulfillBase = needed * factor;
 
-        DateOnly today = _clock.Today;
+        DateOnly today = _clock.TodayIn(branchId);
         List<ProductBatch> batches = await _db.ProductBatches
             .Where(b => b.ProductId == product.Id && b.ExpirationDate >= today)
             .OrderBy(b => b.ExpirationDate).ToListAsync(ct);
