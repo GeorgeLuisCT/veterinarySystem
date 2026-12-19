@@ -109,7 +109,8 @@ docker-compose up -d --build
 
 ### 4. Access the Application
 - **Web Interface**: `http://localhost` (Proxied via Nginx)
-- **Backend API**: `http://localhost/api` (if configured in Nginx) or via internal networking.
+- **Backend API**: reached by the Next.js BFFs over the internal network. Nginx never exposes `/api/auth/*` or `/api/platform/*` to the browser.
+- **Health**: `GET /api/health` (alive) and `GET /api/health/ready` (database reachable in ≤ 2 s, otherwise 503 `SERVICE_UNAVAILABLE`).
 
 ### 5. Clinics (tenants) and URLs
 URLs follow [docs/adr/0002-urls-por-producto-y-empresa.md](docs/adr/0002-urls-por-producto-y-empresa.md) (shared with the hardware store and the hotel). Every host is one level under `gaedet.com`, so the free Cloudflare certificate covers it:
@@ -117,8 +118,8 @@ URLs follow [docs/adr/0002-urls-por-producto-y-empresa.md](docs/adr/0002-urls-po
 | Host | What |
 |---|---|
 | `vet-app.gaedet.com/<clinic>` | Public portal of the clinic. `/<clinic>/login` is the staff login and `/<clinic>/dashboard` the app. `/api` holds the business API. |
-| `vet-admin.gaedet.com` | Super-admin panel (`vet-admin`) and `/api/platform` |
-| `vet.gaedet.com` | Commercial site (pending; redirects to the app for now) |
+| `vet-admin.gaedet.com` | Super-admin panel (`vet-admin`); its BFF talks to `/api/platform` over the internal network |
+| `vet.gaedet.com` | Commercial site (`vet-public`) plus `/api/public` (plans and clinic sign-up) |
 
 - Each clinic is identified by a short code (*slug*, e.g. `coryvet`) taken from the URL. Users never type it.
 - **Local development**: `http://localhost:3100/coryvet`. `http://localhost:3100/` lets you type the code once.
@@ -130,18 +131,26 @@ URLs follow [docs/adr/0002-urls-por-producto-y-empresa.md](docs/adr/0002-urls-po
 
 Create more clinics with the platform API:
 
-The super-admin needs email + password + a TOTP code (2FA is mandatory; the first login in the `vet-admin` panel shows the QR to set it up). The usual way is the panel; with curl:
+The super-admin needs email + password + a TOTP code (2FA is mandatory; the first login in the `vet-admin` panel shows the QR to set it up). The usual way is the panel. The backend's auth routes are not public, so curl only works from inside the Docker network (or against a local backend):
 
 ```bash
-TOKEN=$(curl -s https://vet-admin.gaedet.com/api/platform/auth/login -H 'Content-Type: application/json' \
+TOKEN=$(curl -s http://backend:8080/api/platform/auth/login -H 'Content-Type: application/json' \
   -d '{"email":"super@example.com","password":"change-me-please-123","code":"123456"}' | jq -r .accessToken)
 
-curl https://vet-admin.gaedet.com/api/platform/tenants -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
+curl http://backend:8080/api/platform/tenants -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
   "slug": "patitas", "name": "Veterinaria Patitas", "industry": "Veterinaria",
   "adminEmail": "admin@patitas.pe", "adminPassword": "another-strong-pass-1",
   "branchName": "Sede principal", "branchLocation": "Lima"
 }'
 ```
+
+### Permissions, audit and time zones
+- Every endpoint is classified in `EndpointAccessMap` (public, platform, authenticated or a `module.action` permission); the API refuses to start otherwise. Clinics edit their roles in **Settings → Roles and permissions**. See [docs/autorizacion.md](docs/autorizacion.md).
+- Money, access and customer/patient changes are written to the append-only `audit_logs` (**Settings → Activity log**). See [docs/trazabilidad.md](docs/trazabilidad.md).
+- "Today" is computed in each branch's time zone (`IBranchClock`, default `America/Lima`, **Settings → Branches**). See [docs/zona-horaria.md](docs/zona-horaria.md).
+
+### Continuous integration
+`.github/workflows/ci.yml` runs on every push and pull request: backend build + tests against a real PostgreSQL service, and `npm ci`, `npm run lint`, `npm run build` for `veterinarysystemfront`, `vet-admin` and `vet-public`.
 
 ### Backend development
 .NET 10 runs in Docker (`backend/build.sh` wraps the SDK image):

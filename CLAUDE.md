@@ -9,7 +9,8 @@ inventario, trabajo de campo), SaaS multi-tenant. Peruano: soles, IGV, RUC.
 - `veterinarysystemfront/` — app de las clínicas (Next.js 15, puerto 3100 en local): `/<clínica>/login`, `/<clínica>/dashboard`.
 - `vet-admin/` — panel del superadministrador (Next.js, 3102).
 - `vet-public/` — web comercial y registro de clínicas (Next.js, 3101).
-- `docs/` — ADR (`docs/adr/`), `autenticacion.md`, `correo.md`, `catalogos.md`, `preferencias.md`; `docs/handoff/` resultados por fase.
+- `docs/` — ADR (`docs/adr/`), `autenticacion.md`, `autorizacion.md`, `trazabilidad.md`, `zona-horaria.md`, `correo.md`, `catalogos.md`,
+  `preferencias.md`; `docs/handoff/` resultados por fase.
 
 ## Reglas de arquitectura (leer antes de tocar lo transversal)
 
@@ -25,6 +26,16 @@ inventario, trabajo de campo), SaaS multi-tenant. Peruano: soles, IGV, RUC.
 - Un correo se manda **encolando** con `IEmailSender` en la misma transacción, nunca enviando directo.
 - Errores: lanzar las excepciones de `Shared/Application/Exceptions.cs`; no armar cuerpos de error a mano en los endpoints.
 - En el frontend, las llamadas pasan por `services/api.tsx` (proxy `/<clínica>/api/proxy`); nunca leer ni guardar tokens en JS.
+- **Endpoint nuevo → clasificarlo en `EndpointAccessMap`** (público, plataforma, autenticado o permiso `modulo.accion` de
+  `Permissions`). La API no arranca si falta una ruta, sobra una o usa un permiso inexistente; si el módulo es vendible, también en
+  `FeatureGateMap`. Nada de `RequireRoles` ni de comparar nombres de rol: en el frontend se muestra por permiso (`config/permissions.ts`).
+  Ver `docs/autorizacion.md`.
+- **Operación que mueva dinero, cambie accesos (usuarios, roles, contraseñas, correo de acceso) o datos de clientes/pacientes →
+  evento de auditoría** con `IAuditLog.Stage` antes del `SaveChanges` (misma transacción), código del catálogo `AuditEvents`.
+  `audit_logs` es solo de anexado (trigger). Ver `docs/trazabilidad.md`.
+- **«Hoy»/«ahora» de una clínica por `IBranchClock`** (zona de la sucursal, `America/Lima` por defecto). Prohibido `DateTime.Now`,
+  `DateTime.Today`, `UtcNow.Date` y `CURRENT_DATE` en lógica de negocio; `IClock` solo para la plataforma. Ver `docs/zona-horaria.md`.
+- `GET /health` (vivo) y `GET /health/ready` (base en ≤ 2 s; si no, 503 `SERVICE_UNAVAILABLE`), públicos.
 
 ## Compilar, probar y correr
 
@@ -41,7 +52,9 @@ cd backend
 - Base local de desarrollo: contenedor `vet_pg_dev` (puerto 5544, `vet/vet`, base `vet_dev`); `appsettings.Development.json` apunta ahí.
 - Frontends: `npm run lint` y `npm run build` en cada carpeta. En local la app usa `NEXT_PUBLIC_API_URL`/`INTERNAL_API_URL` hacia el
   backend (8085 en desarrollo).
-- Todo junto: `docker compose up -d --build` (ver `README.md` para las variables).
+- Todo junto: `docker compose up -d --build` (ver `README.md` para las variables). Nginx no expone `/api/auth/*` ni
+  `/api/platform/*` al navegador: solo el BFF de Next los llama por la red interna.
+- CI (`.github/workflows/ci.yml`): build + test del backend con PostgreSQL real y `npm ci`/lint/build de los tres frontends.
 
 ## Convenciones
 
