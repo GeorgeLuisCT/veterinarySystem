@@ -8,7 +8,7 @@ namespace VetSaas.Modules.Platform.Domain;
 [Table("tenants")]
 public class Tenant
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Ids.New();
 
     /// <summary>Identificador público con el que la empresa inicia sesión (minúsculas, números y guiones).</summary>
     [MaxLength(40)]
@@ -74,7 +74,7 @@ public enum PlatformRole
 [Table("platform_admins")]
 public class PlatformAdmin
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Ids.New();
 
     [MaxLength(160)]
     public string Email { get; set; } = null!;
@@ -106,7 +106,7 @@ public class PlatformAdmin
 [Table("platform_audit_logs")]
 public class PlatformAuditLog
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Ids.New();
 
     public Guid? ActorId { get; set; }
 
@@ -142,7 +142,7 @@ public class PlatformAuditLog
 [Table("platform_refresh_tokens")]
 public class PlatformRefreshToken
 {
-    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid Id { get; set; } = Ids.New();
     public Guid AdminId { get; set; }
 
     [MaxLength(64)]
@@ -164,7 +164,7 @@ public class PlatformRefreshToken
 [Table("platform_password_reset_tokens")]
 public class PlatformPasswordResetToken
 {
-    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid Id { get; set; } = Ids.New();
     public Guid AdminId { get; set; }
 
     [MaxLength(64)]

@@ -11,7 +11,7 @@ using VetSaas.Shared.Infrastructure.Security;
 namespace VetSaas.Modules.Users.Application;
 
 public sealed record RoleResponse(
-    long Id,
+    Guid Id,
     string Code,
     string Name,
     string? Description,
@@ -44,8 +44,8 @@ public interface IRoleService
     Task<List<RoleResponse>> ListAsync(CancellationToken ct = default);
     IReadOnlyList<PermissionGroupResponse> Catalog();
     Task<RoleResponse> CreateAsync(RoleRequest request, CancellationToken ct = default);
-    Task<RoleResponse> UpdateAsync(long id, RoleRequest request, CancellationToken ct = default);
-    Task DeleteAsync(long id, CancellationToken ct = default);
+    Task<RoleResponse> UpdateAsync(Guid id, RoleRequest request, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class RoleService : IRoleService
@@ -62,7 +62,7 @@ public sealed class RoleService : IRoleService
     public async Task<List<RoleResponse>> ListAsync(CancellationToken ct = default)
     {
         List<Role> roles = await _db.Roles.AsNoTracking().OrderByDescending(r => r.IsSystem).ThenBy(r => r.Name).ToListAsync(ct);
-        Dictionary<long, int> users = await _db.Users
+        Dictionary<Guid, int> users = await _db.Users
             .SelectMany(u => u.Roles.Select(r => r.Id))
             .GroupBy(id => id)
             .Select(g => new { g.Key, Count = g.Count() })
@@ -94,7 +94,7 @@ public sealed class RoleService : IRoleService
         return ToResponse(role, 0);
     }
 
-    public async Task<RoleResponse> UpdateAsync(long id, RoleRequest request, CancellationToken ct = default)
+    public async Task<RoleResponse> UpdateAsync(Guid id, RoleRequest request, CancellationToken ct = default)
     {
         Role role = await _db.Roles.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw new NotFoundException("Rol no encontrado");
         if (SystemRoles.IsAdmin(role.Code))
@@ -113,7 +113,7 @@ public sealed class RoleService : IRoleService
         return ToResponse(role, users);
     }
 
-    public async Task DeleteAsync(long id, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
         Role role = await _db.Roles.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw new NotFoundException("Rol no encontrado");
         if (role.IsSystem) throw new BusinessRuleException("Los roles del sistema no se eliminan; puedes cambiar sus permisos");
@@ -125,7 +125,7 @@ public sealed class RoleService : IRoleService
         await _db.SaveChangesAsync(ct);
     }
 
-    private async Task AssertNameFreeAsync(string name, long? exceptId, CancellationToken ct)
+    private async Task AssertNameFreeAsync(string name, Guid? exceptId, CancellationToken ct)
     {
         string lower = name.ToLowerInvariant();
         if (await _db.Roles.AnyAsync(r => r.Name.ToLower() == lower && r.Id != exceptId, ct))

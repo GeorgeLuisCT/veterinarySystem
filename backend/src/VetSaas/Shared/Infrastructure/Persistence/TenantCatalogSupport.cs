@@ -40,14 +40,15 @@ public partial class TenantDbContext
         foreach (CatalogDefinition def in CatalogKeys.All.Where(d => !existing.Contains(d.Key)))
         {
             await Database.ExecuteSqlRawAsync("""
-                INSERT INTO catalog_items (catalog, code, label, plural_label, abbreviation, sort_order, active, created_at, updated_at)
-                SELECT @key, t.code, t.label, t.plural, t.abbr, t.ord, true, now()::timestamp, now()::timestamp
-                FROM unnest(@codes, @labels, @plurals, @abbrs, @orders) AS t(code, label, plural, abbr, ord)
+                INSERT INTO catalog_items (id, catalog, code, label, plural_label, abbreviation, sort_order, active, created_at, updated_at)
+                SELECT t.id, @key, t.code, t.label, t.plural, t.abbr, t.ord, true, now(), now()
+                FROM unnest(@ids, @codes, @labels, @plurals, @abbrs, @orders) AS t(id, code, label, plural, abbr, ord)
                 ON CONFLICT (catalog, code) DO NOTHING
                 """,
                 new object[]
                 {
                     new NpgsqlParameter("key", def.Key),
+                    new NpgsqlParameter("ids", def.Defaults.Select(_ => Ids.New()).ToArray()),
                     new NpgsqlParameter("codes", def.Defaults.Select(s => s.Code).ToArray()),
                     new NpgsqlParameter("labels", def.Defaults.Select(s => s.Label).ToArray()),
                     new NpgsqlParameter("plurals", def.Defaults.Select(s => s.PluralLabel).ToArray()),

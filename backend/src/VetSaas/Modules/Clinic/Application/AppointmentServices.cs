@@ -21,18 +21,18 @@ internal static class Names
 
 // ---- DTOs de citas ----
 
-public sealed record CreateClinicalAppointmentRequest(long? AnimalId, long? BranchId, long? ClinicalServiceId, long? VeterinarianId,
+public sealed record CreateClinicalAppointmentRequest(Guid? AnimalId, Guid? BranchId, Guid? ClinicalServiceId, Guid? VeterinarianId,
     DateTime? StartDateTime, int? EstimatedDurationMinutes, string? ConsultationReason, string? ClinicalNotes);
 
-public sealed record CreateGroomingAppointmentRequest(long? AnimalId, long? BranchId, long? ClinicalServiceId, long? StylistId,
+public sealed record CreateGroomingAppointmentRequest(Guid? AnimalId, Guid? BranchId, Guid? ClinicalServiceId, Guid? StylistId,
     DateTime? StartDateTime, int? EstimatedDurationMinutes, string? OwnerSpecialNotes);
 
-public sealed record CreateSurgicalAppointmentRequest(long? AnimalId, long? BranchId, long? OrderId, long? FinalServiceId, long? SurgeonId,
-    long? AnesthetistId, long? OperatingRoomId, DateTime? StartDateTime, int? EstimatedDurationMinutes, string? PrepInstructions);
+public sealed record CreateSurgicalAppointmentRequest(Guid? AnimalId, Guid? BranchId, Guid? OrderId, Guid? FinalServiceId, Guid? SurgeonId,
+    Guid? AnesthetistId, Guid? OperatingRoomId, DateTime? StartDateTime, int? EstimatedDurationMinutes, string? PrepInstructions);
 
 public sealed record RescheduleAppointmentRequest(DateTime? StartDateTime, int? EstimatedDurationMinutes);
 public sealed record UpdateAppointmentStatusRequest(AppointmentStatus? Status);
-public sealed record AssignAppointmentEmployeeRequest(long? EmployeeId);
+public sealed record AssignAppointmentEmployeeRequest(Guid? EmployeeId);
 
 public sealed class CreateClinicalAppointmentValidator : AbstractValidator<CreateClinicalAppointmentRequest>
 {
@@ -92,22 +92,22 @@ public sealed class AssignAppointmentEmployeeValidator : AbstractValidator<Assig
     public AssignAppointmentEmployeeValidator() => RuleFor(r => r.EmployeeId).NotNull().WithMessage("El empleado es obligatorio");
 }
 
-public sealed record ClinicalAppointmentDetailResponse(long ClinicalServiceId, string ClinicalServiceName, long VeterinarianId,
+public sealed record ClinicalAppointmentDetailResponse(Guid ClinicalServiceId, string ClinicalServiceName, Guid VeterinarianId,
     string? VeterinarianFullName, string? ConsultationReason, string? ClinicalNotes);
 
-public sealed record GroomingAppointmentDetailResponse(long ClinicalServiceId, string ClinicalServiceName, long StylistId,
+public sealed record GroomingAppointmentDetailResponse(Guid ClinicalServiceId, string ClinicalServiceName, Guid StylistId,
     string? StylistFullName, string? OwnerSpecialNotes);
 
-public sealed record SurgicalAppointmentDetailResponse(long? OrderId, long FinalServiceId, string FinalServiceName, long SurgeonId,
-    string? SurgeonFullName, long? AnesthetistId, string? AnesthetistFullName, long? OperatingRoomId, string? OperatingRoomName,
+public sealed record SurgicalAppointmentDetailResponse(Guid? OrderId, Guid FinalServiceId, string FinalServiceName, Guid SurgeonId,
+    string? SurgeonFullName, Guid? AnesthetistId, string? AnesthetistFullName, Guid? OperatingRoomId, string? OperatingRoomName,
     string? PrepInstructions);
 
-public sealed record AppointmentSummaryResponse(long Id, AppointmentType Type, AppointmentStatus Status, DateTime StartDateTime,
-    int? EstimatedDurationMinutes, BranchResponse? Branch, long AnimalId, string AnimalName, long? AssignedEmployeeId,
+public sealed record AppointmentSummaryResponse(Guid Id, AppointmentType Type, AppointmentStatus Status, DateTime StartDateTime,
+    int? EstimatedDurationMinutes, BranchResponse? Branch, Guid AnimalId, string AnimalName, Guid? AssignedEmployeeId,
     string? AssignedEmployeeFullName);
 
-public sealed record AppointmentDetailResponse(long Id, AppointmentType Type, AppointmentStatus Status, DateTime StartDateTime,
-    int? EstimatedDurationMinutes, BranchResponse? Branch, long AnimalId, string AnimalName, long? AssignedEmployeeId,
+public sealed record AppointmentDetailResponse(Guid Id, AppointmentType Type, AppointmentStatus Status, DateTime StartDateTime,
+    int? EstimatedDurationMinutes, BranchResponse? Branch, Guid AnimalId, string AnimalName, Guid? AssignedEmployeeId,
     string? AssignedEmployeeFullName, string? RequesterName, string? RequesterEmail, string? RequesterPhone, string? RequestNotes,
     ClinicalAppointmentDetailResponse? ClinicalDetail, GroomingAppointmentDetailResponse? GroomingDetail,
     SurgicalAppointmentDetailResponse? SurgicalDetail);
@@ -117,12 +117,12 @@ public interface IAppointmentService
     Task<AppointmentDetailResponse> CreateClinicalAsync(CreateClinicalAppointmentRequest r, CancellationToken ct = default);
     Task<AppointmentDetailResponse> CreateGroomingAsync(CreateGroomingAppointmentRequest r, CancellationToken ct = default);
     Task<AppointmentDetailResponse> CreateSurgicalAsync(CreateSurgicalAppointmentRequest r, CancellationToken ct = default);
-    Task<List<AppointmentSummaryResponse>> ListAsync(AppointmentType? type, AppointmentStatus? status, DateOnly? startDate, DateOnly? endDate, long? assignedEmployeeId, CancellationToken ct = default);
-    Task<AppointmentDetailResponse> GetAsync(long id, CancellationToken ct = default);
-    Task<AppointmentDetailResponse> RescheduleAsync(long id, RescheduleAppointmentRequest r, CancellationToken ct = default);
-    Task<AppointmentDetailResponse> UpdateStatusAsync(long id, AppointmentStatus status, CancellationToken ct = default);
-    Task<AppointmentDetailResponse> AssignEmployeeAsync(long id, long employeeId, CancellationToken ct = default);
-    Task DeleteAsync(long id, CancellationToken ct = default);
+    Task<List<AppointmentSummaryResponse>> ListAsync(AppointmentType? type, AppointmentStatus? status, DateOnly? startDate, DateOnly? endDate, Guid? assignedEmployeeId, CancellationToken ct = default);
+    Task<AppointmentDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
+    Task<AppointmentDetailResponse> RescheduleAsync(Guid id, RescheduleAppointmentRequest r, CancellationToken ct = default);
+    Task<AppointmentDetailResponse> UpdateStatusAsync(Guid id, AppointmentStatus status, CancellationToken ct = default);
+    Task<AppointmentDetailResponse> AssignEmployeeAsync(Guid id, Guid employeeId, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class AppointmentService : IAppointmentService
@@ -160,7 +160,7 @@ public sealed class AppointmentService : IAppointmentService
         .Include(a => a.SurgicalDetail!).ThenInclude(d => d.Order)
         .AsSplitQuery();
 
-    private async Task<Appointment> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<Appointment> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw new InvalidArgumentException("Cita no encontrada: id=" + id);
 
     internal static AppointmentSummaryResponse ToSummary(Appointment a) => new(a.Id, a.Type, a.Status, a.StartDateTime,
@@ -182,24 +182,24 @@ public sealed class AppointmentService : IAppointmentService
                 Names.Full(s.Surgeon), s.AnesthetistId, Names.Full(s.Anesthetist), s.OperatingRoomId, s.OperatingRoom?.Name, s.PrepInstructions));
     }
 
-    private async Task<T> FindAsync<T>(IQueryable<T> set, long? id, string label, CancellationToken ct) where T : class =>
-        await set.FirstOrDefaultAsync(e => EF.Property<long>(e, "Id") == id, ct) ?? throw new InvalidArgumentException($"{label} no encontrado: id={id}");
+    private async Task<T> FindAsync<T>(IQueryable<T> set, Guid? id, string label, CancellationToken ct) where T : class =>
+        await set.FirstOrDefaultAsync(e => EF.Property<Guid>(e, "Id") == id, ct) ?? throw new InvalidArgumentException($"{label} no encontrado: id={id}");
 
-    private Task<Animal> AnimalAsync(long? id, CancellationToken ct) => FindAsync(_db.Animals, id, "Animal", ct);
-    private Task<Employee> EmployeeAsync(long? id, CancellationToken ct) => FindAsync(_db.Employees, id, "Empleado", ct);
-    private Task<ClinicalService> ServiceAsync(long? id, CancellationToken ct) => FindAsync(_db.ClinicalServices, id, "Servicio clínico", ct);
-    private async Task<Branch> BranchAsync(long? id, CancellationToken ct) =>
+    private Task<Animal> AnimalAsync(Guid? id, CancellationToken ct) => FindAsync(_db.Animals, id, "Animal", ct);
+    private Task<Employee> EmployeeAsync(Guid? id, CancellationToken ct) => FindAsync(_db.Employees, id, "Empleado", ct);
+    private Task<ClinicalService> ServiceAsync(Guid? id, CancellationToken ct) => FindAsync(_db.ClinicalServices, id, "Servicio clínico", ct);
+    private async Task<Branch> BranchAsync(Guid? id, CancellationToken ct) =>
         await _db.Branches.FirstOrDefaultAsync(b => b.Id == id, ct) ?? throw new InvalidArgumentException("Sucursal no encontrada: id=" + id);
 
     /// <summary>Valida que la cita no esté en el pasado ni se cruce con otra del profesional, el paciente o el quirófano.</summary>
-    private async Task AssertSchedulableAsync(DateTime? start, int? duration, long? employeeId, long? animalId, long? roomId,
-        long? excludeId, CancellationToken ct)
+    private async Task AssertSchedulableAsync(DateTime? start, int? duration, Guid? employeeId, Guid? animalId, Guid? roomId,
+        Guid? excludeId, CancellationToken ct)
     {
         if (start is null) throw new InvalidArgumentException("La fecha y hora de la cita es obligatoria");
         // Preferencias de la sucursal (por defecto 30 y 30 minutos, como antes).
         int pastTolerance = await _prefs.IntAsync(Prefs.PastTolerance, ct: ct);
         int assumedDuration = await _prefs.IntAsync(Prefs.AssumedAppointmentDuration, ct: ct);
-        if (start < _clock.Now.AddMinutes(-pastTolerance))
+        if (start < _clock.UtcNow.AddMinutes(-pastTolerance))
             throw new InvalidArgumentException("No se puede agendar una cita en una fecha/hora pasada");
         DateTime end = start.Value.AddMinutes(duration ?? assumedDuration);
         DateTime from = start.Value.AddHours(-12);
@@ -218,7 +218,8 @@ public sealed class AppointmentService : IAppointmentService
             DateTime otherEnd = other.StartDateTime.AddMinutes(other.EstimatedDurationMinutes ?? assumedDuration);
             if (!(start < otherEnd && other.StartDateTime < end)) continue;
             if (employeeId is not null && other.AssignedEmployeeId == employeeId)
-                throw new BusinessRuleException($"El profesional ya tiene una cita en ese horario ({other.StartDateTime:HH:mm} - {otherEnd:HH:mm})");
+                throw new BusinessRuleException(
+                    $"El profesional ya tiene una cita en ese horario ({_clock.ToLocal(other.StartDateTime, other.BranchId):HH:mm} - {_clock.ToLocal(otherEnd, other.BranchId):HH:mm})");
             if (animalId is not null && other.AnimalId == animalId)
                 throw new BusinessRuleException("El paciente ya tiene una cita en ese horario");
             if (roomId is not null && other.SurgicalDetail?.OperatingRoomId == roomId)
@@ -305,29 +306,29 @@ public sealed class AppointmentService : IAppointmentService
         }, ct);
 
     public async Task<List<AppointmentSummaryResponse>> ListAsync(AppointmentType? type, AppointmentStatus? status, DateOnly? startDate,
-        DateOnly? endDate, long? assignedEmployeeId, CancellationToken ct = default)
+        DateOnly? endDate, Guid? assignedEmployeeId, CancellationToken ct = default)
     {
         IQueryable<Appointment> query = _db.Appointments.AsNoTracking().Include(a => a.Branch).Include(a => a.Animal).Include(a => a.AssignedEmployee);
         if (type is not null) query = query.Where(a => a.Type == type);
         if (status is not null) query = query.Where(a => a.Status == status);
         if (startDate is not null)
         {
-            DateTime from = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime from = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(a => a.StartDateTime >= from);
         }
         if (endDate is not null)
         {
-            DateTime to = endDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            DateTime to = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
             query = query.Where(a => a.StartDateTime < to);
         }
         if (assignedEmployeeId is not null) query = query.Where(a => a.AssignedEmployeeId == assignedEmployeeId);
         return (await query.OrderBy(a => a.StartDateTime).ThenBy(a => a.Id).ToListAsync(ct)).Select(ToSummary).ToList();
     }
 
-    public async Task<AppointmentDetailResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<AppointmentDetailResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         ToDetail(await Full().AsNoTracking().FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw new InvalidArgumentException("Cita no encontrada: id=" + id));
 
-    public Task<AppointmentDetailResponse> RescheduleAsync(long id, RescheduleAppointmentRequest r, CancellationToken ct = default) =>
+    public Task<AppointmentDetailResponse> RescheduleAsync(Guid id, RescheduleAppointmentRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Appointment a = await RequireAsync(id, ct);
@@ -341,7 +342,7 @@ public sealed class AppointmentService : IAppointmentService
             return ToDetail(a);
         }, ct);
 
-    public Task<AppointmentDetailResponse> UpdateStatusAsync(long id, AppointmentStatus status, CancellationToken ct = default) =>
+    public Task<AppointmentDetailResponse> UpdateStatusAsync(Guid id, AppointmentStatus status, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Appointment a = await RequireAsync(id, ct);
@@ -358,7 +359,7 @@ public sealed class AppointmentService : IAppointmentService
             return ToDetail(a);
         }, ct);
 
-    public Task<AppointmentDetailResponse> AssignEmployeeAsync(long id, long employeeId, CancellationToken ct = default) =>
+    public Task<AppointmentDetailResponse> AssignEmployeeAsync(Guid id, Guid employeeId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Appointment a = await RequireAsync(id, ct);
@@ -383,7 +384,7 @@ public sealed class AppointmentService : IAppointmentService
             return ToDetail(a);
         }, ct);
 
-    public Task DeleteAsync(long id, CancellationToken ct = default) =>
+    public Task DeleteAsync(Guid id, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Appointment a = await RequireAsync(id, ct);
@@ -395,14 +396,14 @@ public sealed class AppointmentService : IAppointmentService
 
 // ---- Recepción (atenciones) ----
 
-public sealed record CreateAttentionRequest(long? BranchId, long? AnimalId, long? AttendingEmployeeId, DateTime? CheckInTime,
-    AttentionType? Type, AttentionsStatus? Status, long? ClinicalServiceId, bool? Emergency);
+public sealed record CreateAttentionRequest(Guid? BranchId, Guid? AnimalId, Guid? AttendingEmployeeId, DateTime? CheckInTime,
+    AttentionType? Type, AttentionsStatus? Status, Guid? ClinicalServiceId, bool? Emergency);
 
-public sealed record CreateAttentionFromAppointmentRequest(long? AppointmentId, long? AttendingEmployeeId, DateTime? CheckInTime,
+public sealed record CreateAttentionFromAppointmentRequest(Guid? AppointmentId, Guid? AttendingEmployeeId, DateTime? CheckInTime,
     bool? Emergency, AttentionsStatus? Status);
 
 public sealed record UpdateAttentionStatusRequest(AttentionsStatus? Status);
-public sealed record UpdateAttentionAttendingEmployeeRequest(long? AttendingEmployeeId);
+public sealed record UpdateAttentionAttendingEmployeeRequest(Guid? AttendingEmployeeId);
 
 public sealed class CreateAttentionValidator : AbstractValidator<CreateAttentionRequest>
 {
@@ -433,13 +434,13 @@ public sealed class UpdateAttentionAttendingEmployeeValidator : AbstractValidato
     public UpdateAttentionAttendingEmployeeValidator() => RuleFor(r => r.AttendingEmployeeId).NotNull().WithMessage("El responsable es obligatorio");
 }
 
-public sealed record AttentionResponse(long Id, long? AppointmentId, BranchResponse? Branch, AnimalBasicResponse AnimalBasicResponse,
-    long AttendingEmployeeId, string? AttendingEmployeeFullName, DateTime CheckInTime, AttentionType? Type, bool Emergency,
-    AttentionsStatus Status, long? ClinicalServiceId, string? ClinicalServiceName);
+public sealed record AttentionResponse(Guid Id, Guid? AppointmentId, BranchResponse? Branch, AnimalBasicResponse AnimalBasicResponse,
+    Guid AttendingEmployeeId, string? AttendingEmployeeFullName, DateTime CheckInTime, AttentionType? Type, bool Emergency,
+    AttentionsStatus Status, Guid? ClinicalServiceId, string? ClinicalServiceName);
 
-public sealed record AttentionSummaryResponse(long Id, DateTime CheckInTime, AttentionsStatus Status, AttentionType? Type, bool Emergency,
-    long AnimalId, string AnimalName, long BranchId, string BranchName, long AttendingEmployeeId, string? AttendingEmployeeFullName,
-    long? ClinicalServiceId, string? ClinicalServiceName, long? AppointmentId, long? SurgicalOrderId);
+public sealed record AttentionSummaryResponse(Guid Id, DateTime CheckInTime, AttentionsStatus Status, AttentionType? Type, bool Emergency,
+    Guid AnimalId, string AnimalName, Guid BranchId, string BranchName, Guid AttendingEmployeeId, string? AttendingEmployeeFullName,
+    Guid? ClinicalServiceId, string? ClinicalServiceName, Guid? AppointmentId, Guid? SurgicalOrderId);
 
 internal static class AttentionMapping
 {
@@ -466,14 +467,14 @@ internal static class AttentionMapping
 
 public interface IAttentionService
 {
-    Task<PaginatedResponse<AttentionResponse>> ListAsync(AttentionType? type, AttentionsStatus? status, long? branchId, long? animalId,
-        bool? emergency, long? appointmentId, long? clinicalServiceId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
-    Task<AttentionResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PaginatedResponse<AttentionResponse>> ListAsync(AttentionType? type, AttentionsStatus? status, Guid? branchId, Guid? animalId,
+        bool? emergency, Guid? appointmentId, Guid? clinicalServiceId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
+    Task<AttentionResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<AttentionResponse> CreateAsync(CreateAttentionRequest r, CancellationToken ct = default);
     Task<AttentionResponse> CreateFromAppointmentAsync(CreateAttentionFromAppointmentRequest r, CancellationToken ct = default);
-    Task<AttentionResponse> UpdateStatusAsync(long id, AttentionsStatus status, CancellationToken ct = default);
-    Task<AttentionResponse> UpdateAttendingEmployeeAsync(long id, long employeeId, CancellationToken ct = default);
-    Task DeleteAsync(long id, CancellationToken ct = default);
+    Task<AttentionResponse> UpdateStatusAsync(Guid id, AttentionsStatus status, CancellationToken ct = default);
+    Task<AttentionResponse> UpdateAttendingEmployeeAsync(Guid id, Guid employeeId, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class AttentionService : IAttentionService
@@ -491,11 +492,11 @@ public sealed class AttentionService : IAttentionService
         .Include(a => a.Appointment).Include(a => a.Branch).Include(a => a.Animal)
         .Include(a => a.AttendingEmployee).Include(a => a.Service);
 
-    private async Task<Attentions> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<Attentions> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw new InvalidArgumentException("Atención no encontrada: id=" + id);
 
-    public async Task<PaginatedResponse<AttentionResponse>> ListAsync(AttentionType? type, AttentionsStatus? status, long? branchId,
-        long? animalId, bool? emergency, long? appointmentId, long? clinicalServiceId, DateOnly? startDate, DateOnly? endDate, int page,
+    public async Task<PaginatedResponse<AttentionResponse>> ListAsync(AttentionType? type, AttentionsStatus? status, Guid? branchId,
+        Guid? animalId, bool? emergency, Guid? appointmentId, Guid? clinicalServiceId, DateOnly? startDate, DateOnly? endDate, int page,
         int size, CancellationToken ct = default)
     {
         IQueryable<Attentions> query = Full().AsNoTracking();
@@ -508,24 +509,24 @@ public sealed class AttentionService : IAttentionService
         if (clinicalServiceId is not null) query = query.Where(a => a.ServiceId == clinicalServiceId);
         if (startDate is not null)
         {
-            DateTime from = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime from = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(a => a.CheckInTime >= from);
         }
         if (endDate is not null)
         {
-            DateTime to = endDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            DateTime to = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
             query = query.Where(a => a.CheckInTime < to);
         }
         var result = await query.OrderByDescending(a => a.CheckInTime).ThenByDescending(a => a.Id).ToPageAsync(page, size, ct);
         return result.Map(AttentionMapping.ToResponse);
     }
 
-    public async Task<AttentionResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<AttentionResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         AttentionMapping.ToResponse(await Full().AsNoTracking().FirstOrDefaultAsync(a => a.Id == id, ct)
                                     ?? throw new InvalidArgumentException("Atención no encontrada: id=" + id));
 
     /// <summary>Un paciente no puede tener dos atenciones abiertas del mismo tipo.</summary>
-    private async Task AssertNoOpenAttentionAsync(long animalId, AttentionType? type, CancellationToken ct)
+    private async Task AssertNoOpenAttentionAsync(Guid animalId, AttentionType? type, CancellationToken ct)
     {
         if (await _db.Attentions.AnyAsync(a => a.AnimalId == animalId && a.Type == type && a.Status != AttentionsStatus.FINISHED, ct))
             throw new BusinessRuleException($"El paciente ya tiene una atención de tipo {type} abierta");
@@ -591,7 +592,7 @@ public sealed class AttentionService : IAttentionService
             var attention = new Attentions
             {
                 Appointment = appointment, Branch = appointment.Branch, Animal = appointment.Animal, AttendingEmployee = attending,
-                CheckInTime = r.CheckInTime ?? _clock.Now, Type = type, IsEmergency = r.Emergency == true,
+                CheckInTime = r.CheckInTime ?? _clock.UtcNow, Type = type, IsEmergency = r.Emergency == true,
                 Status = r.Status ?? AttentionsStatus.WAITING, Service = service, SurgicalOrder = order,
             };
             AttentionMapping.SyncAppointment(attention);
@@ -600,7 +601,7 @@ public sealed class AttentionService : IAttentionService
             return AttentionMapping.ToResponse(attention);
         }, ct);
 
-    public Task<AttentionResponse> UpdateStatusAsync(long id, AttentionsStatus status, CancellationToken ct = default) =>
+    public Task<AttentionResponse> UpdateStatusAsync(Guid id, AttentionsStatus status, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Attentions attention = await RequireAsync(id, ct);
@@ -617,7 +618,7 @@ public sealed class AttentionService : IAttentionService
             return AttentionMapping.ToResponse(attention);
         }, ct);
 
-    public Task<AttentionResponse> UpdateAttendingEmployeeAsync(long id, long employeeId, CancellationToken ct = default) =>
+    public Task<AttentionResponse> UpdateAttendingEmployeeAsync(Guid id, Guid employeeId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Attentions attention = await RequireAsync(id, ct);
@@ -629,7 +630,7 @@ public sealed class AttentionService : IAttentionService
             return AttentionMapping.ToResponse(attention);
         }, ct);
 
-    public Task DeleteAsync(long id, CancellationToken ct = default) =>
+    public Task DeleteAsync(Guid id, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Attentions attention = await RequireAsync(id, ct);

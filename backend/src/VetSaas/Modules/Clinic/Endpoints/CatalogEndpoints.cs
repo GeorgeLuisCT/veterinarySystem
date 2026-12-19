@@ -14,26 +14,26 @@ public static class CatalogEndpoints
 
         services.MapGet("/", async (ICurrentUser user, IClinicalServiceService s, CancellationToken ct, int page = 0, int size = 10,
                 string? q = null, ClinicalServiceCategory? category = null) =>
-            Results.Ok(await s.ListAsync(page, size, q, category, user.BranchId ?? 0, ct)));
+            Results.Ok(await s.ListAsync(page, size, q, category, user.BranchId ?? Guid.Empty, ct)));
 
-        services.MapGet("/detail", async (long id, IClinicalServiceService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+        services.MapGet("/detail", async (Guid id, IClinicalServiceService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
 
         services.MapPost("/", async (CreateClinicalServiceRequest r, IClinicalServiceService s, CancellationToken ct) =>
             Results.Ok(await s.CreateAsync(r, ct))).Validate<CreateClinicalServiceRequest>();
 
-        services.MapPut("/", async (long id, UpdateClinicalServiceRequest r, IClinicalServiceService s, CancellationToken ct) =>
+        services.MapPut("/", async (Guid id, UpdateClinicalServiceRequest r, IClinicalServiceService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(id, r, ct))).Validate<UpdateClinicalServiceRequest>();
 
-        services.MapPatch("/branch-activation", async (long id, BranchActivationInput r, IClinicalServiceService s, CancellationToken ct) =>
+        services.MapPatch("/branch-activation", async (Guid id, BranchActivationInput r, IClinicalServiceService s, CancellationToken ct) =>
         {
             if (r.BranchId is null || r.Active is null)
                 throw new Shared.Application.ValidationFailedException("La sucursal y el estado son obligatorios");
             return Results.Ok(await s.SetBranchActivationAsync(id, r.BranchId.Value, r.Active.Value, ct));
         });
 
-        services.MapDelete("/", async (long id, IClinicalServiceService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
+        services.MapDelete("/", async (Guid id, IClinicalServiceService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
 
-        services.MapGet("/quick-search", async (string name, IClinicalServiceService s, CancellationToken ct, long? branchId = null,
+        services.MapGet("/quick-search", async (string name, IClinicalServiceService s, CancellationToken ct, Guid? branchId = null,
                 ClinicalServiceCategory? category = null) =>
             Results.Ok(await s.QuickSearchAsync(name, branchId, category, ct)));
 
@@ -42,45 +42,45 @@ public static class CatalogEndpoints
 
         plans.MapGet("/", async (IHealthPlanService s, CancellationToken ct, int page = 0, int size = 10, string? q = null) =>
             Results.Ok(await s.ListAsync(page, size, q, ct)));
-        plans.MapGet("/detail", async (long id, IHealthPlanService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+        plans.MapGet("/detail", async (Guid id, IHealthPlanService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         plans.MapPost("/", async (CreateHealthPlanRequest r, IHealthPlanService s, CancellationToken ct) =>
             Results.Ok(await s.CreateAsync(r, ct))).Validate<CreateHealthPlanRequest>();
-        plans.MapPut("/", async (long id, UpdateHealthPlanRequest r, IHealthPlanService s, CancellationToken ct) =>
+        plans.MapPut("/", async (Guid id, UpdateHealthPlanRequest r, IHealthPlanService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(id, r, ct))).Validate<UpdateHealthPlanRequest>();
-        plans.MapDelete("/", async (long id, IHealthPlanService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
+        plans.MapDelete("/", async (Guid id, IHealthPlanService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
 
         // ---- Plantillas de receta ----
         var templates = app.MapGroup("/api/prescription-templates").WithTags("Clinic catalogs");
 
         templates.MapGet("/", async (IPrescriptionTemplateService s, CancellationToken ct, int page = 0, int size = 10, string? q = null) =>
             Results.Ok(await s.ListAsync(page, size, q, ct)));
-        templates.MapGet("/detail", async (long id, IPrescriptionTemplateService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+        templates.MapGet("/detail", async (Guid id, IPrescriptionTemplateService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         templates.MapGet("/quick-search", async (IPrescriptionTemplateService s, CancellationToken ct, string? query = null) =>
             Results.Ok(await s.QuickSearchAsync(query, ct)));
         templates.MapPost("/", async (CreatePrescriptionTemplateRequest r, IPrescriptionTemplateService s, CancellationToken ct) =>
             Results.Ok(await s.CreateAsync(r, ct))).Validate<CreatePrescriptionTemplateRequest>();
-        templates.MapPut("/", async (long id, UpdatePrescriptionTemplateRequest r, IPrescriptionTemplateService s, CancellationToken ct) =>
+        templates.MapPut("/", async (Guid id, UpdatePrescriptionTemplateRequest r, IPrescriptionTemplateService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(id, r, ct))).Validate<UpdatePrescriptionTemplateRequest>();
-        templates.MapDelete("/", async (long id, IPrescriptionTemplateService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
+        templates.MapDelete("/", async (Guid id, IPrescriptionTemplateService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
 
         // ---- Pruebas de laboratorio ----
         var tests = app.MapGroup("/api/laboratory-tests").WithTags("Clinic catalogs");
 
         tests.MapGet("/", async (ILaboratoryTestService s, CancellationToken ct, int page = 0, int size = 10, string? q = null,
-                long? laboratoryId = null) => Results.Ok(await s.ListAsync(page, size, q, laboratoryId, ct)));
-        tests.MapGet("/{id:long}", async (long id, ILaboratoryTestService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+                Guid? laboratoryId = null) => Results.Ok(await s.ListAsync(page, size, q, laboratoryId, ct)));
+        tests.MapGet("/{id:guid}", async (Guid id, ILaboratoryTestService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         tests.MapPost("/", async (CreateLaboratoryTestRequest r, ILaboratoryTestService s, CancellationToken ct) =>
             Results.Ok(await s.CreateAsync(r, ct))).Validate<CreateLaboratoryTestRequest>();
-        tests.MapPut("/{id:long}", async (long id, UpdateLaboratoryTestRequest r, ILaboratoryTestService s, CancellationToken ct) =>
+        tests.MapPut("/{id:guid}", async (Guid id, UpdateLaboratoryTestRequest r, ILaboratoryTestService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(id, r, ct))).Validate<UpdateLaboratoryTestRequest>();
-        tests.MapPatch("/laboratory-activation", async (long id, LaboratoryActivationInput r, ILaboratoryTestService s, CancellationToken ct) =>
+        tests.MapPatch("/laboratory-activation", async (Guid id, LaboratoryActivationInput r, ILaboratoryTestService s, CancellationToken ct) =>
         {
             if (r.LaboratoryId is null || r.Active is null)
                 throw new Shared.Application.ValidationFailedException("El laboratorio y el estado son obligatorios");
             return Results.Ok(await s.SetLaboratoryActivationAsync(id, r.LaboratoryId.Value, r.Active.Value, ct));
         });
-        tests.MapDelete("/{id:long}", async (long id, ILaboratoryTestService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
-        tests.MapGet("/quick-search", async (string name, ILaboratoryTestService s, CancellationToken ct, long? laboratoryId = null) =>
+        tests.MapDelete("/{id:guid}", async (Guid id, ILaboratoryTestService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
+        tests.MapGet("/quick-search", async (string name, ILaboratoryTestService s, CancellationToken ct, Guid? laboratoryId = null) =>
             Results.Ok(await s.QuickSearchAsync(name, laboratoryId, ct)));
     }
 }

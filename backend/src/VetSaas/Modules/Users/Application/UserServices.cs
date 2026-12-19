@@ -13,15 +13,15 @@ namespace VetSaas.Modules.Users.Application;
 
 public interface IUserService
 {
-    Task<UserInfoResponse> GetUserInfoAsync(long userId, long? branchId, CancellationToken ct = default);
-    Task<UserDetailResponse> GetUserDetailAsync(long userId, CancellationToken ct = default);
-    Task<PaginatedResponse<UserSummaryResponse>> GetAllUsersAsync(long? branchId, bool active, int page, int size,
+    Task<UserInfoResponse> GetUserInfoAsync(Guid userId, Guid? branchId, CancellationToken ct = default);
+    Task<UserDetailResponse> GetUserDetailAsync(Guid userId, CancellationToken ct = default);
+    Task<PaginatedResponse<UserSummaryResponse>> GetAllUsersAsync(Guid? branchId, bool active, int page, int size,
         string? query, CancellationToken ct = default);
-    Task<UserSummaryResponse> UpdateUserStatusAsync(long userId, bool active, long? actorUserId, CancellationToken ct = default);
-    Task DeleteUserAsync(long userId, long? actorUserId, CancellationToken ct = default);
+    Task<UserSummaryResponse> UpdateUserStatusAsync(Guid userId, bool active, Guid? actorUserId, CancellationToken ct = default);
+    Task DeleteUserAsync(Guid userId, Guid? actorUserId, CancellationToken ct = default);
     Task<UserSummaryResponse> RegisterUserAsync(RegisterRequest request, CancellationToken ct = default);
-    Task<UserSummaryResponse> UpdateUserEmailAsync(long userId, string email, CancellationToken ct = default);
-    Task<UserDetailResponse> UpdateUserRolesAsync(long userId, IReadOnlyCollection<string> roles, long? actorUserId,
+    Task<UserSummaryResponse> UpdateUserEmailAsync(Guid userId, string email, CancellationToken ct = default);
+    Task<UserDetailResponse> UpdateUserRolesAsync(Guid userId, IReadOnlyCollection<string> roles, Guid? actorUserId,
         CancellationToken ct = default);
 }
 
@@ -62,10 +62,10 @@ public sealed class UserService : IUserService
         .Include(u => u.Employee).ThenInclude(e => e.EmployeeBranches).ThenInclude(eb => eb.Branch)
         .AsSplitQuery();
 
-    private async Task<User> RequireAsync(long userId, CancellationToken ct) =>
+    private async Task<User> RequireAsync(Guid userId, CancellationToken ct) =>
         await Bundle().FirstOrDefaultAsync(u => u.Id == userId, ct) ?? throw new NotFoundException("User not found");
 
-    public async Task<UserInfoResponse> GetUserInfoAsync(long userId, long? branchId, CancellationToken ct = default)
+    public async Task<UserInfoResponse> GetUserInfoAsync(Guid userId, Guid? branchId, CancellationToken ct = default)
     {
         User user = await Bundle().AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct)
             ?? throw new NotFoundException("User not found");
@@ -73,8 +73,8 @@ public sealed class UserService : IUserService
         List<BranchResponse> branches = employee.EmployeeBranches.OrderBy(eb => eb.BranchId)
             .Select(eb => BranchResponse.From(eb.Branch)).ToList();
 
-        BranchResponse selected = branchId is null or 0
-            ? new BranchResponse(0, "Todas las sucursales", "-")
+        BranchResponse selected = !Ids.Has(branchId)
+            ? new BranchResponse(Guid.Empty, "Todas las sucursales", "-")
             : branches.FirstOrDefault(b => b.Id == branchId)
               ?? throw new NotFoundException("Sucursal no encontrada para este usuario");
 
@@ -83,7 +83,7 @@ public sealed class UserService : IUserService
             _currentUser.ImpersonatedBy);
     }
 
-    public async Task<UserDetailResponse> GetUserDetailAsync(long userId, CancellationToken ct = default)
+    public async Task<UserDetailResponse> GetUserDetailAsync(Guid userId, CancellationToken ct = default)
     {
         User user = await Bundle().AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct)
             ?? throw new NotFoundException("User not found");
@@ -93,11 +93,11 @@ public sealed class UserService : IUserService
             employee.EmployeeBranches.OrderBy(eb => eb.BranchId).Select(eb => BranchResponse.From(eb.Branch)).ToList());
     }
 
-    public async Task<PaginatedResponse<UserSummaryResponse>> GetAllUsersAsync(long? branchId, bool active, int page,
+    public async Task<PaginatedResponse<UserSummaryResponse>> GetAllUsersAsync(Guid? branchId, bool active, int page,
         int size, string? query, CancellationToken ct = default)
     {
         IQueryable<User> users = _db.Users.AsNoTracking().Where(u => u.IsActive == active);
-        if (branchId is not null and not 0)
+        if (Ids.Has(branchId))
             users = users.Where(u => u.Employee.EmployeeBranches.Any(eb => eb.BranchId == branchId));
         if (!string.IsNullOrWhiteSpace(query))
         {
@@ -121,7 +121,7 @@ public sealed class UserService : IUserService
         return PaginatedResponse<UserSummaryResponse>.Of(rows.Select(ToSummary).ToList(), total, page, size);
     }
 
-    public async Task<UserSummaryResponse> UpdateUserStatusAsync(long userId, bool active, long? actorUserId,
+    public async Task<UserSummaryResponse> UpdateUserStatusAsync(Guid userId, bool active, Guid? actorUserId,
         CancellationToken ct = default)
     {
         User user = await RequireAsync(userId, ct);
@@ -140,7 +140,7 @@ public sealed class UserService : IUserService
         return ToSummary(user);
     }
 
-    public async Task DeleteUserAsync(long userId, long? actorUserId, CancellationToken ct = default)
+    public async Task DeleteUserAsync(Guid userId, Guid? actorUserId, CancellationToken ct = default)
     {
         User user = await RequireAsync(userId, ct);
         AssertNotSelf(userId, actorUserId, "eliminar");
@@ -187,7 +187,7 @@ public sealed class UserService : IUserService
         return ToSummary(user);
     }
 
-    public async Task<UserSummaryResponse> UpdateUserEmailAsync(long userId, string email, CancellationToken ct = default)
+    public async Task<UserSummaryResponse> UpdateUserEmailAsync(Guid userId, string email, CancellationToken ct = default)
     {
         User user = await RequireAsync(userId, ct);
         string normalized = Emails.Normalize(email);
@@ -201,7 +201,7 @@ public sealed class UserService : IUserService
         return ToSummary(user);
     }
 
-    public async Task<UserDetailResponse> UpdateUserRolesAsync(long userId, IReadOnlyCollection<string> roles, long? actorUserId,
+    public async Task<UserDetailResponse> UpdateUserRolesAsync(Guid userId, IReadOnlyCollection<string> roles, Guid? actorUserId,
         CancellationToken ct = default)
     {
         User user = await RequireAsync(userId, ct);
@@ -224,7 +224,7 @@ public sealed class UserService : IUserService
         return await GetUserDetailAsync(userId, ct);
     }
 
-    private static void AssertNotSelf(long userId, long? actorUserId, string action)
+    private static void AssertNotSelf(Guid userId, Guid? actorUserId, string action)
     {
         if (actorUserId == userId)
             throw new BusinessRuleException($"No puedes {action} tu propio usuario");

@@ -134,7 +134,7 @@ public sealed partial class PermissionsTests
         AuthFlowTests.AssertError(denied, deniedBody, HttpStatusCode.Forbidden, "FORBIDDEN");
 
         // Se le agrega «customers.manage»: vale desde el siguiente token (refresh o nuevo login).
-        long roleId = role.GetProperty("id").GetInt64();
+        Guid roleId = role.GetProperty("id").GetGuid();
         var (updated, _) = await _api.SendAsync(ApiFixture.Request(HttpMethod.Put, $"/api/roles/{roleId}",
             new { name = role.GetProperty("name").GetString(), permissions = new[] { Permissions.CustomersView, Permissions.CustomersManage } },
             bearer: admin));
@@ -152,7 +152,7 @@ public sealed partial class PermissionsTests
         var (inUse, inUseBody) = await _api.SendAsync(ApiFixture.Request(HttpMethod.Delete, $"/api/roles/{roleId}", bearer: admin));
         AuthFlowTests.AssertError(inUse, inUseBody, (HttpStatusCode)422, "BUSINESS_RULE");
         JsonElement roles = await _api.GetAsync("/api/roles", admin);
-        long adminRoleId = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == SystemRoles.Admin).GetProperty("id").GetInt64();
+        Guid adminRoleId = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == SystemRoles.Admin).GetProperty("id").GetGuid();
         var (locked, lockedBody) = await _api.SendAsync(ApiFixture.Request(HttpMethod.Put, $"/api/roles/{adminRoleId}",
             new { name = "Administrador", permissions = Array.Empty<string>() }, bearer: admin));
         AuthFlowTests.AssertError(locked, lockedBody, (HttpStatusCode)422, "BUSINESS_RULE");
@@ -181,13 +181,13 @@ public sealed partial class PermissionsTests
     private string PlatformTokenForTests() => _api.Services.GetRequiredService<IJwtService>()
         .CreatePlatformToken(Guid.NewGuid(), ApiFixture.SuperEmail, VetSaas.Modules.Platform.Domain.PlatformRole.SUPPORT).Token;
 
-    /// <summary>Ruta concreta para una plantilla: {id:long} → 1, {**slug} → nada, {key} → x.</summary>
+    /// <summary>Ruta concreta para una plantilla: {id:guid} → UUID nulo, {**slug} → nada, {key} → x.</summary>
     private static (HttpMethod, string) Concrete(string key)
     {
         string[] parts = key.Split(' ', 2);
         string method = parts[0] == "*" ? "POST" : parts[0];
         string url = TemplateParams().Replace(parts[1], m => m.Value.Contains("**") ? "" : m.Value.Contains(":guid")
-            ? Guid.Empty.ToString() : m.Value.Contains(":long") ? "1" : "x");
+            ? Guid.Empty.ToString() : "x");
         return (new HttpMethod(method), url.TrimEnd('/'));
     }
 

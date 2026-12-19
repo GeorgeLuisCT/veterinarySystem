@@ -30,6 +30,7 @@ public sealed class QueryList<T> : List<T>
         try
         {
             if (type.IsEnum) return (T)Enum.Parse(type, value, ignoreCase: false);
+            if (type == typeof(Guid)) return (T)(object)Guid.Parse(value);
             return (T)Convert.ChangeType(value, type, System.Globalization.CultureInfo.InvariantCulture);
         }
         catch (Exception ex) when (ex is ArgumentException or FormatException or InvalidCastException or OverflowException)

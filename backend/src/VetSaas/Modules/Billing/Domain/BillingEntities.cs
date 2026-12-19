@@ -52,7 +52,7 @@ public static class AddonCategories
 [Table("plans")]
 public class Plan
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Ids.New();
 
     [MaxLength(50)]
     public string Code { get; set; } = string.Empty;
@@ -112,7 +112,7 @@ public class AddonTier
 [Table("addons")]
 public class Addon
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Ids.New();
 
     [MaxLength(50)]
     public string Code { get; set; } = string.Empty;
@@ -167,7 +167,7 @@ public class Addon
 [Table("tenant_addons")]
 public class TenantAddon
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Ids.New();
 
     public Guid TenantId { get; set; }
 
@@ -219,7 +219,7 @@ public class SubscriptionItem
 [Table("subscriptions")]
 public class Subscription
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Ids.New();
 
     public Guid TenantId { get; set; }
 
@@ -264,7 +264,7 @@ public class Subscription
 [Table("subscription_payments")]
 public class SubscriptionPayment
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Ids.New();
 
     public Guid TenantId { get; set; }
 

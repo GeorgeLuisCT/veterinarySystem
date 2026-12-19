@@ -24,7 +24,7 @@ namespace VetSaas.Modules.Finance.Domain
     [Table("treasury_accounts")]
     public class TreasuryAccount
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         [MaxLength(120)] public string Name { get; set; } = null!;
         [Catalog(CatalogKeys.TreasuryAccountType)] [MaxLength(60)] public string Type { get; set; }
         [MaxLength(500)] public string? Description { get; set; }
@@ -34,8 +34,8 @@ namespace VetSaas.Modules.Finance.Domain
     [Table("treasury_account_movements")]
     public class AccountMovement
     {
-        public long Id { get; set; }
-        public long TreasuryAccountId { get; set; }
+        public Guid Id { get; set; }
+        public Guid TreasuryAccountId { get; set; }
         public TreasuryAccount TreasuryAccount { get; set; } = null!;
         public DateTime MovementDate { get; set; }
         [Column(TypeName = "numeric(14,2)")] public decimal Amount { get; set; }
@@ -47,8 +47,8 @@ namespace VetSaas.Modules.Finance.Domain
     [Table("accounts_payable")]
     public class AccountPayable
     {
-        public long Id { get; set; }
-        public long? SupplierId { get; set; }
+        public Guid Id { get; set; }
+        public Guid? SupplierId { get; set; }
         public Supplier? Supplier { get; set; }
         [MaxLength(250)] public string Description { get; set; } = null!;
         [Column("issue_date")] public DateTime IssueDateTime { get; set; }
@@ -62,10 +62,10 @@ namespace VetSaas.Modules.Finance.Domain
     [Table("account_payable_payments")]
     public class AccountPayablePayment
     {
-        public long Id { get; set; }
-        public long AccountPayableId { get; set; }
+        public Guid Id { get; set; }
+        public Guid AccountPayableId { get; set; }
         public AccountPayable AccountPayable { get; set; } = null!;
-        public long TreasuryAccountId { get; set; }
+        public Guid TreasuryAccountId { get; set; }
         public TreasuryAccount TreasuryAccount { get; set; } = null!;
         [Column(TypeName = "numeric(14,2)")] public decimal Amount { get; set; }
         [Column("payment_date")] public DateTime PaymentDateTime { get; set; }
@@ -102,12 +102,12 @@ namespace VetSaas.Modules.Finance
     // ---- DTOs ----
 
     public sealed record CreateAccountMovementRequest(decimal? Amount, string? Description, DateTime? MovementDate, bool? Income);
-    public sealed record CreateAccountPayableRequest(long? SupplierId, string? Description, DateTime? IssueDateTime, decimal? TotalAmount);
+    public sealed record CreateAccountPayableRequest(Guid? SupplierId, string? Description, DateTime? IssueDateTime, decimal? TotalAmount);
     public sealed record CreateTreasuryAccountRequest(string? Name, string? Type, string? Description);
     public sealed record UpdateTreasuryAccountRequest(string? Name, string? Type, string? Description);
-    public sealed record ExpenseRequest(long? TreasuryAccountId, string? Description, decimal? Amount, DateTime? OccurredAt);
-    public sealed record RegisterPaymentRequest(decimal? Amount, long? TreasuryAccountId, DateTime? PaymentDateTime, string? Notes);
-    public sealed record TransferRequest(long? SourceAccountId, long? TargetAccountId, string? Description, decimal? Amount, DateTime? OccurredAt);
+    public sealed record ExpenseRequest(Guid? TreasuryAccountId, string? Description, decimal? Amount, DateTime? OccurredAt);
+    public sealed record RegisterPaymentRequest(decimal? Amount, Guid? TreasuryAccountId, DateTime? PaymentDateTime, string? Notes);
+    public sealed record TransferRequest(Guid? SourceAccountId, Guid? TargetAccountId, string? Description, decimal? Amount, DateTime? OccurredAt);
 
     public sealed class CreateAccountMovementRequestValidator : AbstractValidator<CreateAccountMovementRequest>
     {
@@ -173,30 +173,30 @@ namespace VetSaas.Modules.Finance
         }
     }
 
-    public sealed record AccountMovementResponse(long Id, long TreasuryAccountId, string? TreasuryAccountName, DateTime MovementDate,
+    public sealed record AccountMovementResponse(Guid Id, Guid TreasuryAccountId, string? TreasuryAccountName, DateTime MovementDate,
         decimal Amount, string? Description, AccountMovementType MovementType, string? Reference)
     {
         public static AccountMovementResponse From(AccountMovement m) => new(m.Id, m.TreasuryAccountId, m.TreasuryAccount?.Name,
             m.MovementDate, m.Amount, m.Description, m.MovementType, m.Reference);
     }
 
-    public sealed record AccountPayablePaymentResponse(long Id, decimal Amount, DateTime PaymentDateTime, long TreasuryAccountId,
+    public sealed record AccountPayablePaymentResponse(Guid Id, decimal Amount, DateTime PaymentDateTime, Guid TreasuryAccountId,
         string? TreasuryAccountName, string? Notes);
 
-    public sealed record AccountPayableSummaryResponse(long Id, long? SupplierId, string? SupplierName, string Description,
+    public sealed record AccountPayableSummaryResponse(Guid Id, Guid? SupplierId, string? SupplierName, string Description,
         DateTime IssueDateTime, decimal TotalAmount, decimal AmountPaid, AccountPayableStatus Status)
     {
         public static AccountPayableSummaryResponse From(AccountPayable a) => new(a.Id, a.SupplierId, a.Supplier?.Name,
             a.Description, a.IssueDateTime, a.TotalAmount, a.AmountPaid, a.Status);
     }
 
-    public sealed record AccountPayableDetailResponse(long Id, long? SupplierId, string? SupplierName, string Description,
+    public sealed record AccountPayableDetailResponse(Guid Id, Guid? SupplierId, string? SupplierName, string Description,
         DateTime IssueDateTime, decimal TotalAmount, decimal AmountPaid, AccountPayableStatus Status,
         IReadOnlyList<AccountPayablePaymentResponse> Payments);
 
     public sealed record TransferResponse(AccountMovementResponse SourceMovement, AccountMovementResponse DestinationMovement);
 
-    public sealed record TreasuryAccountResponse(long Id, string Name, string Type, string? Description, bool Active,
+    public sealed record TreasuryAccountResponse(Guid Id, string Name, string Type, string? Description, bool Active,
         decimal CurrentBalance);
 
     // ---- Servicios ----
@@ -209,9 +209,9 @@ namespace VetSaas.Modules.Finance
     public interface IAccountMovementService
     {
         /// <summary>Movimiento en una cuenta (positivo entra, negativo sale); un retiro no puede dejar la cuenta en negativo.</summary>
-        Task<AccountMovement> RegisterMovementAsync(long treasuryAccountId, decimal amount, AccountMovementType type,
+        Task<AccountMovement> RegisterMovementAsync(Guid treasuryAccountId, decimal amount, AccountMovementType type,
             string? description, DateTime? movementDate, string? reference, CancellationToken ct = default);
-        Task<decimal> GetCurrentBalanceAsync(long treasuryAccountId, CancellationToken ct = default);
+        Task<decimal> GetCurrentBalanceAsync(Guid treasuryAccountId, CancellationToken ct = default);
     }
 
     public sealed class AccountMovementService : IAccountMovementService
@@ -227,7 +227,7 @@ namespace VetSaas.Modules.Finance
             _audit = audit;
         }
 
-        public Task<AccountMovement> RegisterMovementAsync(long treasuryAccountId, decimal amount, AccountMovementType type,
+        public Task<AccountMovement> RegisterMovementAsync(Guid treasuryAccountId, decimal amount, AccountMovementType type,
             string? description, DateTime? movementDate, string? reference, CancellationToken ct = default) =>
             _db.InTransactionAsync(async () =>
             {
@@ -252,7 +252,7 @@ namespace VetSaas.Modules.Finance
                     TreasuryAccount = account,
                     MovementType = type,
                     Description = description,
-                    MovementDate = movementDate ?? _clock.Now,
+                    MovementDate = movementDate ?? _clock.UtcNow,
                     Reference = reference,
                     Amount = normalized,
                 };
@@ -272,18 +272,18 @@ namespace VetSaas.Modules.Finance
                 return movement;
             }, ct);
 
-        public async Task<decimal> GetCurrentBalanceAsync(long treasuryAccountId, CancellationToken ct = default) =>
+        public async Task<decimal> GetCurrentBalanceAsync(Guid treasuryAccountId, CancellationToken ct = default) =>
             Money.Round(await _db.AccountMovements.Where(m => m.TreasuryAccountId == treasuryAccountId)
                 .SumAsync(m => (decimal?)m.Amount, ct) ?? 0m);
     }
 
     public interface IAccountPayableService : IPurchasePayableRegistrar
     {
-        Task<PaginatedResponse<AccountPayableSummaryResponse>> ListAsync(string? search, AccountPayableStatus? status, long? supplierId,
+        Task<PaginatedResponse<AccountPayableSummaryResponse>> ListAsync(string? search, AccountPayableStatus? status, Guid? supplierId,
             int page, int size, CancellationToken ct = default);
-        Task<AccountPayableDetailResponse> GetDetailAsync(long id, CancellationToken ct = default);
+        Task<AccountPayableDetailResponse> GetDetailAsync(Guid id, CancellationToken ct = default);
         Task<AccountPayableSummaryResponse> CreateAsync(CreateAccountPayableRequest request, CancellationToken ct = default);
-        Task<AccountPayableDetailResponse> RegisterPaymentAsync(long id, RegisterPaymentRequest request, CancellationToken ct = default);
+        Task<AccountPayableDetailResponse> RegisterPaymentAsync(Guid id, RegisterPaymentRequest request, CancellationToken ct = default);
     }
 
     public sealed class AccountPayableService : IAccountPayableService
@@ -302,7 +302,7 @@ namespace VetSaas.Modules.Finance
         }
 
         public async Task<PaginatedResponse<AccountPayableSummaryResponse>> ListAsync(string? search, AccountPayableStatus? status,
-            long? supplierId, int page, int size, CancellationToken ct = default)
+            Guid? supplierId, int page, int size, CancellationToken ct = default)
         {
             IQueryable<AccountPayable> query = _db.AccountsPayable.AsNoTracking();
             if (status is not null) query = query.Where(a => a.Status == status);
@@ -319,7 +319,7 @@ namespace VetSaas.Modules.Finance
                 .ToPageAsync(page, size, ct);
         }
 
-        public async Task<AccountPayableDetailResponse> GetDetailAsync(long id, CancellationToken ct = default)
+        public async Task<AccountPayableDetailResponse> GetDetailAsync(Guid id, CancellationToken ct = default)
         {
             AccountPayable payable = await _db.AccountsPayable.AsNoTracking()
                                          .Include(a => a.Supplier)
@@ -352,7 +352,7 @@ namespace VetSaas.Modules.Finance
                 $"Registró la cuenta por pagar #{payable.Id} por {payable.TotalAmount:0.00}: {payable.Description}",
                 after: new { payable.SupplierId, payable.Description, payable.TotalAmount, payable.IssueDateTime }, ct: ct);
 
-        private async Task<AccountPayable> NewPayableAsync(long? supplierId, string description, DateTime issueDate,
+        private async Task<AccountPayable> NewPayableAsync(Guid? supplierId, string description, DateTime issueDate,
             decimal total, CancellationToken ct)
         {
             if (total <= 0) throw new BadRequestException("El monto total de la cuenta por pagar debe ser mayor a cero");
@@ -367,13 +367,13 @@ namespace VetSaas.Modules.Finance
                 TotalAmount = Money.Round(total),
                 AmountPaid = 0m,
                 Status = AccountPayableStatus.PENDING,
-                CreatedAt = _clock.Now,
+                CreatedAt = _clock.UtcNow,
             };
             _db.AccountsPayable.Add(payable);
             return payable;
         }
 
-        public Task<AccountPayableDetailResponse> RegisterPaymentAsync(long id, RegisterPaymentRequest request,
+        public Task<AccountPayableDetailResponse> RegisterPaymentAsync(Guid id, RegisterPaymentRequest request,
             CancellationToken ct = default) =>
             _db.InTransactionAsync(async () =>
             {
@@ -398,9 +398,9 @@ namespace VetSaas.Modules.Finance
                     AccountPayableId = payable.Id,
                     TreasuryAccount = account,
                     Amount = amount,
-                    PaymentDateTime = request.PaymentDateTime ?? _clock.Now,
+                    PaymentDateTime = request.PaymentDateTime ?? _clock.UtcNow,
                     Notes = request.Notes,
-                    CreatedAt = _clock.Now,
+                    CreatedAt = _clock.UtcNow,
                 };
                 _db.AccountPayablePayments.Add(payment);
                 await _movements.RegisterMovementAsync(account.Id, -amount, AccountMovementType.SUPPLIER_PAYMENT,
@@ -420,8 +420,8 @@ namespace VetSaas.Modules.Finance
                 return await GetDetailAsync(payable.Id, ct);
             }, ct);
 
-        public Task RegisterPurchasePayableAsync(long supplierId, string description, DateTime issueDate, decimal totalAmount,
-            decimal? upfrontPayment, long? treasuryAccountId, string paymentDescription, CancellationToken ct = default) =>
+        public Task RegisterPurchasePayableAsync(Guid supplierId, string description, DateTime issueDate, decimal totalAmount,
+            decimal? upfrontPayment, Guid? treasuryAccountId, string paymentDescription, CancellationToken ct = default) =>
             _db.InTransactionAsync(async () =>
             {
                 AccountPayable payable = await NewPayableAsync(supplierId, description, issueDate, totalAmount, ct);
@@ -436,12 +436,12 @@ namespace VetSaas.Modules.Finance
     public interface ITreasuryService
     {
         Task<List<TreasuryAccountResponse>> ListActiveAsync(CancellationToken ct = default);
-        Task<TreasuryAccountResponse> GetAsync(long id, CancellationToken ct = default);
+        Task<TreasuryAccountResponse> GetAsync(Guid id, CancellationToken ct = default);
         Task<TreasuryAccountResponse> CreateAsync(CreateTreasuryAccountRequest request, CancellationToken ct = default);
-        Task<TreasuryAccountResponse> UpdateAsync(long id, UpdateTreasuryAccountRequest request, CancellationToken ct = default);
-        Task DeleteAsync(long id, CancellationToken ct = default);
-        Task<PaginatedResponse<AccountMovementResponse>> ListMovementsAsync(long id, int page, int size, CancellationToken ct = default);
-        Task<AccountMovementResponse> RegisterManualMovementAsync(long id, CreateAccountMovementRequest request, CancellationToken ct = default);
+        Task<TreasuryAccountResponse> UpdateAsync(Guid id, UpdateTreasuryAccountRequest request, CancellationToken ct = default);
+        Task DeleteAsync(Guid id, CancellationToken ct = default);
+        Task<PaginatedResponse<AccountMovementResponse>> ListMovementsAsync(Guid id, int page, int size, CancellationToken ct = default);
+        Task<AccountMovementResponse> RegisterManualMovementAsync(Guid id, CreateAccountMovementRequest request, CancellationToken ct = default);
         Task<AccountMovementResponse> RegisterExpenseAsync(ExpenseRequest request, CancellationToken ct = default);
         Task<TransferResponse> RegisterTransferAsync(TransferRequest request, CancellationToken ct = default);
     }
@@ -462,7 +462,7 @@ namespace VetSaas.Modules.Finance
         private async Task<TreasuryAccountResponse> ToResponseAsync(TreasuryAccount a, CancellationToken ct) =>
             new(a.Id, a.Name, a.Type, a.Description, a.Active, await _movements.GetCurrentBalanceAsync(a.Id, ct));
 
-        private async Task<TreasuryAccount> RequireAsync(long id, CancellationToken ct) =>
+        private async Task<TreasuryAccount> RequireAsync(Guid id, CancellationToken ct) =>
             await _db.TreasuryAccounts.FirstOrDefaultAsync(a => a.Id == id, ct)
             ?? throw new NotFoundException("Cuenta de tesorería no encontrada");
 
@@ -475,10 +475,10 @@ namespace VetSaas.Modules.Finance
                 Money.Round(balances.GetValueOrDefault(a.Id)))).ToList();
         }
 
-        public async Task<TreasuryAccountResponse> GetAsync(long id, CancellationToken ct = default) =>
+        public async Task<TreasuryAccountResponse> GetAsync(Guid id, CancellationToken ct = default) =>
             await ToResponseAsync(await RequireAsync(id, ct), ct);
 
-        private async Task EnsureUniqueNameAsync(string? name, long? excludeId, CancellationToken ct)
+        private async Task EnsureUniqueNameAsync(string? name, Guid? excludeId, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(name)) throw new BadRequestException("El nombre de la cuenta es obligatorio");
             string normalized = name.Trim().ToLower();
@@ -503,7 +503,7 @@ namespace VetSaas.Modules.Finance
             return new TreasuryAccountResponse(account.Id, account.Name, account.Type, account.Description, true, 0m);
         }
 
-        public async Task<TreasuryAccountResponse> UpdateAsync(long id, UpdateTreasuryAccountRequest request, CancellationToken ct = default)
+        public async Task<TreasuryAccountResponse> UpdateAsync(Guid id, UpdateTreasuryAccountRequest request, CancellationToken ct = default)
         {
             TreasuryAccount account = await RequireAsync(id, ct);
             await EnsureUniqueNameAsync(request.Name, id, ct);
@@ -517,7 +517,7 @@ namespace VetSaas.Modules.Finance
             return await ToResponseAsync(account, ct);
         }
 
-        public async Task DeleteAsync(long id, CancellationToken ct = default)
+        public async Task DeleteAsync(Guid id, CancellationToken ct = default)
         {
             TreasuryAccount account = await RequireAsync(id, ct);
             if (await _db.AccountMovements.AnyAsync(m => m.TreasuryAccountId == id, ct))
@@ -528,7 +528,7 @@ namespace VetSaas.Modules.Finance
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task<PaginatedResponse<AccountMovementResponse>> ListMovementsAsync(long id, int page, int size,
+        public async Task<PaginatedResponse<AccountMovementResponse>> ListMovementsAsync(Guid id, int page, int size,
             CancellationToken ct = default)
         {
             if (!await _db.TreasuryAccounts.AnyAsync(a => a.Id == id, ct))
@@ -540,7 +540,7 @@ namespace VetSaas.Modules.Finance
                 .ToPageAsync(page, size, ct);
         }
 
-        public async Task<AccountMovementResponse> RegisterManualMovementAsync(long id, CreateAccountMovementRequest request,
+        public async Task<AccountMovementResponse> RegisterManualMovementAsync(Guid id, CreateAccountMovementRequest request,
             CancellationToken ct = default)
         {
             decimal amount = request.Income == false ? -request.Amount!.Value : request.Amount!.Value;
@@ -577,16 +577,16 @@ namespace VetSaas.Modules.Finance
             var payables = app.MapGroup("/api/accounts-payable").WithTags("Finance");
 
             payables.MapGet("/", async (IAccountPayableService s, CancellationToken ct, string? search = null,
-                    AccountPayableStatus? status = null, long? supplierId = null, int page = 0, int size = 20) =>
+                    AccountPayableStatus? status = null, Guid? supplierId = null, int page = 0, int size = 20) =>
                 Results.Ok(await s.ListAsync(search, status, supplierId, page, size, ct)));
 
-            payables.MapGet("/{id:long}", async (long id, IAccountPayableService s, CancellationToken ct) =>
+            payables.MapGet("/{id:guid}", async (Guid id, IAccountPayableService s, CancellationToken ct) =>
                 Results.Ok(await s.GetDetailAsync(id, ct)));
 
             payables.MapPost("/", async (CreateAccountPayableRequest request, IAccountPayableService s, CancellationToken ct) =>
                 Results.Ok(await s.CreateAsync(request, ct))).Validate<CreateAccountPayableRequest>();
 
-            payables.MapPost("/{id:long}/payments", async (long id, RegisterPaymentRequest request, IAccountPayableService s,
+            payables.MapPost("/{id:guid}/payments", async (Guid id, RegisterPaymentRequest request, IAccountPayableService s,
                 CancellationToken ct) => Results.Ok(await s.RegisterPaymentAsync(id, request, ct))).Validate<RegisterPaymentRequest>();
 
             app.MapPost("/api/finance/expenses", async (ExpenseRequest request, ITreasuryService s, CancellationToken ct) =>
@@ -599,24 +599,24 @@ namespace VetSaas.Modules.Finance
 
             accounts.MapGet("/", async (ITreasuryService s, CancellationToken ct) => Results.Ok(await s.ListActiveAsync(ct)));
 
-            accounts.MapGet("/{id:long}", async (long id, ITreasuryService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+            accounts.MapGet("/{id:guid}", async (Guid id, ITreasuryService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
 
             accounts.MapPost("/", async (CreateTreasuryAccountRequest request, ITreasuryService s, CancellationToken ct) =>
                 Results.Ok(await s.CreateAsync(request, ct))).Validate<CreateTreasuryAccountRequest>();
 
-            accounts.MapPut("/{id:long}", async (long id, UpdateTreasuryAccountRequest request, ITreasuryService s, CancellationToken ct) =>
+            accounts.MapPut("/{id:guid}", async (Guid id, UpdateTreasuryAccountRequest request, ITreasuryService s, CancellationToken ct) =>
                 Results.Ok(await s.UpdateAsync(id, request, ct))).Validate<UpdateTreasuryAccountRequest>();
 
-            accounts.MapDelete("/{id:long}", async (long id, ITreasuryService s, CancellationToken ct) =>
+            accounts.MapDelete("/{id:guid}", async (Guid id, ITreasuryService s, CancellationToken ct) =>
             {
                 await s.DeleteAsync(id, ct);
                 return Results.NoContent();
             });
 
-            accounts.MapGet("/{id:long}/movements", async (long id, ITreasuryService s, CancellationToken ct, int page = 0, int size = 20) =>
+            accounts.MapGet("/{id:guid}/movements", async (Guid id, ITreasuryService s, CancellationToken ct, int page = 0, int size = 20) =>
                 Results.Ok(await s.ListMovementsAsync(id, page, size, ct)));
 
-            accounts.MapPost("/{id:long}/movements", async (long id, CreateAccountMovementRequest request, ITreasuryService s,
+            accounts.MapPost("/{id:guid}/movements", async (Guid id, CreateAccountMovementRequest request, ITreasuryService s,
                 CancellationToken ct) => Results.Ok(await s.RegisterManualMovementAsync(id, request, ct)))
                 .Validate<CreateAccountMovementRequest>();
         }

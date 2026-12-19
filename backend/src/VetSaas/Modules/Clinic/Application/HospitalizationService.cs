@@ -14,7 +14,7 @@ namespace VetSaas.Modules.Clinic.Application;
 
 // ---- DTOs ----
 
-public sealed record CageRequest(string? Name, string? Size, long? BranchId);
+public sealed record CageRequest(string? Name, string? Size, Guid? BranchId);
 
 public sealed class CageRequestValidator : AbstractValidator<CageRequest>
 {
@@ -26,8 +26,8 @@ public sealed class CageRequestValidator : AbstractValidator<CageRequest>
     }
 }
 
-public sealed record CreateHospitalizationRequest(long? AnimalId, long? CageId, long? AttentionId, AdmissionTiming? AdmissionTiming,
-    HospitalizationCause? Cause, long? ClinicalServiceId, string? AdmissionNotes);
+public sealed record CreateHospitalizationRequest(Guid? AnimalId, Guid? CageId, Guid? AttentionId, AdmissionTiming? AdmissionTiming,
+    HospitalizationCause? Cause, Guid? ClinicalServiceId, string? AdmissionNotes);
 
 public sealed class CreateHospitalizationValidator : AbstractValidator<CreateHospitalizationRequest>
 {
@@ -41,14 +41,14 @@ public sealed class CreateHospitalizationValidator : AbstractValidator<CreateHos
 }
 
 public sealed record UpdateHospitalizationRequest(uint? Version, DateTime? DischargeDate, string? AdmissionNotes,
-    HospitalizationStatus? Status, HospitalizationCause? Cause, long? ClinicalServiceId);
+    HospitalizationStatus? Status, HospitalizationCause? Cause, Guid? ClinicalServiceId);
 
 public sealed class UpdateHospitalizationValidator : AbstractValidator<UpdateHospitalizationRequest>
 {
     public UpdateHospitalizationValidator() => RuleFor(r => r.Version).NotNull().WithMessage("La versión es obligatoria");
 }
 
-public sealed record AddEvolutionNoteRequest(long? AuthorId, string? Note);
+public sealed record AddEvolutionNoteRequest(Guid? AuthorId, string? Note);
 
 public sealed class AddEvolutionNoteValidator : AbstractValidator<AddEvolutionNoteRequest>
 {
@@ -59,7 +59,7 @@ public sealed class AddEvolutionNoteValidator : AbstractValidator<AddEvolutionNo
     }
 }
 
-public sealed record CreateHospitalizationVitalSignRequest(long? RecordedByEmployeeId, DateTime? RecordedAt, double? WeightKg,
+public sealed record CreateHospitalizationVitalSignRequest(Guid? RecordedByEmployeeId, DateTime? RecordedAt, double? WeightKg,
     double? TemperatureCelsius, int? HeartRate, int? RespiratoryRate);
 
 public sealed class CreateHospitalizationVitalSignValidator : AbstractValidator<CreateHospitalizationVitalSignRequest>
@@ -86,9 +86,9 @@ public sealed class CreateTreatmentScheduleValidator : AbstractValidator<CreateT
     }
 }
 
-public sealed record TreatmentScheduleProductUsageRequest(long? ProductId, decimal? Quantity, ProductUnitType? Unit);
+public sealed record TreatmentScheduleProductUsageRequest(Guid? ProductId, decimal? Quantity, ProductUnitType? Unit);
 
-public sealed record UpdateTreatmentScheduleRequest(bool? IsCompleted, long? CompletedByEmployeeId, string? Notes,
+public sealed record UpdateTreatmentScheduleRequest(bool? IsCompleted, Guid? CompletedByEmployeeId, string? Notes,
     List<TreatmentScheduleProductUsageRequest>? Products);
 
 public sealed class UpdateTreatmentScheduleValidator : AbstractValidator<UpdateTreatmentScheduleRequest>
@@ -106,27 +106,27 @@ public sealed class UpdateTreatmentScheduleValidator : AbstractValidator<UpdateT
     }
 }
 
-public sealed record EvolutionNoteResponse(long Id, long HospitalizationId, long? AuthorId, string? AuthorFullName, DateTime Timestamp, string Note)
+public sealed record EvolutionNoteResponse(Guid Id, Guid HospitalizationId, Guid? AuthorId, string? AuthorFullName, DateTime Timestamp, string Note)
 {
     public static EvolutionNoteResponse From(EvolutionNote n) => new(n.Id, n.HospitalizationId, n.AuthorId,
         n.Author is null ? null : n.Author.FirstName + " " + n.Author.LastName, n.Timestamp, n.Note);
 }
 
-public sealed record HospitalizationVitalSignResponse(long Id, long HospitalizationId, double? WeightKg, double? TemperatureCelsius,
-    int? HeartRate, int? RespiratoryRate, DateTime RecordedAt, long? RecordedByEmployeeId, string? RecordedByEmployeeFullName)
+public sealed record HospitalizationVitalSignResponse(Guid Id, Guid HospitalizationId, double? WeightKg, double? TemperatureCelsius,
+    int? HeartRate, int? RespiratoryRate, DateTime RecordedAt, Guid? RecordedByEmployeeId, string? RecordedByEmployeeFullName)
 {
     public static HospitalizationVitalSignResponse From(HospitalizationVitalSign v) => new(v.Id, v.HospitalizationId, v.WeightKg,
         v.TemperatureCelsius, v.HeartRate, v.RespiratoryRate, v.RecordedAt, v.RecordedById,
         v.RecordedBy is null ? null : v.RecordedBy.FirstName + " " + v.RecordedBy.LastName);
 }
 
-public sealed record TreatmentScheduleBriefResponse(long Id, string TreatmentName, DateTime ScheduledTime, bool Completed);
+public sealed record TreatmentScheduleBriefResponse(Guid Id, string TreatmentName, DateTime ScheduledTime, bool Completed);
 
-public sealed record TreatmentScheduleProductUsageResponse(long Id, long ProductId, string? ProductName, decimal Quantity, ProductUnitType Unit);
+public sealed record TreatmentScheduleProductUsageResponse(Guid Id, Guid ProductId, string? ProductName, decimal Quantity, ProductUnitType Unit);
 
 /// <summary>El backend anterior enviaba el cumplimiento como «isCompleted» y también como «completed».</summary>
-public sealed record TreatmentScheduleResponse(long Id, long HospitalizationId, string TreatmentName, DateTime ScheduledTime,
-    [property: JsonPropertyName("isCompleted")] bool IsCompleted, DateTime? CompletedAt, long? CompletedByEmployeeId,
+public sealed record TreatmentScheduleResponse(Guid Id, Guid HospitalizationId, string TreatmentName, DateTime ScheduledTime,
+    [property: JsonPropertyName("isCompleted")] bool IsCompleted, DateTime? CompletedAt, Guid? CompletedByEmployeeId,
     string? CompletedByEmployeeFullName, string? Notes, IReadOnlyList<TreatmentScheduleProductUsageResponse> Products)
 {
     public bool Completed => IsCompleted;
@@ -137,23 +137,23 @@ public sealed record TreatmentScheduleResponse(long Id, long HospitalizationId, 
             u.Product?.Name, u.Quantity, u.Unit)).ToList());
 }
 
-public sealed record HospitalizationResponse(long Id, long AnimalId, string? AnimalName, long CageId, string? CageName, long? AttentionId,
-    long? ClinicalServiceId, string? ClinicalServiceName, AdmissionTiming AdmissionTiming, HospitalizationCause? Cause, DateTime AdmissionDate,
+public sealed record HospitalizationResponse(Guid Id, Guid AnimalId, string? AnimalName, Guid CageId, string? CageName, Guid? AttentionId,
+    Guid? ClinicalServiceId, string? ClinicalServiceName, AdmissionTiming AdmissionTiming, HospitalizationCause? Cause, DateTime AdmissionDate,
     DateTime? DischargeDate, string? AdmissionNotes, HospitalizationStatus Status, IReadOnlyList<EvolutionNoteResponse> EvolutionNotes,
     IReadOnlyList<TreatmentScheduleResponse> TreatmentSchedules, IReadOnlyList<HospitalizationVitalSignResponse> VitalSigns, uint Version);
 
-public sealed record HospitalizationSummaryResponse(long Id, long AnimalId, string AnimalName, long CageId, string CageName, long BranchId,
+public sealed record HospitalizationSummaryResponse(Guid Id, Guid AnimalId, string AnimalName, Guid CageId, string CageName, Guid BranchId,
     string BranchName, DateTime AdmissionDate, HospitalizationStatus Status, AdmissionTiming AdmissionTiming, HospitalizationCause? Cause,
-    long? ClinicalServiceId, string? ClinicalServiceName, uint Version);
+    Guid? ClinicalServiceId, string? ClinicalServiceName, uint Version);
 
-public sealed record HospitalizationPatchResponse(long Id, uint Version, HospitalizationStatus Status, IReadOnlyDictionary<string, object?> Updated);
+public sealed record HospitalizationPatchResponse(Guid Id, uint Version, HospitalizationStatus Status, IReadOnlyDictionary<string, object?> Updated);
 
-public sealed record CurrentHospitalizationBrief(long Id, AnimalBasicResponse AnimalBasicResponse, HospitalizationStatus Status,
-    DateTime AdmissionDate, AdmissionTiming AdmissionTiming, HospitalizationCause? Cause, long? ClinicalServiceId, string? ClinicalServiceName,
-    long? AttentionId, HospitalizationVitalSignResponse? LatestVitalSign, TreatmentScheduleBriefResponse? NextTreatmentSchedule,
+public sealed record CurrentHospitalizationBrief(Guid Id, AnimalBasicResponse AnimalBasicResponse, HospitalizationStatus Status,
+    DateTime AdmissionDate, AdmissionTiming AdmissionTiming, HospitalizationCause? Cause, Guid? ClinicalServiceId, string? ClinicalServiceName,
+    Guid? AttentionId, HospitalizationVitalSignResponse? LatestVitalSign, TreatmentScheduleBriefResponse? NextTreatmentSchedule,
     EvolutionNoteResponse? LatestEvolutionNote);
 
-public sealed record CageResponse(long Id, string Name, string Size, [property: JsonPropertyName("occupied")] bool IsOccupied, long BranchId,
+public sealed record CageResponse(Guid Id, string Name, string Size, [property: JsonPropertyName("occupied")] bool IsOccupied, Guid BranchId,
     string? BranchName, CurrentHospitalizationBrief? CurrentHospitalization);
 
 internal static class HospitalizationMapping
@@ -204,11 +204,11 @@ internal static class HospitalizationMapping
 
 public interface ICageService
 {
-    Task<PaginatedResponse<CageResponse>> ListAsync(long? branchId, string? name, string? size, bool? isOccupied, int page, int pageSize, CancellationToken ct = default);
-    Task<CageResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PaginatedResponse<CageResponse>> ListAsync(Guid? branchId, string? name, string? size, bool? isOccupied, int page, int pageSize, CancellationToken ct = default);
+    Task<CageResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<CageResponse> CreateAsync(CageRequest r, CancellationToken ct = default);
-    Task<CageResponse> UpdateAsync(long id, CageRequest r, CancellationToken ct = default);
-    Task DeleteAsync(long id, CancellationToken ct = default);
+    Task<CageResponse> UpdateAsync(Guid id, CageRequest r, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class CageService : ICageService
@@ -223,10 +223,10 @@ public sealed class CageService : ICageService
             .Where(h => h.CageId == cage.Id && HospitalizationMapping.ActiveStatuses.Contains(h.Status))
             .OrderByDescending(h => h.AdmissionDate).FirstOrDefaultAsync(ct);
 
-    private async Task<Cage> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<Cage> RequireAsync(Guid id, CancellationToken ct) =>
         await _db.Cages.Include(c => c.Branch).FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new NotFoundException("Cage not found with id: " + id);
 
-    public async Task<PaginatedResponse<CageResponse>> ListAsync(long? branchId, string? name, string? size, bool? isOccupied, int page,
+    public async Task<PaginatedResponse<CageResponse>> ListAsync(Guid? branchId, string? name, string? size, bool? isOccupied, int page,
         int pageSize, CancellationToken ct = default)
     {
         IQueryable<Cage> query = _db.Cages.AsNoTracking().Include(c => c.Branch);
@@ -240,7 +240,7 @@ public sealed class CageService : ICageService
         return new PaginatedResponse<CageResponse>(content, cages.TotalPages, cages.TotalElements, cages.CurrentPage, cages.PageSize);
     }
 
-    public async Task<CageResponse> GetAsync(long id, CancellationToken ct = default)
+    public async Task<CageResponse> GetAsync(Guid id, CancellationToken ct = default)
     {
         Cage cage = await RequireAsync(id, ct);
         return HospitalizationMapping.ToCage(cage, await CurrentAsync(cage, ct));
@@ -255,7 +255,7 @@ public sealed class CageService : ICageService
         return HospitalizationMapping.ToCage(cage, null);
     }
 
-    public async Task<CageResponse> UpdateAsync(long id, CageRequest r, CancellationToken ct = default)
+    public async Task<CageResponse> UpdateAsync(Guid id, CageRequest r, CancellationToken ct = default)
     {
         Cage cage = await RequireAsync(id, ct);
         var branch = await _db.Branches.FirstOrDefaultAsync(b => b.Id == r.BranchId, ct) ?? throw new NotFoundException("Branch not found with id: " + r.BranchId);
@@ -266,7 +266,7 @@ public sealed class CageService : ICageService
         return HospitalizationMapping.ToCage(cage, await CurrentAsync(cage, ct));
     }
 
-    public async Task DeleteAsync(long id, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
         Cage cage = await RequireAsync(id, ct);
         if (cage.IsOccupied) throw new BusinessRuleException("Cannot delete an occupied cage.");
@@ -279,15 +279,15 @@ public sealed class CageService : ICageService
 
 public interface IHospitalizationService
 {
-    Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(long? branchId, long? animalId, long? cageId,
+    Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(Guid? branchId, Guid? animalId, Guid? cageId,
         IReadOnlyCollection<HospitalizationStatus>? statuses, DateOnly? startDate, DateOnly? endDate, int page, int pageSize, CancellationToken ct = default);
-    Task<HospitalizationResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<HospitalizationResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<CageResponse> CreateAsync(CreateHospitalizationRequest r, CancellationToken ct = default);
-    Task<HospitalizationPatchResponse> PatchAsync(long id, UpdateHospitalizationRequest r, CancellationToken ct = default);
-    Task<HospitalizationResponse> AddEvolutionNoteAsync(long id, AddEvolutionNoteRequest r, CancellationToken ct = default);
-    Task<HospitalizationResponse> AddVitalSignAsync(long id, CreateHospitalizationVitalSignRequest r, CancellationToken ct = default);
-    Task<HospitalizationResponse> UpdateTreatmentScheduleAsync(long id, long scheduleId, UpdateTreatmentScheduleRequest r, CancellationToken ct = default);
-    Task<HospitalizationResponse> AddTreatmentScheduleAsync(long id, CreateTreatmentScheduleRequest r, CancellationToken ct = default);
+    Task<HospitalizationPatchResponse> PatchAsync(Guid id, UpdateHospitalizationRequest r, CancellationToken ct = default);
+    Task<HospitalizationResponse> AddEvolutionNoteAsync(Guid id, AddEvolutionNoteRequest r, CancellationToken ct = default);
+    Task<HospitalizationResponse> AddVitalSignAsync(Guid id, CreateHospitalizationVitalSignRequest r, CancellationToken ct = default);
+    Task<HospitalizationResponse> UpdateTreatmentScheduleAsync(Guid id, Guid scheduleId, UpdateTreatmentScheduleRequest r, CancellationToken ct = default);
+    Task<HospitalizationResponse> AddTreatmentScheduleAsync(Guid id, CreateTreatmentScheduleRequest r, CancellationToken ct = default);
 }
 
 public sealed class HospitalizationService : IHospitalizationService
@@ -304,11 +304,11 @@ public sealed class HospitalizationService : IHospitalizationService
         _clock = clock;
     }
 
-    private async Task<Hospitalization> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<Hospitalization> RequireAsync(Guid id, CancellationToken ct) =>
         await _db.Hospitalizations.Include(h => h.Cage).FirstOrDefaultAsync(h => h.Id == id, ct)
         ?? throw new NotFoundException("Hospitalization not found with id: " + id);
 
-    private async Task<HospitalizationResponse> ReloadAsync(long id, CancellationToken ct)
+    private async Task<HospitalizationResponse> ReloadAsync(Guid id, CancellationToken ct)
     {
         _db.ChangeTracker.Clear();
         return HospitalizationMapping.ToResponse(await _db.Hospitalizations.AsNoTracking().Full().FirstAsync(h => h.Id == id, ct));
@@ -321,7 +321,7 @@ public sealed class HospitalizationService : IHospitalizationService
                                             (h.Status == HospitalizationStatus.DISCHARGED ? "dada de alta" : "cancelada") + " y no admite cambios");
     }
 
-    public async Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(long? branchId, long? animalId, long? cageId,
+    public async Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(Guid? branchId, Guid? animalId, Guid? cageId,
         IReadOnlyCollection<HospitalizationStatus>? statuses, DateOnly? startDate, DateOnly? endDate, int page, int pageSize, CancellationToken ct = default)
     {
         IQueryable<Hospitalization> query = _db.Hospitalizations.AsNoTracking();
@@ -331,12 +331,12 @@ public sealed class HospitalizationService : IHospitalizationService
         if (statuses is { Count: > 0 }) query = query.Where(h => statuses.Contains(h.Status));
         if (startDate is not null)
         {
-            DateTime from = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime from = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(h => h.AdmissionDate >= from);
         }
         if (endDate is not null)
         {
-            DateTime to = endDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            DateTime to = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
             query = query.Where(h => h.AdmissionDate <= to);
         }
         return await query.OrderByDescending(h => h.AdmissionDate).ThenByDescending(h => h.Id)
@@ -346,7 +346,7 @@ public sealed class HospitalizationService : IHospitalizationService
             .ToPageAsync(page, pageSize, ct);
     }
 
-    public async Task<HospitalizationResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<HospitalizationResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         HospitalizationMapping.ToResponse(await _db.Hospitalizations.AsNoTracking().Full().FirstOrDefaultAsync(h => h.Id == id, ct)
                                           ?? throw new NotFoundException("Hospitalization not found with id: " + id));
 
@@ -382,7 +382,7 @@ public sealed class HospitalizationService : IHospitalizationService
             var hospitalization = new Hospitalization
             {
                 Animal = animal, Cage = cage, Attention = attention, AdmissionTiming = timing, Cause = r.Cause, ClinicalService = service,
-                AdmissionDate = _clock.Now, AdmissionNotes = r.AdmissionNotes, Status = HospitalizationStatus.ADMITTED,
+                AdmissionDate = _clock.UtcNow, AdmissionNotes = r.AdmissionNotes, Status = HospitalizationStatus.ADMITTED,
             };
             cage.IsOccupied = true;
             _db.Hospitalizations.Add(hospitalization);
@@ -406,7 +406,7 @@ public sealed class HospitalizationService : IHospitalizationService
         if (!ok) throw new ValidationFailedException("La causa y el servicio clínico deben ser coherentes cuando ambos están presentes");
     }
 
-    public Task<HospitalizationPatchResponse> PatchAsync(long id, UpdateHospitalizationRequest r, CancellationToken ct = default) =>
+    public Task<HospitalizationPatchResponse> PatchAsync(Guid id, UpdateHospitalizationRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Hospitalization h = await RequireAsync(id, ct);
@@ -438,7 +438,7 @@ public sealed class HospitalizationService : IHospitalizationService
             {
                 if (h.DischargeDate is null)
                 {
-                    h.DischargeDate = _clock.Now;
+                    h.DischargeDate = _clock.UtcNow;
                     updated["dischargeDate"] = h.DischargeDate;
                 }
                 if (h.Cage.IsOccupied) h.Cage.IsOccupied = false;
@@ -447,18 +447,18 @@ public sealed class HospitalizationService : IHospitalizationService
             return new HospitalizationPatchResponse(h.Id, h.Version, h.Status, updated);
         }, ct);
 
-    public Task<HospitalizationResponse> AddEvolutionNoteAsync(long id, AddEvolutionNoteRequest r, CancellationToken ct = default) =>
+    public Task<HospitalizationResponse> AddEvolutionNoteAsync(Guid id, AddEvolutionNoteRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Hospitalization h = await RequireAsync(id, ct);
             AssertActive(h);
             Employee author = await _db.Employees.FirstOrDefaultAsync(e => e.Id == r.AuthorId, ct) ?? throw new NotFoundException("Employee not found with id: " + r.AuthorId);
-            _db.EvolutionNotes.Add(new EvolutionNote { HospitalizationId = h.Id, Author = author, Note = r.Note!, Timestamp = _clock.Now });
+            _db.EvolutionNotes.Add(new EvolutionNote { HospitalizationId = h.Id, Author = author, Note = r.Note!, Timestamp = _clock.UtcNow });
             await _db.SaveChangesAsync(ct);
             return await ReloadAsync(id, ct);
         }, ct);
 
-    public Task<HospitalizationResponse> AddVitalSignAsync(long id, CreateHospitalizationVitalSignRequest r, CancellationToken ct = default) =>
+    public Task<HospitalizationResponse> AddVitalSignAsync(Guid id, CreateHospitalizationVitalSignRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Hospitalization h = await RequireAsync(id, ct);
@@ -469,7 +469,7 @@ public sealed class HospitalizationService : IHospitalizationService
                 ?? throw new NotFoundException("Employee not found with id: " + r.RecordedByEmployeeId);
             _db.HospitalizationVitalSigns.Add(new HospitalizationVitalSign
             {
-                HospitalizationId = h.Id, RecordedBy = by, RecordedAt = r.RecordedAt ?? _clock.Now, WeightKg = r.WeightKg,
+                HospitalizationId = h.Id, RecordedBy = by, RecordedAt = r.RecordedAt ?? _clock.UtcNow, WeightKg = r.WeightKg,
                 TemperatureCelsius = r.TemperatureCelsius, HeartRate = r.HeartRate, RespiratoryRate = r.RespiratoryRate,
             });
             await _db.SaveChangesAsync(ct);
@@ -480,7 +480,7 @@ public sealed class HospitalizationService : IHospitalizationService
     /// Marcar un tratamiento como hecho descuenta del inventario los productos usados; desmarcarlo (o volver a marcarlo)
     /// devuelve primero lo consumido antes.
     /// </summary>
-    public Task<HospitalizationResponse> UpdateTreatmentScheduleAsync(long id, long scheduleId, UpdateTreatmentScheduleRequest r, CancellationToken ct = default) =>
+    public Task<HospitalizationResponse> UpdateTreatmentScheduleAsync(Guid id, Guid scheduleId, UpdateTreatmentScheduleRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Hospitalization h = await RequireAsync(id, ct);
@@ -496,7 +496,7 @@ public sealed class HospitalizationService : IHospitalizationService
             schedule.ProductUsages.Clear();
             if (schedule.IsCompleted)
             {
-                schedule.CompletedAt = _clock.Now;
+                schedule.CompletedAt = _clock.UtcNow;
                 schedule.CompletedBy = r.CompletedByEmployeeId is null
                     ? null
                     : await _db.Employees.FirstOrDefaultAsync(e => e.Id == r.CompletedByEmployeeId, ct)
@@ -520,7 +520,7 @@ public sealed class HospitalizationService : IHospitalizationService
             return await ReloadAsync(id, ct);
         }, ct);
 
-    public Task<HospitalizationResponse> AddTreatmentScheduleAsync(long id, CreateTreatmentScheduleRequest r, CancellationToken ct = default) =>
+    public Task<HospitalizationResponse> AddTreatmentScheduleAsync(Guid id, CreateTreatmentScheduleRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Hospitalization h = await RequireAsync(id, ct);

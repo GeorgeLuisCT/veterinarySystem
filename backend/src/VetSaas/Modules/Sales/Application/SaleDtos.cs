@@ -7,8 +7,8 @@ namespace VetSaas.Modules.Sales.Application;
 /// <summary>Ítem facturable de otro módulo (servicio clínico, peluquería, cirugía…) que puede cobrarse en una venta.</summary>
 public sealed record BillableServiceItem(
     BillableServiceType Type,
-    long ItemId,
-    long? BranchId,
+    Guid ItemId,
+    Guid? BranchId,
     string? Description,
     decimal? UnitPrice,
     decimal? Quantity,
@@ -22,18 +22,18 @@ public sealed record BillableServiceItem(
 public interface IBillableServiceAdapter
 {
     BillableServiceType SupportsType { get; }
-    Task<BillableServiceItem> GetBillableItemAsync(long itemId, CancellationToken ct);
-    Task MarkAsBilledAsync(long itemId, long saleDetailId, CancellationToken ct);
-    Task MarkAsUnbilledAsync(long itemId, CancellationToken ct);
-    Task<List<BillableServiceItem>> ListPendingAsync(long? branchId, long? attentionId, long? patientId, string? query, CancellationToken ct);
+    Task<BillableServiceItem> GetBillableItemAsync(Guid itemId, CancellationToken ct);
+    Task MarkAsBilledAsync(Guid itemId, Guid saleDetailId, CancellationToken ct);
+    Task MarkAsUnbilledAsync(Guid itemId, CancellationToken ct);
+    Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct);
 }
 
 public sealed record SaleItemRequest(
     SaleItemKind? Kind,
-    long? ProductId,
-    long? SaleModeId,
+    Guid? ProductId,
+    Guid? SaleModeId,
     BillableServiceType? ServiceType,
-    long? ServiceItemId,
+    Guid? ServiceItemId,
     decimal? UnitPrice,
     decimal? Quantity,
     ProductUnitType? UnitType,
@@ -83,9 +83,9 @@ public sealed class SalePaymentRequestValidator : AbstractValidator<SalePaymentR
 
 public sealed record CreateSaleRequest(
     bool FinalizeSale,
-    long? BranchId,
-    long? SellerId,
-    long? CustomerId,
+    Guid? BranchId,
+    Guid? SellerId,
+    Guid? CustomerId,
     SalesDocumentType? DocumentType,
     string? DocumentNumber,
     List<SaleItemRequest>? Items,
@@ -104,8 +104,8 @@ public sealed class CreateSaleRequestValidator : AbstractValidator<CreateSaleReq
     }
 }
 
-public sealed record UpdateSaleRequest(long? BranchId, long? SellerId, long? CustomerId, SalesDocumentType? DocumentType,
-    string? DocumentNumber, string? Notes, long? SourceAttentionId);
+public sealed record UpdateSaleRequest(Guid? BranchId, Guid? SellerId, Guid? CustomerId, SalesDocumentType? DocumentType,
+    string? DocumentNumber, string? Notes, Guid? SourceAttentionId);
 
 public sealed class UpdateSaleRequestValidator : AbstractValidator<UpdateSaleRequest>
 {
@@ -131,29 +131,29 @@ public sealed class VoidSaleRequestValidator : AbstractValidator<VoidSaleRequest
     public VoidSaleRequestValidator() => RuleFor(r => r.Reason).NotEmpty().WithMessage("El motivo de la anulación es obligatorio");
 }
 
-public sealed record SaleDetailResponse(long Id, string Description, decimal UnitPrice, decimal Quantity, decimal LineSubtotal,
-    decimal? TaxRate, decimal? TaxAmount, long? ProductId, long? ProductBatchId, long? SaleModeId, ProductUnitType? UnitType,
-    double? QuantityEquivalent, BillableServiceType? ServiceType, long? ServiceItemId, string? MetadataJson)
+public sealed record SaleDetailResponse(Guid Id, string Description, decimal UnitPrice, decimal Quantity, decimal LineSubtotal,
+    decimal? TaxRate, decimal? TaxAmount, Guid? ProductId, Guid? ProductBatchId, Guid? SaleModeId, ProductUnitType? UnitType,
+    double? QuantityEquivalent, BillableServiceType? ServiceType, Guid? ServiceItemId, string? MetadataJson)
 {
     public static SaleDetailResponse From(SaleDetail d) => new(d.Id, d.ItemDescription, d.UnitPrice, d.Quantity, d.LineSubtotal,
         d.TaxRate, d.TaxAmount, d.ProductId, d.ProductBatchId, d.SaleModeId, d.UnitType, d.SaleMode?.QuantityEquivalent,
         d.ServiceType, d.ServiceItemId, d.MetadataJson);
 }
 
-public sealed record SalePaymentResponse(long Id, decimal Amount, PaymentMethod Method, DateTime PaidAt, string? Reference,
-    string? Notes, long? CashSessionId)
+public sealed record SalePaymentResponse(Guid Id, decimal Amount, PaymentMethod Method, DateTime PaidAt, string? Reference,
+    string? Notes, Guid? CashSessionId)
 {
     public static SalePaymentResponse From(SalePayment p) =>
         new(p.Id, p.AmountPaid, p.PaymentMethod, p.PaidAt, p.PaymentReference, p.Notes, p.CashSessionId);
 }
 
 public sealed record SaleResponse(
-    long Id,
-    long BranchId,
+    Guid Id,
+    Guid BranchId,
     string BranchName,
-    long SellerId,
+    Guid SellerId,
     string SellerName,
-    long? CustomerId,
+    Guid? CustomerId,
     string? CustomerName,
     SaleStatus Status,
     SalesDocumentType? DocumentType,
@@ -165,17 +165,17 @@ public sealed record SaleResponse(
     DateTime UpdatedAt,
     DateTime? VoidedAt,
     string? VoidReason,
-    long? SourceAttentionId,
+    Guid? SourceAttentionId,
     string? Notes,
     IReadOnlyList<SaleDetailResponse> Details,
     IReadOnlyList<SalePaymentResponse> Payments);
 
-public sealed record SaleSummaryResponse(long Id, SalesDocumentType? DocumentType, string? DocumentNumber, SaleStatus Status,
-    decimal GrandTotal, DateTime CreatedAt, long BranchId, long SellerId, long? CustomerId, string? CustomerName)
+public sealed record SaleSummaryResponse(Guid Id, SalesDocumentType? DocumentType, string? DocumentNumber, SaleStatus Status,
+    decimal GrandTotal, DateTime CreatedAt, Guid BranchId, Guid SellerId, Guid? CustomerId, string? CustomerName)
 {
     public static SaleSummaryResponse From(Sale s) => new(s.Id, s.DocumentType, s.DocumentNumber, s.Status, s.GrandTotal,
         s.CreatedAt, s.BranchId, s.SellerId, s.CustomerId, s.Customer?.Name);
 }
 
-public sealed record SaleListFilter(int Page, int Size, string? Q, long? BranchId, long? CustomerId, long? SellerId,
+public sealed record SaleListFilter(int Page, int Size, string? Q, Guid? BranchId, Guid? CustomerId, Guid? SellerId,
     SaleStatus? Status, SalesDocumentType? DocumentType, string? DocumentNumber, DateTime? StartDate, DateTime? EndDate);

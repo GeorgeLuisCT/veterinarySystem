@@ -11,6 +11,10 @@ public interface IClock
     DateTime Now { get; }
     DateOnly Today { get; }
     DateTime UtcNow { get; }
+    /// <summary>Hora de pared de la zona por defecto → UTC (valores ya UTC o locales se normalizan).</summary>
+    DateTime ToUtc(DateTime local);
+    /// <summary>Instante UTC → hora de pared de la zona por defecto.</summary>
+    DateTime ToLocal(DateTime utc);
 }
 
 public sealed class SystemClock : IClock
@@ -29,6 +33,16 @@ public sealed class SystemClock : IClock
     public DateTime Now => DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(UtcNow, _zone), DateTimeKind.Unspecified);
 
     public DateOnly Today => DateOnly.FromDateTime(Now);
+
+    public DateTime ToUtc(DateTime local) => local.Kind switch
+    {
+        DateTimeKind.Utc => local,
+        DateTimeKind.Local => local.ToUniversalTime(),
+        _ => TimeZoneInfo.ConvertTimeToUtc(local, _zone),
+    };
+
+    public DateTime ToLocal(DateTime utc) =>
+        DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(ToUtc(utc), _zone), DateTimeKind.Unspecified);
 }
 
 public static class TimeZones

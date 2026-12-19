@@ -19,7 +19,7 @@ namespace VetSaas.Modules.Clinic.Application;
 // Solicitudes de laboratorio
 // =====================================================================================================
 
-public sealed record CreateLaboratoryRequest(long? AnimalId, long? LaboratoryId, long? RequestingEmployeeId, string? ClinicalNotes,
+public sealed record CreateLaboratoryRequest(Guid? AnimalId, Guid? LaboratoryId, Guid? RequestingEmployeeId, string? ClinicalNotes,
     List<AddClinicalAttentionLaboratoryItem>? Items);
 
 public sealed class CreateLaboratoryRequestValidator : AbstractValidator<CreateLaboratoryRequest>
@@ -38,7 +38,7 @@ public sealed class CreateLaboratoryRequestValidator : AbstractValidator<CreateL
     }
 }
 
-public sealed record ResultValueItem(long? ParameterId, double? NumericValue, string? TextValue, bool? BooleanValue, string? Comment, string? UnitOverride);
+public sealed record ResultValueItem(Guid? ParameterId, double? NumericValue, string? TextValue, bool? BooleanValue, string? Comment, string? UnitOverride);
 public sealed record AddResultValuesRequest(List<ResultValueItem>? Results);
 
 public sealed class AddResultValuesValidator : AbstractValidator<AddResultValuesRequest>
@@ -57,22 +57,22 @@ public sealed class UpdateLabRequestStatusValidator : AbstractValidator<UpdateLa
     public UpdateLabRequestStatusValidator() => RuleFor(r => r.Status).NotNull().WithMessage("El estado es obligatorio");
 }
 
-public sealed record LaboratoryRequestSummaryResponse(long Id, long AnimalId, string AnimalName, long LaboratoryId, string LaboratoryName,
-    long? RequestingEmployeeId, string? RequestingEmployeeFullName, LabRequestStatus Status, DateTime CreatedAt, string? AnimalSpecies,
+public sealed record LaboratoryRequestSummaryResponse(Guid Id, Guid AnimalId, string AnimalName, Guid LaboratoryId, string LaboratoryName,
+    Guid? RequestingEmployeeId, string? RequestingEmployeeFullName, LabRequestStatus Status, DateTime CreatedAt, string? AnimalSpecies,
     string? AnimalBreed);
 
-public sealed record LaboratoryRequestDetailResponse(long Id, long AnimalId, string AnimalName, long LaboratoryId, string LaboratoryName,
-    long? RequestingEmployeeId, string? RequestingEmployeeFullName, LabRequestStatus Status, DateTime CreatedAt, string? AnimalSpecies,
+public sealed record LaboratoryRequestDetailResponse(Guid Id, Guid AnimalId, string AnimalName, Guid LaboratoryId, string LaboratoryName,
+    Guid? RequestingEmployeeId, string? RequestingEmployeeFullName, LabRequestStatus Status, DateTime CreatedAt, string? AnimalSpecies,
     string? AnimalBreed, string? ClinicalNotes, IReadOnlyList<LaboratoryRequestItemResponse> Items);
 
 public interface ILaboratoryRequestService
 {
-    Task<PaginatedResponse<LaboratoryRequestSummaryResponse>> ListAsync(IReadOnlyCollection<LabRequestStatus>? statuses, long? branchId, long? animalId,
-        long? laboratoryId, long? requestingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
-    Task<LaboratoryRequestDetailResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PaginatedResponse<LaboratoryRequestSummaryResponse>> ListAsync(IReadOnlyCollection<LabRequestStatus>? statuses, Guid? branchId, Guid? animalId,
+        Guid? laboratoryId, Guid? requestingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
+    Task<LaboratoryRequestDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<LaboratoryRequestDetailResponse> CreateAsync(CreateLaboratoryRequest r, CancellationToken ct = default);
-    Task<LaboratoryRequestDetailResponse> AddResultsAsync(long itemId, AddResultValuesRequest r, CancellationToken ct = default);
-    Task<LaboratoryRequestDetailResponse> UpdateStatusAsync(long id, LabRequestStatus status, CancellationToken ct = default);
+    Task<LaboratoryRequestDetailResponse> AddResultsAsync(Guid itemId, AddResultValuesRequest r, CancellationToken ct = default);
+    Task<LaboratoryRequestDetailResponse> UpdateStatusAsync(Guid id, LabRequestStatus status, CancellationToken ct = default);
 }
 
 public sealed class LaboratoryRequestService : ILaboratoryRequestService
@@ -96,31 +96,31 @@ public sealed class LaboratoryRequestService : ILaboratoryRequestService
         r.Laboratory.Name, r.RequestingEmployeeId, r.RequestingEmployee is null ? null : r.RequestingEmployee.FirstName + " " + r.RequestingEmployee.LastName,
         r.Status, r.CreatedAt, null, null, r.ClinicalNotes, r.Items.OrderBy(i => i.Id).Select(LaboratoryRequestItemResponse.Full).ToList());
 
-    private async Task<LaboratoryRequestDetailResponse> ReloadAsync(long id, CancellationToken ct)
+    private async Task<LaboratoryRequestDetailResponse> ReloadAsync(Guid id, CancellationToken ct)
     {
         _db.ChangeTracker.Clear();
         return ToDetail(await Full().AsNoTracking().FirstAsync(r => r.Id == id, ct));
     }
 
-    public async Task<PaginatedResponse<LaboratoryRequestSummaryResponse>> ListAsync(IReadOnlyCollection<LabRequestStatus>? statuses, long? branchId,
-        long? animalId, long? laboratoryId, long? requestingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size,
+    public async Task<PaginatedResponse<LaboratoryRequestSummaryResponse>> ListAsync(IReadOnlyCollection<LabRequestStatus>? statuses, Guid? branchId,
+        Guid? animalId, Guid? laboratoryId, Guid? requestingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size,
         CancellationToken ct = default)
     {
         IQueryable<LaboratoryRequest> query = _db.LaboratoryRequests.AsNoTracking();
         if (statuses is { Count: > 0 }) query = query.Where(r => statuses.Contains(r.Status));
-        if (branchId is > 0) query = query.Where(r => r.Laboratory.BranchId == branchId);
-        if (animalId is > 0) query = query.Where(r => r.AnimalId == animalId);
-        if (laboratoryId is > 0) query = query.Where(r => r.LaboratoryId == laboratoryId);
-        if (requestingEmployeeId is > 0) query = query.Where(r => r.RequestingEmployeeId == requestingEmployeeId);
+        if (Ids.Has(branchId)) query = query.Where(r => r.Laboratory.BranchId == branchId);
+        if (Ids.Has(animalId)) query = query.Where(r => r.AnimalId == animalId);
+        if (Ids.Has(laboratoryId)) query = query.Where(r => r.LaboratoryId == laboratoryId);
+        if (Ids.Has(requestingEmployeeId)) query = query.Where(r => r.RequestingEmployeeId == requestingEmployeeId);
         if (startDate is not null)
         {
-            DateTime from = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime from = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(r => r.CreatedAt >= from);
         }
         if (endDate is not null)
         {
-            DateTime to = endDate.Value.ToDateTime(new TimeOnly(23, 59, 59));
-            query = query.Where(r => r.CreatedAt <= to);
+            DateTime to = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
+            query = query.Where(r => r.CreatedAt < to);
         }
         var rows = await query.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
             .Select(r => new
@@ -133,7 +133,7 @@ public sealed class LaboratoryRequestService : ILaboratoryRequestService
             r.RequestingEmployeeId, r.Emp, r.Status, r.CreatedAt, r.Species.ToString(), r.Breed));
     }
 
-    public async Task<LaboratoryRequestDetailResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<LaboratoryRequestDetailResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         ToDetail(await Full().AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct)
                  ?? throw new InvalidArgumentException("Solicitud de laboratorio no encontrada: id=" + id));
 
@@ -149,7 +149,7 @@ public sealed class LaboratoryRequestService : ILaboratoryRequestService
             var request = new LaboratoryRequest
             {
                 Animal = animal, Laboratory = lab, RequestingEmployee = requesting, Status = LabRequestStatus.REQUESTED,
-                CreatedAt = _clock.Now, ClinicalNotes = r.ClinicalNotes,
+                CreatedAt = _clock.UtcNow, ClinicalNotes = r.ClinicalNotes,
             };
             foreach (AddClinicalAttentionLaboratoryItem i in r.Items!)
             {
@@ -170,7 +170,7 @@ public sealed class LaboratoryRequestService : ILaboratoryRequestService
     /// Guarda (o corrige) los resultados por parámetro según su tipo, marca fuera de rango a los numéricos y actualiza el estado:
     /// todos con resultado → WITH_RESULTS; alguno → IN_PROCESS. Con todos los exámenes con resultado, la solicitud queda COMPLETED.
     /// </summary>
-    public Task<LaboratoryRequestDetailResponse> AddResultsAsync(long itemId, AddResultValuesRequest r, CancellationToken ct = default) =>
+    public Task<LaboratoryRequestDetailResponse> AddResultsAsync(Guid itemId, AddResultValuesRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             LaboratoryRequestItem item = await _db.LaboratoryRequestItems
@@ -183,7 +183,7 @@ public sealed class LaboratoryRequestService : ILaboratoryRequestService
 
             foreach (ResultValueItem rv in r.Results!)
             {
-                long paramId = rv.ParameterId!.Value;
+                Guid paramId = rv.ParameterId!.Value;
                 if (!parameters.TryGetValue(paramId, out LaboratoryTestParameter? parameter))
                     throw new InvalidArgumentException("El parámetro no pertenece a la prueba del item: parameterId=" + paramId);
                 if (!byParam.TryGetValue(paramId, out LaboratoryResultValue? value))
@@ -253,7 +253,7 @@ public sealed class LaboratoryRequestService : ILaboratoryRequestService
             return await ReloadAsync(parent.Id, ct);
         }, ct);
 
-    public Task<LaboratoryRequestDetailResponse> UpdateStatusAsync(long id, LabRequestStatus status, CancellationToken ct = default) =>
+    public Task<LaboratoryRequestDetailResponse> UpdateStatusAsync(Guid id, LabRequestStatus status, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             LaboratoryRequest request = await _db.LaboratoryRequests.FirstOrDefaultAsync(r => r.Id == id, ct)
@@ -270,7 +270,7 @@ public sealed class LaboratoryRequestService : ILaboratoryRequestService
 // Peluquería
 // =====================================================================================================
 
-public sealed record CreateGroomingSessionRequest(long? AttentionId, DateTime? StartedAt, DateTime? FinishedAt, long? AssignedProfessionalId,
+public sealed record CreateGroomingSessionRequest(Guid? AttentionId, DateTime? StartedAt, DateTime? FinishedAt, Guid? AssignedProfessionalId,
     decimal? ChargedPrice, string? BehaviorNotes, string? ClinicalObservations, GroomingStatus? Status);
 
 public sealed class CreateGroomingSessionValidator : AbstractValidator<CreateGroomingSessionRequest>
@@ -283,10 +283,10 @@ public sealed class CreateGroomingSessionValidator : AbstractValidator<CreateGro
 }
 
 public sealed record UpdateGroomingSessionRequest(uint? Version, Optional<DateTime?> StartedAt, Optional<DateTime?> FinishedAt,
-    Optional<long?> AssignedProfessionalId, Optional<decimal?> ChargedPrice, Optional<GroomingStatus?> Status, Optional<string?> BehaviorNotes,
+    Optional<Guid?> AssignedProfessionalId, Optional<decimal?> ChargedPrice, Optional<GroomingStatus?> Status, Optional<string?> BehaviorNotes,
     Optional<string?> ClinicalObservations);
 
-public sealed record AddGroomingMaterialRequest(long? ProductId, string? UnregisteredProductName, decimal? Quantity, ProductUnitType? UnitType,
+public sealed record AddGroomingMaterialRequest(Guid? ProductId, string? UnregisteredProductName, decimal? Quantity, ProductUnitType? UnitType,
     decimal? UnitPrice);
 
 public sealed class AddGroomingMaterialValidator : AbstractValidator<AddGroomingMaterialRequest>
@@ -300,22 +300,22 @@ public sealed class AddGroomingMaterialValidator : AbstractValidator<AddGrooming
     }
 }
 
-public sealed record GroomingMaterialResponse(long Id, long? ProductId, string? ProductName, string? UnregisteredProductName, decimal Quantity,
+public sealed record GroomingMaterialResponse(Guid Id, Guid? ProductId, string? ProductName, string? UnregisteredProductName, decimal Quantity,
     ProductUnitType UnitType, decimal? UnitPrice, decimal? Subtotal);
 
-public sealed record GroomingSessionSummaryResponse(long Id, uint Version, long AttentionId, DateTime? StartedAt, DateTime? FinishedAt,
-    GroomingStatus Status, AnimalBasicResponse? AnimalBasicResponse, string? ServiceName, BranchResponse? Branch, long? AssignedProfessionalId,
+public sealed record GroomingSessionSummaryResponse(Guid Id, uint Version, Guid AttentionId, DateTime? StartedAt, DateTime? FinishedAt,
+    GroomingStatus Status, AnimalBasicResponse? AnimalBasicResponse, string? ServiceName, BranchResponse? Branch, Guid? AssignedProfessionalId,
     string? AssignedProfessionalFullName, decimal? ChargedPrice);
 
-public sealed record GroomingSessionDetailResponse(long Id, uint Version, long AttentionId, GroomingStatus Status, DateTime? StartedAt,
-    DateTime? FinishedAt, long? AssignedProfessionalId, string? AssignedProfessionalFullName, decimal? ChargedPrice, string? BehaviorNotes,
+public sealed record GroomingSessionDetailResponse(Guid Id, uint Version, Guid AttentionId, GroomingStatus Status, DateTime? StartedAt,
+    DateTime? FinishedAt, Guid? AssignedProfessionalId, string? AssignedProfessionalFullName, decimal? ChargedPrice, string? BehaviorNotes,
     string? ClinicalObservations, GroomingSessionSummaryResponse Summary, IReadOnlyList<GroomingMaterialResponse> MaterialsUsed,
     IReadOnlyList<string> PhotoUrls);
 
-public sealed record GroomingSessionCreatedResponse(long GroomingSessionId, long AttentionId, DateTime? StartedAt, DateTime? FinishedAt,
-    long? AssignedProfessionalId, GroomingStatus Status);
+public sealed record GroomingSessionCreatedResponse(Guid GroomingSessionId, Guid AttentionId, DateTime? StartedAt, DateTime? FinishedAt,
+    Guid? AssignedProfessionalId, GroomingStatus Status);
 
-public sealed record GroomingSessionPatchResponse(long Id, uint Version, GroomingStatus Status, IReadOnlyDictionary<string, object?> Updated,
+public sealed record GroomingSessionPatchResponse(Guid Id, uint Version, GroomingStatus Status, IReadOnlyDictionary<string, object?> Updated,
     GroomingSessionSummaryResponse Summary);
 
 internal static class GroomingMapping
@@ -345,37 +345,39 @@ internal static class GroomingMapping
 
 public interface IGroomingSessionService
 {
-    Task<PaginatedResponse<GroomingSessionSummaryResponse>> ListAsync(IReadOnlyCollection<GroomingStatus>? statuses, long? branchId, long? animalId,
-        long? attentionId, long? assignedProfessionalId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
-    Task<GroomingSessionDetailResponse> GetAsync(long id, CancellationToken ct = default);
-    Task<GroomingSessionDetailResponse> GetOrCreateByAttentionAsync(long attentionId, CancellationToken ct = default);
+    Task<PaginatedResponse<GroomingSessionSummaryResponse>> ListAsync(IReadOnlyCollection<GroomingStatus>? statuses, Guid? branchId, Guid? animalId,
+        Guid? attentionId, Guid? assignedProfessionalId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
+    Task<GroomingSessionDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
+    Task<GroomingSessionDetailResponse> GetOrCreateByAttentionAsync(Guid attentionId, CancellationToken ct = default);
     Task<GroomingSessionCreatedResponse> CreateAsync(CreateGroomingSessionRequest r, CancellationToken ct = default);
-    Task<GroomingSessionPatchResponse> UpdateAsync(long id, UpdateGroomingSessionRequest r, CancellationToken ct = default);
-    Task<GroomingSessionDetailResponse> AddMaterialAsync(long id, AddGroomingMaterialRequest r, CancellationToken ct = default);
+    Task<GroomingSessionPatchResponse> UpdateAsync(Guid id, UpdateGroomingSessionRequest r, CancellationToken ct = default);
+    Task<GroomingSessionDetailResponse> AddMaterialAsync(Guid id, AddGroomingMaterialRequest r, CancellationToken ct = default);
 }
 
 public sealed class GroomingSessionService : IGroomingSessionService
 {
     private readonly TenantDbContext _db;
     private readonly IInventoryConsumptionService _consumption;
+    private readonly IBranchClock _clock;
 
-    public GroomingSessionService(TenantDbContext db, IInventoryConsumptionService consumption)
+    public GroomingSessionService(TenantDbContext db, IInventoryConsumptionService consumption, IBranchClock clock)
     {
         _db = db;
         _consumption = consumption;
+        _clock = clock;
     }
 
-    private async Task<GroomingSession> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<GroomingSession> RequireAsync(Guid id, CancellationToken ct) =>
         await _db.GroomingSessions.Full().FirstOrDefaultAsync(s => s.Id == id, ct) ?? throw new InvalidArgumentException("GroomingSession no encontrada: id=" + id);
 
-    private async Task<GroomingSessionDetailResponse> ReloadAsync(long id, CancellationToken ct)
+    private async Task<GroomingSessionDetailResponse> ReloadAsync(Guid id, CancellationToken ct)
     {
         _db.ChangeTracker.Clear();
         return GroomingMapping.ToDetail(await _db.GroomingSessions.AsNoTracking().Full().FirstAsync(s => s.Id == id, ct));
     }
 
-    public async Task<PaginatedResponse<GroomingSessionSummaryResponse>> ListAsync(IReadOnlyCollection<GroomingStatus>? statuses, long? branchId,
-        long? animalId, long? attentionId, long? assignedProfessionalId, DateOnly? startDate, DateOnly? endDate, int page, int size,
+    public async Task<PaginatedResponse<GroomingSessionSummaryResponse>> ListAsync(IReadOnlyCollection<GroomingStatus>? statuses, Guid? branchId,
+        Guid? animalId, Guid? attentionId, Guid? assignedProfessionalId, DateOnly? startDate, DateOnly? endDate, int page, int size,
         CancellationToken ct = default)
     {
         IQueryable<GroomingSession> query = _db.GroomingSessions.AsNoTracking().WithSummary();
@@ -386,23 +388,23 @@ public sealed class GroomingSessionService : IGroomingSessionService
         if (assignedProfessionalId is not null) query = query.Where(s => s.AssignedProfessionalId == assignedProfessionalId);
         if (startDate is not null)
         {
-            DateTime start = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime start = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(s => s.FinishedAt == null || s.FinishedAt >= start);
         }
         if (endDate is not null)
         {
-            DateTime endExclusive = endDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            DateTime endExclusive = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
             query = query.Where(s => s.StartedAt < endExclusive);
         }
         var result = await query.OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.Id).ToPageAsync(page, size, ct);
         return result.Map(GroomingMapping.ToSummary);
     }
 
-    public async Task<GroomingSessionDetailResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<GroomingSessionDetailResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         GroomingMapping.ToDetail(await _db.GroomingSessions.AsNoTracking().Full().FirstOrDefaultAsync(s => s.Id == id, ct)
                                  ?? throw new InvalidArgumentException("GroomingSession no encontrada: id=" + id));
 
-    public Task<GroomingSessionDetailResponse> GetOrCreateByAttentionAsync(long attentionId, CancellationToken ct = default) =>
+    public Task<GroomingSessionDetailResponse> GetOrCreateByAttentionAsync(Guid attentionId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Attentions attention = await _db.Attentions.FirstOrDefaultAsync(a => a.Id == attentionId, ct)
@@ -413,9 +415,9 @@ public sealed class GroomingSessionService : IGroomingSessionService
             await _db.Attentions.Where(a => a.Id == attentionId && a.Status == AttentionsStatus.WAITING)
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AttentionsStatus.IN_PROGRESS), ct);
             await _db.Database.ExecuteSqlRawAsync(
-                "INSERT INTO grooming_sessions (attention_id, status, photo_urls) VALUES (@attention, @status, '{}') ON CONFLICT (attention_id) DO NOTHING",
-                new object[] { new Npgsql.NpgsqlParameter("attention", attentionId), new Npgsql.NpgsqlParameter("status", GroomingStatus.DRAFT.ToString()) }, ct);
-            long id = await _db.GroomingSessions.Where(s => s.AttentionId == attentionId).Select(s => s.Id).FirstAsync(ct);
+                "INSERT INTO grooming_sessions (id, attention_id, status, photo_urls) VALUES (@id, @attention, @status, '{}') ON CONFLICT (attention_id) DO NOTHING",
+                new object[] { new Npgsql.NpgsqlParameter("id", Ids.New()), new Npgsql.NpgsqlParameter("attention", attentionId), new Npgsql.NpgsqlParameter("status", GroomingStatus.DRAFT.ToString()) }, ct);
+            Guid id = await _db.GroomingSessions.Where(s => s.AttentionId == attentionId).Select(s => s.Id).FirstAsync(ct);
             return await ReloadAsync(id, ct);
         }, ct);
 
@@ -443,7 +445,7 @@ public sealed class GroomingSessionService : IGroomingSessionService
             return new GroomingSessionCreatedResponse(session.Id, attention.Id, session.StartedAt, session.FinishedAt, professional?.Id, session.Status);
         }, ct);
 
-    public Task<GroomingSessionPatchResponse> UpdateAsync(long id, UpdateGroomingSessionRequest r, CancellationToken ct = default) =>
+    public Task<GroomingSessionPatchResponse> UpdateAsync(Guid id, UpdateGroomingSessionRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             GroomingSession s = await RequireAsync(id, ct);
@@ -470,7 +472,7 @@ public sealed class GroomingSessionService : IGroomingSessionService
             return new GroomingSessionPatchResponse(s.Id, s.Version, s.Status, updated, GroomingMapping.ToSummary(s));
         }, ct);
 
-    public Task<GroomingSessionDetailResponse> AddMaterialAsync(long id, AddGroomingMaterialRequest r, CancellationToken ct = default) =>
+    public Task<GroomingSessionDetailResponse> AddMaterialAsync(Guid id, AddGroomingMaterialRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             GroomingSession s = await RequireAsync(id, ct);
@@ -508,7 +510,7 @@ public sealed class GroomingSessionBillableAdapter : IBillableServiceAdapter
 
     private IQueryable<GroomingSession> Sessions() => _db.GroomingSessions.Include(s => s.Attention).ThenInclude(a => a.Animal);
 
-    public async Task<BillableServiceItem> GetBillableItemAsync(long itemId, CancellationToken ct)
+    public async Task<BillableServiceItem> GetBillableItemAsync(Guid itemId, CancellationToken ct)
     {
         GroomingSession s = await Sessions().FirstOrDefaultAsync(x => x.Id == itemId, ct) ?? throw new NotFoundException("Sesión de peluquería no encontrada");
         if (s.SaleDetailId is not null) throw new BadRequestException($"La sesión de peluquería #{itemId} ya fue cobrada en otra venta");
@@ -517,7 +519,7 @@ public sealed class GroomingSessionBillableAdapter : IBillableServiceAdapter
         return ToBillable(s);
     }
 
-    public async Task MarkAsBilledAsync(long itemId, long saleDetailId, CancellationToken ct)
+    public async Task MarkAsBilledAsync(Guid itemId, Guid saleDetailId, CancellationToken ct)
     {
         GroomingSession s = await _db.GroomingSessions.FirstOrDefaultAsync(x => x.Id == itemId, ct) ?? throw new NotFoundException("Sesión de peluquería no encontrada");
         if (s.SaleDetailId is not null && s.SaleDetailId != saleDetailId)
@@ -526,7 +528,7 @@ public sealed class GroomingSessionBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task MarkAsUnbilledAsync(long itemId, CancellationToken ct)
+    public async Task MarkAsUnbilledAsync(Guid itemId, CancellationToken ct)
     {
         GroomingSession? s = await _db.GroomingSessions.FirstOrDefaultAsync(x => x.Id == itemId, ct);
         if (s is null) return;
@@ -534,7 +536,7 @@ public sealed class GroomingSessionBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<BillableServiceItem>> ListPendingAsync(long? branchId, long? attentionId, long? patientId, string? query, CancellationToken ct)
+    public async Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
     {
         IQueryable<GroomingSession> q = Sessions().AsNoTracking()
             .Where(s => s.SaleDetailId == null && s.Status == GroomingStatus.READY_FOR_PICKUP && s.ChargedPrice != null && s.ChargedPrice > 0);

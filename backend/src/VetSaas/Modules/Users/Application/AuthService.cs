@@ -124,7 +124,7 @@ public sealed class AuthService : IAuthService
         _limiter.Reset(userKey);
 
         // Con una sola sucursal la sesión ya queda en ella; con varias, el usuario elige después (select-branch).
-        long? branchId = branches.Count == 1 ? branches[0].Id : null;
+        Guid? branchId = branches.Count == 1 ? branches[0].Id : null;
         RefreshToken refresh = NewRefreshToken(user.Id, Guid.CreateVersion7(), branchId, out string rawRefresh);
         _db.RefreshTokens.Add(refresh);
         _audit.Stage(AuditEvents.LoginSucceeded, "user", user.Id.ToString(), $"{user.Email} inició sesión",
@@ -154,7 +154,7 @@ public sealed class AuthService : IAuthService
         }
 
         // La sucursal de la sesión sigue valiendo solo si el empleado sigue activo en ella.
-        long? branchId = current.BranchId is { } b && ActiveBranches(user).Any(x => x.Id == b) ? b : null;
+        Guid? branchId = current.BranchId is { } b && ActiveBranches(user).Any(x => x.Id == b) ? b : null;
         RefreshToken next = NewRefreshToken(user.Id, current.FamilyId, branchId, out string rawRefresh);
         _db.RefreshTokens.Add(next);
         await _db.SaveChangesAsync(ct);
@@ -167,7 +167,7 @@ public sealed class AuthService : IAuthService
     /// Valida el refresh token y lo marca como usado de forma atómica (un solo uso aunque lleguen dos peticiones a la vez).
     /// Si ya estaba revocado es un reuso: se revoca toda la familia.
     /// </summary>
-    private async Task<RefreshToken> RotateAsync(string? rawToken, long? expectedUserId, CancellationToken ct)
+    private async Task<RefreshToken> RotateAsync(string? rawToken, Guid? expectedUserId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(rawToken))
             throw new TokenInvalidException("La sesión venció. Vuelve a iniciar sesión");
@@ -231,7 +231,7 @@ public sealed class AuthService : IAuthService
 
     public async Task<AuthResponse> SelectBranchAsync(SelectBranchRequest request, CancellationToken ct = default)
     {
-        long userId = _currentUser.RequireUserId();
+        Guid userId = _currentUser.RequireUserId();
         TenantInfo tenant = _tenant.Current ?? throw new UnauthorizedException();
         if (_http.HttpContext?.User.HasClaim(c => c.Type == AppClaims.ImpersonatedBy) == true)
             throw new BusinessRuleException("En una sesión de soporte no se cambia de sucursal");
@@ -259,7 +259,7 @@ public sealed class AuthService : IAuthService
 
     public async Task ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct = default)
     {
-        long userId = _currentUser.RequireUserId();
+        Guid userId = _currentUser.RequireUserId();
         TenantInfo tenant = _tenant.Current ?? throw new UnauthorizedException();
         _limiter.Check($"change-password:{tenant.Slug}:{userId}", 10, LoginWindow);
 
@@ -422,7 +422,7 @@ public sealed class AuthService : IAuthService
         return tenant;
     }
 
-    private RefreshToken NewRefreshToken(long userId, Guid familyId, long? branchId, out string raw)
+    private RefreshToken NewRefreshToken(Guid userId, Guid familyId, Guid? branchId, out string raw)
     {
         raw = OpaqueToken.New();
         DateTime now = DateTime.UtcNow;
@@ -445,7 +445,7 @@ public sealed class AuthService : IAuthService
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now).SetProperty(t => t.RevokedReason, reason), ct);
     }
 
-    private Task InvalidateResetTokensAsync(long userId, DateTime now, CancellationToken ct) =>
+    private Task InvalidateResetTokensAsync(Guid userId, DateTime now, CancellationToken ct) =>
         _db.PasswordResetTokens.Where(t => t.UserId == userId && t.UsedAt == null && t.InvalidatedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.InvalidatedAt, now), ct);
 
@@ -460,7 +460,7 @@ public sealed class AuthService : IAuthService
         .Select(eb => BranchResponse.From(eb.Branch))
         .ToList();
 
-    private static UserTokenClaims Claims(TenantInfo tenant, User user, long? branchId) => new(
+    private static UserTokenClaims Claims(TenantInfo tenant, User user, Guid? branchId) => new(
         tenant.Slug, tenant.Schema, user.Id, user.EmployeeId, user.Email,
         user.Roles.Select(r => r.Code).ToList(), RolePermissions.Effective(user.Roles), branchId);
 }
@@ -468,7 +468,7 @@ public sealed class AuthService : IAuthService
 /// <summary>Cierre de sesiones de un usuario desde la gestión de usuarios (al desactivarlo o eliminarlo).</summary>
 public static class UserSessions
 {
-    public static Task RevokeAllAsync(TenantDbContext db, long userId, string reason, CancellationToken ct)
+    public static Task RevokeAllAsync(TenantDbContext db, Guid userId, string reason, CancellationToken ct)
     {
         DateTime now = DateTime.UtcNow;
         return db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null)

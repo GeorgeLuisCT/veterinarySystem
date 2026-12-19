@@ -12,7 +12,7 @@ public record CreateGeoZoneRequest
 {
     public string? Name { get; init; }
     public string? Type { get; init; }
-    public long? ParentId { get; init; }
+    public Guid? ParentId { get; init; }
     public string? GpsCoordinates { get; init; }
     public bool? Active { get; init; }
 }
@@ -29,15 +29,15 @@ public class GeoZoneValidator<T> : AbstractValidator<T> where T : CreateGeoZoneR
 public sealed class CreateGeoZoneValidator : GeoZoneValidator<CreateGeoZoneRequest>;
 public sealed class UpdateGeoZoneValidator : GeoZoneValidator<UpdateGeoZoneRequest>;
 
-public sealed record GeoZoneSummaryResponse(long Id, string Name, string Type, long? ParentId, string? ParentName, bool Active);
-public sealed record GeoZoneResponse(long Id, string Name, string Type, long? ParentId, string? ParentName, string? GpsCoordinates, bool Active);
+public sealed record GeoZoneSummaryResponse(Guid Id, string Name, string Type, Guid? ParentId, string? ParentName, bool Active);
+public sealed record GeoZoneResponse(Guid Id, string Name, string Type, Guid? ParentId, string? ParentName, string? GpsCoordinates, bool Active);
 
 // ---- Fincas ----
 public record CreateFarmRequest
 {
-    public long? CustomerId { get; init; }
+    public Guid? CustomerId { get; init; }
     public string? Name { get; init; }
-    public long? ZoneId { get; init; }
+    public Guid? ZoneId { get; init; }
     public string? LocationDescription { get; init; }
     public string? GpsCoordinates { get; init; }
     public string? AddressLabel { get; init; }
@@ -55,18 +55,18 @@ public class FarmValidator<T> : AbstractValidator<T> where T : CreateFarmRequest
 public sealed class CreateFarmValidator : FarmValidator<CreateFarmRequest>;
 public sealed class UpdateFarmValidator : FarmValidator<UpdateFarmRequest>;
 
-public sealed record FarmSummaryResponse(long Id, string Name, long CustomerId, string? CustomerName, long? ZoneId, string? ZoneName);
-public sealed record FarmResponse(long Id, string Name, long CustomerId, string? CustomerName, long? ZoneId, string? ZoneName,
+public sealed record FarmSummaryResponse(Guid Id, string Name, Guid CustomerId, string? CustomerName, Guid? ZoneId, string? ZoneName);
+public sealed record FarmResponse(Guid Id, string Name, Guid CustomerId, string? CustomerName, Guid? ZoneId, string? ZoneName,
     string? LocationDescription, string? GpsCoordinates, string? AddressLabel);
-public sealed record FarmQuickSearchResponse(long Id, string Name, string? CustomerName, long? ZoneId, string? ZoneName);
+public sealed record FarmQuickSearchResponse(Guid Id, string Name, string? CustomerName, Guid? ZoneId, string? ZoneName);
 
 // ---- Vehículos ----
 public record CreateVehicleRequest
 {
     public string? Name { get; init; }
     public string? LicensePlate { get; init; }
-    public long? AssignedVetEmployeeId { get; init; }
-    public long? HomeBranchId { get; init; }
+    public Guid? AssignedVetEmployeeId { get; init; }
+    public Guid? HomeBranchId { get; init; }
     public bool? Active { get; init; }
 }
 public sealed record UpdateVehicleRequest : CreateVehicleRequest;
@@ -78,7 +78,7 @@ public class VehicleValidator<T> : AbstractValidator<T> where T : CreateVehicleR
 public sealed class CreateVehicleValidator : VehicleValidator<CreateVehicleRequest>;
 public sealed class UpdateVehicleValidator : VehicleValidator<UpdateVehicleRequest>;
 
-public sealed record AdjustVehicleStockRequest(long? VehicleId, long? ProductId, int? QuantityDelta, ProductUnitType? Unit, string? Notes);
+public sealed record AdjustVehicleStockRequest(Guid? VehicleId, Guid? ProductId, int? QuantityDelta, ProductUnitType? Unit, string? Notes);
 
 public sealed class AdjustVehicleStockValidator : AbstractValidator<AdjustVehicleStockRequest>
 {
@@ -90,7 +90,7 @@ public sealed class AdjustVehicleStockValidator : AbstractValidator<AdjustVehicl
     }
 }
 
-public sealed record CreateVehiclePingRequest(long? VehicleId, long? EmployeeId, DateTime? Timestamp, double? Latitude, double? Longitude,
+public sealed record CreateVehiclePingRequest(Guid? VehicleId, Guid? EmployeeId, DateTime? Timestamp, double? Latitude, double? Longitude,
     double? SpeedKmh, string? Note);
 
 public sealed class CreateVehiclePingValidator : AbstractValidator<CreateVehiclePingRequest>
@@ -104,25 +104,25 @@ public sealed class CreateVehiclePingValidator : AbstractValidator<CreateVehicle
     }
 }
 
-public sealed record VehicleResponse(long Id, string Name, string? LicensePlate, long? AssignedVetEmployeeId, string? AssignedVetName,
-    long? HomeBranchId, string? HomeBranchName, bool Active);
-public sealed record VehicleQuickSearchResponse(long Id, string Name, string? LicensePlate, bool Active);
-public sealed record VehicleStockResponse(long Id, long VehicleId, long ProductId, string ProductName, string Sku, ProductUnitType Unit, int Quantity);
-public sealed record ProductStockMovementResponse(long Id, StockMovementType MovementType, long ProductId, string? ProductName, ProductUnitType? Unit,
-    int QuantityDelta, StockLocationType FromType, StockLocationType ToType, long? VehicleId, long? BranchId, long? FieldVisitId, long? CreatedById,
+public sealed record VehicleResponse(Guid Id, string Name, string? LicensePlate, Guid? AssignedVetEmployeeId, string? AssignedVetName,
+    Guid? HomeBranchId, string? HomeBranchName, bool Active);
+public sealed record VehicleQuickSearchResponse(Guid Id, string Name, string? LicensePlate, bool Active);
+public sealed record VehicleStockResponse(Guid Id, Guid VehicleId, Guid ProductId, string ProductName, string Sku, ProductUnitType Unit, int Quantity);
+public sealed record ProductStockMovementResponse(Guid Id, StockMovementType MovementType, Guid ProductId, string? ProductName, ProductUnitType? Unit,
+    int QuantityDelta, StockLocationType FromType, StockLocationType ToType, Guid? VehicleId, Guid? BranchId, Guid? FieldVisitId, Guid? CreatedById,
     DateTime CreatedAt, string? Notes);
-public sealed record VehiclePingResponse(long Id, long VehicleId, DateTime Timestamp, double Latitude, double Longitude, double? SpeedKmh, string? Note);
+public sealed record VehiclePingResponse(Guid Id, Guid VehicleId, DateTime Timestamp, double Latitude, double Longitude, double? SpeedKmh, string? Note);
 
 // ---- Visitas ----
 public record CreateFieldVisitRequest
 {
-    public long? FarmId { get; init; }
-    public long? ZoneId { get; init; }
-    public long? FieldVetId { get; init; }
-    public long? VehicleId { get; init; }
+    public Guid? FarmId { get; init; }
+    public Guid? ZoneId { get; init; }
+    public Guid? FieldVetId { get; init; }
+    public Guid? VehicleId { get; init; }
     public DateTime? ScheduledDateTime { get; init; }
     public string? Objective { get; init; }
-    public List<long?>? CompanionIds { get; init; }
+    public List<Guid?>? CompanionIds { get; init; }
 }
 
 public sealed record UpdateFieldVisitRequest : CreateFieldVisitRequest
@@ -158,10 +158,10 @@ public sealed class UpdateFieldVisitReportValidator : AbstractValidator<UpdateFi
 }
 
 public sealed record FieldVisitServiceGroupInput(string? Species, string? Breed, int? Quantity, string? Description);
-public sealed record FieldVisitServiceProductInput(long? ProductId, decimal? Dose, ProductUnitType? Unit, string? AdministrationRoute);
+public sealed record FieldVisitServiceProductInput(Guid? ProductId, decimal? Dose, ProductUnitType? Unit, string? AdministrationRoute);
 
-public sealed record AddServiceItemRequest(long? ClinicalServiceId, int? Quantity, decimal? UnitPrice, long? PerformedById, string? Notes,
-    List<long>? AnimalIds, List<FieldVisitServiceGroupInput>? Groups, List<FieldVisitServiceProductInput>? Products);
+public sealed record AddServiceItemRequest(Guid? ClinicalServiceId, int? Quantity, decimal? UnitPrice, Guid? PerformedById, string? Notes,
+    List<Guid>? AnimalIds, List<FieldVisitServiceGroupInput>? Groups, List<FieldVisitServiceProductInput>? Products);
 
 public sealed class AddServiceItemValidator : AbstractValidator<AddServiceItemRequest>
 {
@@ -187,7 +187,7 @@ public sealed class AddServiceItemValidator : AbstractValidator<AddServiceItemRe
     }
 }
 
-public sealed record AddProductUsageRequest(long? ProductId, ProductUnitType? Unit, int? QuantityUsed, decimal? UnitPrice, long? VehicleId, string? Notes);
+public sealed record AddProductUsageRequest(Guid? ProductId, ProductUnitType? Unit, int? QuantityUsed, decimal? UnitPrice, Guid? VehicleId, string? Notes);
 
 public sealed class AddProductUsageValidator : AbstractValidator<AddProductUsageRequest>
 {
@@ -212,31 +212,31 @@ public sealed class AddAttachmentValidator : AbstractValidator<AddAttachmentRequ
 
 public sealed record SetBiosecurityRequest(bool? VehicleAndEquipmentCleaned, bool? PpeUsed, bool? HandHygiene, string? Notes);
 
-public sealed record FieldVisitCompanionResponse(long EmployeeId, string EmployeeName);
-public sealed record FieldVisitServiceAnimalResponse(long Id, long AnimalId, string? AnimalName, string? Species, string? Breed);
-public sealed record FieldVisitServiceGroupResponse(long Id, string? Species, string? Breed, int? Quantity, string? Description);
-public sealed record FieldVisitServiceProductResponse(long Id, ProductBasicResponse? Product, decimal? Dose, ProductUnitType Unit, string AdministrationRoute);
-public sealed record FieldVisitServiceItemResponse(long Id, long ClinicalServiceId, string ClinicalServiceName, int Quantity, decimal UnitPrice,
-    long? PerformedById, string? PerformedByName, string? Notes, IReadOnlyList<FieldVisitServiceAnimalResponse> Animals,
+public sealed record FieldVisitCompanionResponse(Guid EmployeeId, string EmployeeName);
+public sealed record FieldVisitServiceAnimalResponse(Guid Id, Guid AnimalId, string? AnimalName, string? Species, string? Breed);
+public sealed record FieldVisitServiceGroupResponse(Guid Id, string? Species, string? Breed, int? Quantity, string? Description);
+public sealed record FieldVisitServiceProductResponse(Guid Id, ProductBasicResponse? Product, decimal? Dose, ProductUnitType Unit, string AdministrationRoute);
+public sealed record FieldVisitServiceItemResponse(Guid Id, Guid ClinicalServiceId, string ClinicalServiceName, int Quantity, decimal UnitPrice,
+    Guid? PerformedById, string? PerformedByName, string? Notes, IReadOnlyList<FieldVisitServiceAnimalResponse> Animals,
     IReadOnlyList<FieldVisitServiceGroupResponse> Groups, IReadOnlyList<FieldVisitServiceProductResponse> Products);
-public sealed record FieldVisitProductUsageResponse(long Id, long ProductId, string? ProductName, ProductUnitType Unit, int QuantityUsed, decimal? UnitPrice,
-    decimal? Subtotal, long? VehicleId, string? VehicleName, string? Notes);
-public sealed record FieldVisitAttachmentResponse(long Id, string FileName, string FileUrl, string? MimeType);
+public sealed record FieldVisitProductUsageResponse(Guid Id, Guid ProductId, string? ProductName, ProductUnitType Unit, int QuantityUsed, decimal? UnitPrice,
+    decimal? Subtotal, Guid? VehicleId, string? VehicleName, string? Notes);
+public sealed record FieldVisitAttachmentResponse(Guid Id, string FileName, string FileUrl, string? MimeType);
 public sealed record FieldVisitBiosecurityResponse(bool VehicleAndEquipmentCleaned, bool PpeUsed, bool HandHygiene, string? Notes);
-public sealed record FieldVisitReportResponse(long Id, uint Version, string? Findings, string? Diagnoses, string? Recommendations, DateTime? UpdatedAt);
+public sealed record FieldVisitReportResponse(Guid Id, uint Version, string? Findings, string? Diagnoses, string? Recommendations, DateTime? UpdatedAt);
 
-public sealed record FieldVisitSummaryResponse(long Id, long? FarmId, string? FarmName, long? ZoneId, string? ZoneName, DateTime ScheduledDateTime,
-    FieldVisitStatus Status, long FieldVetId, string? FieldVetName, long? VehicleId, string? VehicleName, string? Objective,
+public sealed record FieldVisitSummaryResponse(Guid Id, Guid? FarmId, string? FarmName, Guid? ZoneId, string? ZoneName, DateTime ScheduledDateTime,
+    FieldVisitStatus Status, Guid FieldVetId, string? FieldVetName, Guid? VehicleId, string? VehicleName, string? Objective,
     IReadOnlyList<FieldVisitCompanionResponse> Companions);
 
-public sealed record FieldVisitResponse(long Id, long? FarmId, string? FarmName, long? ZoneId, string? ZoneName, DateTime ScheduledDateTime,
-    FieldVisitStatus Status, long FieldVetId, string? FieldVetName, long? VehicleId, string? VehicleName, string? Objective,
+public sealed record FieldVisitResponse(Guid Id, Guid? FarmId, string? FarmName, Guid? ZoneId, string? ZoneName, DateTime ScheduledDateTime,
+    FieldVisitStatus Status, Guid FieldVetId, string? FieldVetName, Guid? VehicleId, string? VehicleName, string? Objective,
     IReadOnlyList<FieldVisitCompanionResponse> Companions, IReadOnlyList<FieldVisitServiceItemResponse> ServiceItems,
     IReadOnlyList<FieldVisitProductUsageResponse> ProductUsages, FieldVisitBiosecurityResponse? Biosecurity,
     IReadOnlyList<FieldVisitAttachmentResponse> Attachments, FieldVisitReportResponse? Report);
 
 // ---- Tareas, rutas y estado del equipo ----
-public sealed record CreateFieldTaskRequest(string? Title, long? ZoneId, List<long>? FarmIds, string? Description, string? Priority,
+public sealed record CreateFieldTaskRequest(string? Title, Guid? ZoneId, List<Guid>? FarmIds, string? Description, string? Priority,
     FieldTaskStatus? Status, DateTime? DueAt);
 
 public sealed class CreateFieldTaskValidator : AbstractValidator<CreateFieldTaskRequest>
@@ -249,7 +249,7 @@ public sealed class CreateFieldTaskValidator : AbstractValidator<CreateFieldTask
     }
 }
 
-public sealed record UpdateFieldTaskRequest(string? Title, long? ZoneId, long? FarmId, string? Description, string? Priority,
+public sealed record UpdateFieldTaskRequest(string? Title, Guid? ZoneId, Guid? FarmId, string? Description, string? Priority,
     FieldTaskStatus? Status, DateTime? DueAt);
 
 public sealed class UpdateFieldTaskValidator : AbstractValidator<UpdateFieldTaskRequest>
@@ -263,7 +263,7 @@ public sealed class UpdateFieldTaskValidator : AbstractValidator<UpdateFieldTask
     }
 }
 
-public sealed record AssignFieldTaskRequest(long? FieldVetId, long? VehicleId, List<long?>? CompanionIds, DateTime? ScheduledDateTime, string? Objective);
+public sealed record AssignFieldTaskRequest(Guid? FieldVetId, Guid? VehicleId, List<Guid?>? CompanionIds, DateTime? ScheduledDateTime, string? Objective);
 
 public sealed class AssignFieldTaskValidator : AbstractValidator<AssignFieldTaskRequest>
 {
@@ -274,16 +274,16 @@ public sealed class AssignFieldTaskValidator : AbstractValidator<AssignFieldTask
     }
 }
 
-public record FieldTaskSummaryResponse(long Id, string Title, long FarmId, string? FarmName, long? ZoneId, string? ZoneName, string Priority,
-    FieldTaskStatus Status, long? AssignedToId, string? AssignedToName, DateTime? DueAt, long? CreatedFieldVisitId,
-    FieldVisitStatus? CreatedFieldVisitStatus, long? VehicleId, string? VehicleName);
+public record FieldTaskSummaryResponse(Guid Id, string Title, Guid FarmId, string? FarmName, Guid? ZoneId, string? ZoneName, string Priority,
+    FieldTaskStatus Status, Guid? AssignedToId, string? AssignedToName, DateTime? DueAt, Guid? CreatedFieldVisitId,
+    FieldVisitStatus? CreatedFieldVisitStatus, Guid? VehicleId, string? VehicleName);
 
-public sealed record FieldTaskResponse(long Id, string Title, long FarmId, string? FarmName, long? ZoneId, string? ZoneName, string Priority,
-    FieldTaskStatus Status, long? AssignedToId, string? AssignedToName, DateTime? DueAt, long? CreatedFieldVisitId,
-    FieldVisitStatus? CreatedFieldVisitStatus, long? VehicleId, string? VehicleName, string? Description);
+public sealed record FieldTaskResponse(Guid Id, string Title, Guid FarmId, string? FarmName, Guid? ZoneId, string? ZoneName, string Priority,
+    FieldTaskStatus Status, Guid? AssignedToId, string? AssignedToName, DateTime? DueAt, Guid? CreatedFieldVisitId,
+    FieldVisitStatus? CreatedFieldVisitStatus, Guid? VehicleId, string? VehicleName, string? Description);
 
-public sealed record CreateFieldRouteStopRequest(long? FieldVisitId, int? Position, TimeOnly? Eta);
-public sealed record CreateFieldRouteDayRequest(long? EmployeeId, long? VehicleId, DateOnly? RouteDate, List<CreateFieldRouteStopRequest>? Stops);
+public sealed record CreateFieldRouteStopRequest(Guid? FieldVisitId, int? Position, TimeOnly? Eta);
+public sealed record CreateFieldRouteDayRequest(Guid? EmployeeId, Guid? VehicleId, DateOnly? RouteDate, List<CreateFieldRouteStopRequest>? Stops);
 
 public sealed class CreateFieldRouteDayValidator : AbstractValidator<CreateFieldRouteDayRequest>
 {
@@ -299,11 +299,11 @@ public sealed class CreateFieldRouteDayValidator : AbstractValidator<CreateField
     }
 }
 
-public sealed record FieldRouteStopResponse(long Id, int Position, long FieldVisitId, string? FarmName, TimeOnly? Eta);
-public sealed record FieldRouteDayResponse(long Id, DateOnly RouteDate, long EmployeeId, string? EmployeeName, long? VehicleId, string? VehicleName,
+public sealed record FieldRouteStopResponse(Guid Id, int Position, Guid FieldVisitId, string? FarmName, TimeOnly? Eta);
+public sealed record FieldRouteDayResponse(Guid Id, DateOnly RouteDate, Guid EmployeeId, string? EmployeeName, Guid? VehicleId, string? VehicleName,
     IReadOnlyList<FieldRouteStopResponse> Stops);
 
-public sealed record SetTeamStatusRequest(long? EmployeeId, FieldTeamStatus? Status, long? CurrentVisitId, string? LocationText, string? GpsCoordinates);
+public sealed record SetTeamStatusRequest(Guid? EmployeeId, FieldTeamStatus? Status, Guid? CurrentVisitId, string? LocationText, string? GpsCoordinates);
 
 public sealed class SetTeamStatusValidator : AbstractValidator<SetTeamStatusRequest>
 {
@@ -314,5 +314,5 @@ public sealed class SetTeamStatusValidator : AbstractValidator<SetTeamStatusRequ
     }
 }
 
-public sealed record TeamStatusResponse(long EmployeeId, string? EmployeeName, FieldTeamStatus Status, long? CurrentVisitId, long? CurrentVisitFarmId,
-    string? CurrentVisitFarmName, long? CurrentVisitZoneId, string? CurrentVisitZoneName, string? LocationText, string? GpsCoordinates);
+public sealed record TeamStatusResponse(Guid EmployeeId, string? EmployeeName, FieldTeamStatus Status, Guid? CurrentVisitId, Guid? CurrentVisitFarmId,
+    string? CurrentVisitFarmName, Guid? CurrentVisitZoneId, string? CurrentVisitZoneName, string? LocationText, string? GpsCoordinates);

@@ -266,7 +266,7 @@ public sealed class AuthFlowTests
     {
         JsonElement session = await LoginAsync();
         var (response, body) = await _api.PostAsync("/api/admin/register",
-            new { email = "no-es-correo", password = "corta", roles = Array.Empty<string>(), employeeId = (long?)null },
+            new { email = "no-es-correo", password = "corta", roles = Array.Empty<string>(), employeeId = (Guid?)null },
             bearer: session.GetProperty("accessToken").GetString());
         AssertError(response, body, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
         string[] fields = body.GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("field").GetString()!).ToArray();

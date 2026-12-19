@@ -19,12 +19,12 @@ namespace VetSaas.Modules.PublicPortal;
 
 // ---- DTOs ----
 public sealed record PublicCompanyResponse(string Name, string Industry);
-public sealed record PublicAnimalSummaryResponse(long Id, string Name, string? PhotoUrl, string? Species, string? SpeciesLabel, string? Breed,
+public sealed record PublicAnimalSummaryResponse(Guid Id, string Name, string? PhotoUrl, string? Species, string? SpeciesLabel, string? Breed,
     AnimalSex? Sex);
-public sealed record PublicAppointmentResponse(long AppointmentId, AppointmentStatus Status, AppointmentType Type, DateTime RequestedStart,
+public sealed record PublicAppointmentResponse(Guid AppointmentId, AppointmentStatus Status, AppointmentType Type, DateTime RequestedStart,
     string BranchName, string AnimalName);
 
-public sealed record PublicAppointmentRequest(long? DocumentTypeId, string? DocumentNumber, long? AnimalId, long? BranchId, AppointmentType? Type,
+public sealed record PublicAppointmentRequest(Guid? DocumentTypeId, string? DocumentNumber, Guid? AnimalId, Guid? BranchId, AppointmentType? Type,
     DateTime? PreferredDateTime, int? EstimatedDurationMinutes, string? RequesterName, string? RequesterEmail, string? RequesterPhone, string? Notes);
 
 public sealed class PublicAppointmentValidator : AbstractValidator<PublicAppointmentRequest>
@@ -38,7 +38,7 @@ public sealed class PublicAppointmentValidator : AbstractValidator<PublicAppoint
         RuleFor(r => r.BranchId).NotNull().WithMessage("La sede es obligatoria");
         RuleFor(r => r.Type).NotNull().WithMessage("El tipo de cita es obligatorio");
         RuleFor(r => r.PreferredDateTime).NotNull().WithMessage("Selecciona la fecha y hora deseadas para la cita.")
-            .Must(d => d is null || d.Value >= clock.Now.AddMinutes(-1)).WithMessage("La fecha de cita debe ser actual o posterior.");
+            .Must(d => d is null || d.Value >= clock.UtcNow.AddMinutes(-1)).WithMessage("La fecha de cita debe ser actual o posterior.");
         RuleFor(r => r.EstimatedDurationMinutes).GreaterThanOrEqualTo(0).When(r => r.EstimatedDurationMinutes is not null)
             .WithMessage("La duración estimada no puede ser negativa");
         RuleFor(r => r.RequesterName).NotEmpty().WithMessage("Indica el nombre de contacto para la cita.")
@@ -53,8 +53,8 @@ public sealed class PublicAppointmentValidator : AbstractValidator<PublicAppoint
 public interface IPublicPortalService
 {
     Task<PublicCompanyResponse> GetCompanyAsync(CancellationToken ct = default);
-    Task<List<PublicAnimalSummaryResponse>> GetAnimalsAsync(long documentTypeId, string? documentNumber, CancellationToken ct = default);
-    Task<ClinicalHistoryDetailResponse> GetClinicalHistoryAsync(long documentTypeId, string? documentNumber, long animalId, CancellationToken ct = default);
+    Task<List<PublicAnimalSummaryResponse>> GetAnimalsAsync(Guid documentTypeId, string? documentNumber, CancellationToken ct = default);
+    Task<ClinicalHistoryDetailResponse> GetClinicalHistoryAsync(Guid documentTypeId, string? documentNumber, Guid animalId, CancellationToken ct = default);
     Task<List<BranchResponse>> GetBranchesAsync(CancellationToken ct = default);
     Task<PublicAppointmentResponse> RequestAppointmentAsync(PublicAppointmentRequest r, CancellationToken ct = default);
 }
@@ -84,7 +84,7 @@ public sealed class PublicPortalService : IPublicPortalService
         return new PublicCompanyResponse(company.Name, company.Industry);
     }
 
-    public async Task<List<PublicAnimalSummaryResponse>> GetAnimalsAsync(long documentTypeId, string? documentNumber, CancellationToken ct = default)
+    public async Task<List<PublicAnimalSummaryResponse>> GetAnimalsAsync(Guid documentTypeId, string? documentNumber, CancellationToken ct = default)
     {
         Customer customer = await ResolveCustomerAsync(documentTypeId, documentNumber, ct);
         var animals = await _db.Animals.AsNoTracking().Where(a => a.OwnerId == customer.Id && a.IsActive).OrderBy(a => a.Name).ToListAsync(ct);
@@ -93,7 +93,7 @@ public sealed class PublicPortalService : IPublicPortalService
             speciesLabels.GetValueOrDefault(a.Species, a.Species), a.Breed, a.Sex)).ToList();
     }
 
-    public async Task<ClinicalHistoryDetailResponse> GetClinicalHistoryAsync(long documentTypeId, string? documentNumber, long animalId,
+    public async Task<ClinicalHistoryDetailResponse> GetClinicalHistoryAsync(Guid documentTypeId, string? documentNumber, Guid animalId,
         CancellationToken ct = default)
     {
         Customer customer = await ResolveCustomerAsync(documentTypeId, documentNumber, ct);
@@ -112,7 +112,7 @@ public sealed class PublicPortalService : IPublicPortalService
         var branch = await _db.Branches.FirstOrDefaultAsync(b => b.Id == r.BranchId, ct) ?? throw new BadRequestException("La sede seleccionada no existe.");
         string requesterName = Trim(r.RequesterName) ?? throw new BadRequestException("Indica el nombre de contacto para la cita.");
         if (r.PreferredDateTime is null) throw new BadRequestException("Selecciona la fecha y hora deseadas para la cita.");
-        if (r.PreferredDateTime.Value < _clock.NowIn(branch.Id).AddMinutes(-1)) throw new BadRequestException("La fecha de cita debe ser actual o posterior.");
+        if (r.PreferredDateTime.Value < _clock.UtcNow.AddMinutes(-1)) throw new BadRequestException("La fecha de cita debe ser actual o posterior.");
 
         var appointment = new Appointment
         {
@@ -125,7 +125,7 @@ public sealed class PublicPortalService : IPublicPortalService
         return new PublicAppointmentResponse(appointment.Id, appointment.Status, appointment.Type, appointment.StartDateTime, branch.Name, animal.Name);
     }
 
-    private async Task<Customer> ResolveCustomerAsync(long documentTypeId, string? documentNumber, CancellationToken ct)
+    private async Task<Customer> ResolveCustomerAsync(Guid documentTypeId, string? documentNumber, CancellationToken ct)
     {
         string document = Trim(documentNumber) ?? throw new BadRequestException("Debes ingresar un número de documento.");
         if (!await _db.DocumentTypes.AnyAsync(d => d.Id == documentTypeId, ct))
@@ -135,7 +135,7 @@ public sealed class PublicPortalService : IPublicPortalService
         return customer;
     }
 
-    private async Task<Animal> RequireActiveAnimalAsync(long animalId, CancellationToken ct)
+    private async Task<Animal> RequireActiveAnimalAsync(Guid animalId, CancellationToken ct)
     {
         Animal animal = await _db.Animals.AsNoTracking().FirstOrDefaultAsync(a => a.Id == animalId, ct)
             ?? throw new BadRequestException("La mascota indicada no existe.");
@@ -172,13 +172,13 @@ public static class PublicPortalEndpoints
 
         group.MapGet("/company", async (IPublicPortalService s, CancellationToken ct) => Results.Ok(await s.GetCompanyAsync(ct)));
         group.MapGet("/branches", async (IPublicPortalService s, CancellationToken ct) => Results.Ok(await s.GetBranchesAsync(ct)));
-        group.MapGet("/clinical-history/animals", async (long documentTypeId, string documentNumber, HttpContext http, AttemptLimiter limiter,
+        group.MapGet("/clinical-history/animals", async (Guid documentTypeId, string documentNumber, HttpContext http, AttemptLimiter limiter,
             IPublicPortalService s, CancellationToken ct) =>
         {
             await ThrottleAsync(http, limiter, documentNumber);
             return Results.Ok(await s.GetAnimalsAsync(documentTypeId, documentNumber, ct));
         });
-        group.MapGet("/clinical-history", async (long documentTypeId, string documentNumber, long animalId, HttpContext http,
+        group.MapGet("/clinical-history", async (Guid documentTypeId, string documentNumber, Guid animalId, HttpContext http,
             AttemptLimiter limiter, IPublicPortalService s, CancellationToken ct) =>
         {
             await ThrottleAsync(http, limiter, documentNumber);

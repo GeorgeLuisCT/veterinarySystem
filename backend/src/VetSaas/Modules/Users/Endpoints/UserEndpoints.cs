@@ -57,29 +57,29 @@ public static class UserEndpoints
             Results.Ok(await service.GetUserInfoAsync(current.RequireUserId(), current.BranchId, ct)));
 
         users.MapGet("/list", async (bool active, IUserService service, CancellationToken ct,
-                int page = 0, int size = 10, long? branchId = null, string? q = null) =>
+                int page = 0, int size = 10, Guid? branchId = null, string? q = null) =>
             Results.Ok(await service.GetAllUsersAsync(branchId, active, page, size, q, ct)));
 
-        users.MapGet("/{userId:long}", async (long userId, IUserService service, CancellationToken ct) =>
+        users.MapGet("/{userId:guid}", async (Guid userId, IUserService service, CancellationToken ct) =>
             Results.Ok(await service.GetUserDetailAsync(userId, ct)));
 
-        users.MapPatch("/{userId:long}/status", async (long userId, UserStatusUpdateRequest request, ICurrentUser current,
+        users.MapPatch("/{userId:guid}/status", async (Guid userId, UserStatusUpdateRequest request, ICurrentUser current,
                 IUserService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateUserStatusAsync(userId, request.Active!.Value, current.UserId, ct)))
             .Validate<UserStatusUpdateRequest>();
 
-        users.MapPatch("/{userId:long}/email", async (long userId, UserEmailUpdateRequest request, IUserService service,
+        users.MapPatch("/{userId:guid}/email", async (Guid userId, UserEmailUpdateRequest request, IUserService service,
                 CancellationToken ct) =>
             Results.Ok(await service.UpdateUserEmailAsync(userId, request.Email!, ct)))
             .Validate<UserEmailUpdateRequest>();
 
-        users.MapDelete("/{userId:long}", async (long userId, ICurrentUser current, IUserService service, CancellationToken ct) =>
+        users.MapDelete("/{userId:guid}", async (Guid userId, ICurrentUser current, IUserService service, CancellationToken ct) =>
         {
             await service.DeleteUserAsync(userId, current.UserId, ct);
             return Results.Ok(new MessageResponse("Usuario eliminado correctamente"));
         });
 
-        users.MapPut("/{userId:long}/roles", async (long userId, UserRolesUpdateRequest request, ICurrentUser current,
+        users.MapPut("/{userId:guid}/roles", async (Guid userId, UserRolesUpdateRequest request, ICurrentUser current,
                 IUserService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateUserRolesAsync(userId, request.Roles!, current.UserId, ct)))
             .Validate<UserRolesUpdateRequest>();
@@ -90,9 +90,9 @@ public static class UserEndpoints
         roles.MapGet("/permissions", (IRoleService service) => Results.Ok(service.Catalog()));
         roles.MapPost("/", async (RoleRequest request, IRoleService service, CancellationToken ct) =>
             Results.Ok(await service.CreateAsync(request, ct))).Validate<RoleRequest>();
-        roles.MapPut("/{id:long}", async (long id, RoleRequest request, IRoleService service, CancellationToken ct) =>
+        roles.MapPut("/{id:guid}", async (Guid id, RoleRequest request, IRoleService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateAsync(id, request, ct))).Validate<RoleRequest>();
-        roles.MapDelete("/{id:long}", async (long id, IRoleService service, CancellationToken ct) =>
+        roles.MapDelete("/{id:guid}", async (Guid id, IRoleService service, CancellationToken ct) =>
         {
             await service.DeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Rol eliminado"));

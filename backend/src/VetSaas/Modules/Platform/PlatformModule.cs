@@ -60,7 +60,7 @@ public sealed class PlatformService : IPlatformService
                     Name = "Superadmin",
                     PasswordHash = _hasher.Hash(password),
                     Role = PlatformRole.OWNER,
-                    CreatedAt = _clock.Now,
+                    CreatedAt = _clock.UtcNow,
                 });
                 await _db.SaveChangesAsync(ct);
                 _logger.LogInformation("Superadmin inicial '{Email}' creado.", email);
@@ -227,7 +227,7 @@ public static class PlatformEndpoints
             return Results.Ok(new MessageResponse("Sesiones de la empresa cerradas"));
         });
 
-        tenants.MapPut("/{id:guid}/users/{userId:long}/enabled", async (Guid id, long userId,
+        tenants.MapPut("/{id:guid}/users/{userId:guid}/enabled", async (Guid id, Guid userId,
                 SetTenantUserEnabledRequest request, IPlatformTenantService service, CancellationToken ct) =>
         {
             await service.SetUserEnabledAsync(id, userId, request.IsEnabled, ct);

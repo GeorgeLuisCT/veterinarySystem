@@ -54,12 +54,12 @@ namespace VetSaas.Modules.Sales.Domain
     [Table("sales")]
     public class Sale
     {
-        public long Id { get; set; }
-        public long BranchId { get; set; }
+        public Guid Id { get; set; }
+        public Guid BranchId { get; set; }
         public Branch Branch { get; set; } = null!;
-        public long SellerId { get; set; }
+        public Guid SellerId { get; set; }
         public User Seller { get; set; } = null!;
-        public long? CustomerId { get; set; }
+        public Guid? CustomerId { get; set; }
         public Customer? Customer { get; set; }
         [MaxLength(20)] public SaleStatus Status { get; set; } = SaleStatus.DRAFT;
         [MaxLength(20)] public SalesDocumentType? DocumentType { get; set; }
@@ -71,7 +71,7 @@ namespace VetSaas.Modules.Sales.Domain
         public DateTime UpdatedAt { get; set; }
         public DateTime? VoidedAt { get; set; }
         [MaxLength(255)] public string? VoidReason { get; set; }
-        public long? SourceAttentionId { get; set; }
+        public Guid? SourceAttentionId { get; set; }
         public string? Notes { get; set; }
         public List<SaleDetail> Details { get; set; } = new();
         public List<SalePayment> Payments { get; set; } = new();
@@ -80,8 +80,8 @@ namespace VetSaas.Modules.Sales.Domain
     [Table("sale_details")]
     public class SaleDetail
     {
-        public long Id { get; set; }
-        public long SaleId { get; set; }
+        public Guid Id { get; set; }
+        public Guid SaleId { get; set; }
         public Sale Sale { get; set; } = null!;
         [MaxLength(255)] public string ItemDescription { get; set; } = null!;
         [Column(TypeName = "numeric(14,2)")] public decimal UnitPrice { get; set; }
@@ -89,41 +89,41 @@ namespace VetSaas.Modules.Sales.Domain
         [Column(TypeName = "numeric(14,2)")] public decimal LineSubtotal { get; set; }
         [Column(TypeName = "numeric(6,4)")] public decimal? TaxRate { get; set; }
         [Column(TypeName = "numeric(14,2)")] public decimal? TaxAmount { get; set; }
-        public long? ProductId { get; set; }
+        public Guid? ProductId { get; set; }
         public Product? Product { get; set; }
-        public long? SaleModeId { get; set; }
+        public Guid? SaleModeId { get; set; }
         public ProductSaleMode? SaleMode { get; set; }
-        public long? ProductBatchId { get; set; }
+        public Guid? ProductBatchId { get; set; }
         public ProductBatch? ProductBatch { get; set; }
         [MaxLength(24)] public ProductUnitType? UnitType { get; set; }
         [MaxLength(40)] public BillableServiceType? ServiceType { get; set; }
-        public long? ServiceItemId { get; set; }
+        public Guid? ServiceItemId { get; set; }
         public string? MetadataJson { get; set; }
     }
 
     [Table("sale_payments")]
     public class SalePayment
     {
-        public long Id { get; set; }
-        public long SaleId { get; set; }
+        public Guid Id { get; set; }
+        public Guid SaleId { get; set; }
         public Sale Sale { get; set; } = null!;
         [Column(TypeName = "numeric(14,2)")] public decimal AmountPaid { get; set; }
         [MaxLength(32)] public PaymentMethod PaymentMethod { get; set; }
         public DateTime PaidAt { get; set; }
         [MaxLength(100)] public string? PaymentReference { get; set; }
         public string? Notes { get; set; }
-        public long CashSessionId { get; set; }
+        public Guid CashSessionId { get; set; }
         public CashSession CashSession { get; set; } = null!;
     }
 
     [Table("cash_sessions")]
     public class CashSession
     {
-        public long Id { get; set; }
-        public long BranchId { get; set; }
+        public Guid Id { get; set; }
+        public Guid BranchId { get; set; }
         public Branch Branch { get; set; } = null!;
         /// <summary>Usuario cajero.</summary>
-        public long CashierId { get; set; }
+        public Guid CashierId { get; set; }
         public User Cashier { get; set; } = null!;
         public DateTime OpenedAt { get; set; }
         [Column(TypeName = "numeric(14,2)")] public decimal OpeningAmount { get; set; }
@@ -139,13 +139,13 @@ namespace VetSaas.Modules.Sales.Domain
     [Table("cash_session_movements")]
     public class CashSessionMovement
     {
-        public long Id { get; set; }
-        public long CashSessionId { get; set; }
+        public Guid Id { get; set; }
+        public Guid CashSessionId { get; set; }
         public CashSession CashSession { get; set; } = null!;
         [MaxLength(16)] public CashMovementType MovementType { get; set; }
         [Column(TypeName = "numeric(14,2)")] public decimal Amount { get; set; }
         [MaxLength(150)] public string Reason { get; set; } = null!;
-        public long RegisteredById { get; set; }
+        public Guid RegisteredById { get; set; }
         public User RegisteredBy { get; set; } = null!;
         public DateTime RegisteredAt { get; set; }
         [MaxLength(100)] public string? Reference { get; set; }

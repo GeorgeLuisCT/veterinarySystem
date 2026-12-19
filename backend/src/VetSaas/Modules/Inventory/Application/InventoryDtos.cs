@@ -18,7 +18,7 @@ public sealed class CategoryProductRequestValidator : AbstractValidator<Category
         .Matches("^[^§¶¤¬]+$").WithMessage("El nombre no puede contener caracteres especiales como '§', '¶', '¤', '¬'");
 }
 
-public sealed record CategoryProductResponse(long Id, string Name, [property: JsonPropertyName("active")] bool IsActive)
+public sealed record CategoryProductResponse(Guid Id, string Name, [property: JsonPropertyName("active")] bool IsActive)
 {
     public static CategoryProductResponse From(CategoryProduct c) => new(c.Id, c.Name, c.IsActive);
 }
@@ -42,7 +42,7 @@ public sealed record SupplierCreateRequest : BaseSupplierRequest;
 
 public sealed record SupplierUpdateRequest : BaseSupplierRequest
 {
-    public long? Id { get; init; }
+    public Guid? Id { get; init; }
 }
 
 public abstract class BaseSupplierValidator<T> : AbstractValidator<T> where T : BaseSupplierRequest
@@ -73,7 +73,7 @@ public sealed class SupplierUpdateRequestValidator : BaseSupplierValidator<Suppl
 
 /// <summary>Detalle del proveedor; los campos sin valor no se envían.</summary>
 public sealed record SupplierResponse(
-    long Id,
+    Guid Id,
     string Name,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Ruc,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Address,
@@ -89,7 +89,7 @@ public sealed record SupplierResponse(
         s.SupplierType, s.BankAccountNumber, s.BankName, s.Active);
 }
 
-public sealed record SupplierSummaryResponse(long Id, string? Name, string? Ruc, string? Address, string? Website,
+public sealed record SupplierSummaryResponse(Guid Id, string? Name, string? Ruc, string? Address, string? Website,
     string? Phone, string? Email, string? SupplierType, string? BankName, string? BankAccountNumber, bool? Active)
 {
     public static SupplierSummaryResponse From(Supplier s) => new(s.Id, s.Name, s.Ruc, s.Address, s.Website, s.Phone,
@@ -100,11 +100,11 @@ public sealed record SupplierSummaryResponse(long Id, string? Name, string? Ruc,
         new(s.Id, s.Name, null, null, null, null, null, null, null, null, null);
 }
 
-public sealed record SupplierQuickSearchResponse(long Id, string Name, string? Email);
+public sealed record SupplierQuickSearchResponse(Guid Id, string Name, string? Email);
 
 // ---- Productos ----
 
-public sealed record ProductSaleModeRequest(long? Id, ProductUnitType? UnitType, decimal? Price, double? RelativeQuantity,
+public sealed record ProductSaleModeRequest(Guid? Id, ProductUnitType? UnitType, decimal? Price, double? RelativeQuantity,
     ProductUnitType? RelativeUnitType);
 
 public record BaseProductRequest
@@ -112,7 +112,7 @@ public record BaseProductRequest
     public string? Name { get; init; }
     public string? Description { get; init; }
     public int? MinStock { get; init; }
-    public long? CategoryId { get; init; }
+    public Guid? CategoryId { get; init; }
     public string? Sku { get; init; }
     public string? Presentation { get; init; }
     public ProductUnitType? BaseUnitType { get; init; }
@@ -125,12 +125,12 @@ public record BaseProductRequest
 
 public sealed record ProductCreateRequest : BaseProductRequest
 {
-    public HashSet<long>? BranchIds { get; init; }
+    public HashSet<Guid>? BranchIds { get; init; }
 }
 
 public sealed record ProductUpdateRequest : BaseProductRequest
 {
-    public long? Id { get; init; }
+    public Guid? Id { get; init; }
 }
 
 public abstract class BaseProductValidator<T> : AbstractValidator<T> where T : BaseProductRequest
@@ -174,14 +174,14 @@ public sealed class ProductUpdateRequestValidator : BaseProductValidator<Product
     public ProductUpdateRequestValidator() => RuleFor(r => r.Id).NotNull().WithMessage("El ID del producto es obligatorio");
 }
 
-public sealed record SaleModeSummary(long Id, ProductUnitType UnitType, decimal RelativeQuantity, decimal Price,
+public sealed record SaleModeSummary(Guid Id, ProductUnitType UnitType, decimal RelativeQuantity, decimal Price,
     [property: JsonPropertyName("baseMode")] bool IsBaseMode);
 
-public sealed record BranchStockSummary(long BranchId, string BranchName, bool Active, decimal StockMainUnit,
+public sealed record BranchStockSummary(Guid BranchId, string BranchName, bool Active, decimal StockMainUnit,
     decimal StockBaseUnitRemainder);
 
 public sealed record ProductResponse(
-    long Id,
+    Guid Id,
     string Name,
     CategoryProductResponse? CategoryResponse,
     string Description,
@@ -201,7 +201,7 @@ public sealed record ProductResponse(
 
 /// <summary>Resumen de producto. En el detalle de un movimiento solo lleva id, nombre y SKU (el resto en null).</summary>
 public sealed record ProductSummaryResponse(
-    long Id,
+    Guid Id,
     string? Name,
     string? CategoryName,
     string? Description,
@@ -223,10 +223,10 @@ public sealed record ProductSummaryResponse(
         new(p.Id, p.Name, null, null, null, p.Sku, null, null, null, null, null, null, null, null, null, null, null);
 }
 
-public sealed record ProductQuickSearchResponse(long Id, string Name, string Presentation, string Sku,
+public sealed record ProductQuickSearchResponse(Guid Id, string Name, string Presentation, string Sku,
     decimal? StandardPrice, ProductUnitType UnitType, decimal ContentTotal);
 
-public sealed record ProductBasicResponse(long Id, string Name, string Sku, ProductUnitType UnitType,
+public sealed record ProductBasicResponse(Guid Id, string Name, string Sku, ProductUnitType UnitType,
     string Presentation)
 {
     public static ProductBasicResponse From(Product p) => new(p.Id, p.Name, p.Sku, p.UnitType, p.Presentation);
@@ -234,11 +234,11 @@ public sealed record ProductBasicResponse(long Id, string Name, string Sku, Prod
 
 // ---- Movimientos y kardex ----
 
-public sealed record PurchaseProductRequest(long? ProductId, string? BatchNumber, DateOnly? ExpirationDate,
+public sealed record PurchaseProductRequest(Guid? ProductId, string? BatchNumber, DateOnly? ExpirationDate,
     double? Quantity, ProductUnitType? UnitType, decimal? UnitCost);
 
-public sealed record PurchaseCreateRequest(long? BranchId, long? SupplierId, DateTime? Date, string? Description,
-    List<PurchaseProductRequest>? Products, bool? PayNow, decimal? PaymentAmount, long? PaymentTreasuryAccountId);
+public sealed record PurchaseCreateRequest(Guid? BranchId, Guid? SupplierId, DateTime? Date, string? Description,
+    List<PurchaseProductRequest>? Products, bool? PayNow, decimal? PaymentAmount, Guid? PaymentTreasuryAccountId);
 
 public sealed class PurchaseCreateRequestValidator : AbstractValidator<PurchaseCreateRequest>
 {
@@ -263,9 +263,9 @@ public sealed class PurchaseCreateRequestValidator : AbstractValidator<PurchaseC
     }
 }
 
-public sealed record TransferProductRequest(long? ProductId, long? BatchId, double? Quantity, ProductUnitType? UnitType);
+public sealed record TransferProductRequest(Guid? ProductId, Guid? BatchId, double? Quantity, ProductUnitType? UnitType);
 
-public sealed record TransferCreateRequest(long? SourceBranchId, long? TargetBranchId, string? Description,
+public sealed record TransferCreateRequest(Guid? SourceBranchId, Guid? TargetBranchId, string? Description,
     List<TransferProductRequest>? Products);
 
 public sealed class TransferCreateRequestValidator : AbstractValidator<TransferCreateRequest>
@@ -286,10 +286,10 @@ public sealed class TransferCreateRequestValidator : AbstractValidator<TransferC
     }
 }
 
-public sealed record AdjustmentProductRequest(long? ProductId, long? BatchId, double? Quantity, ProductUnitType? UnitType,
+public sealed record AdjustmentProductRequest(Guid? ProductId, Guid? BatchId, double? Quantity, ProductUnitType? UnitType,
     AdjustmentType? AdjustmentType, string? Reason);
 
-public sealed record AdjustmentCreateRequest(long? BranchId, string? Description, List<AdjustmentProductRequest>? Products);
+public sealed record AdjustmentCreateRequest(Guid? BranchId, string? Description, List<AdjustmentProductRequest>? Products);
 
 public sealed class AdjustmentCreateRequestValidator : AbstractValidator<AdjustmentCreateRequest>
 {
@@ -309,15 +309,15 @@ public sealed class AdjustmentCreateRequestValidator : AbstractValidator<Adjustm
     }
 }
 
-public sealed record ProductBatchSummaryResponse(long Id, string BatchNumber, DateOnly? ExpirationDate);
+public sealed record ProductBatchSummaryResponse(Guid Id, string BatchNumber, DateOnly? ExpirationDate);
 
-public sealed record ProductBatchSearchResponse(long Id, string BatchNumber, long ProductId, DateOnly? ExpirationDate);
+public sealed record ProductBatchSearchResponse(Guid Id, string BatchNumber, Guid ProductId, DateOnly? ExpirationDate);
 
-public sealed record InventoryMovementProductResponse(long Id, ProductSummaryResponse? Product,
+public sealed record InventoryMovementProductResponse(Guid Id, ProductSummaryResponse? Product,
     ProductBatchSummaryResponse? Batch, double Quantity, ProductUnitType UnitType, decimal? UnitCost);
 
 public sealed record InventoryMovementResponse(
-    long Id,
+    Guid Id,
     InventoryMovementType Type,
     DateTime Date,
     BranchSummaryResponse? SourceBranch,
@@ -327,9 +327,9 @@ public sealed record InventoryMovementResponse(
     string? Description,
     IReadOnlyList<InventoryMovementProductResponse> Products);
 
-public sealed record InventoryMovementSummaryResponse(long Id, InventoryMovementType Type, DateTime Date,
+public sealed record InventoryMovementSummaryResponse(Guid Id, InventoryMovementType Type, DateTime Date,
     string? SourceBranchName, string? TargetBranchName, string? SupplierName, string? EmployeeName, string? Description);
 
-public sealed record KardexMovementResponse(long Id, DateTime Date, KardexMovementType Type, decimal Quantity,
-    decimal ResultingStock, long OriginId, string OriginType, string? ProductName, string? BatchNumber,
+public sealed record KardexMovementResponse(Guid Id, DateTime Date, KardexMovementType Type, decimal Quantity,
+    decimal ResultingStock, Guid OriginId, string OriginType, string? ProductName, string? BatchNumber,
     DateOnly? ExpirationDate);

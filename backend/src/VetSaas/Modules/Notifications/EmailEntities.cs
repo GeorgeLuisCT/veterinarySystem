@@ -12,7 +12,7 @@ public enum EmailStatus { Pending, Sent, Dead }
 [Table("email_outbox")]
 public class EmailMessage
 {
-    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid Id { get; set; } = Ids.New();
     /// <summary>Tipo de correo: <c>password_reset</c>, <c>password_changed</c>…</summary>
     public string Kind { get; set; } = "";
     /// <summary>Empresa que lo originó (null si es de la plataforma).</summary>

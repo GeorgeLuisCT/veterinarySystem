@@ -41,16 +41,16 @@ public sealed class AuditTests
     {
         string admin = await _api.LoginAsync();
         JsonElement types = await _api.GetAsync("/api/document-types", admin);
-        long typeId = types[0].GetProperty("id").GetInt64();
+        Guid typeId = types[0].GetProperty("id").GetGuid();
         string doc = Random.Shared.NextInt64(10_000_000, 99_999_999).ToString();
         var (created, customer) = await _api.PostAsync("/api/customers/create",
             new { name = "Ana Auditada", documentTypeId = typeId, documentNumber = doc }, bearer: admin);
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
-        string id = customer.GetProperty("id").GetInt64().ToString();
+        string id = customer.GetProperty("id").GetGuid().ToString();
         Assert.Equal(1L, await CountAsync(AuditEvents.CustomerCreated, id));
 
         var (updated, _) = await _api.SendAsync(ApiFixture.Request(HttpMethod.Put, "/api/customers/update",
-            new { id = long.Parse(id), name = "Ana Auditada Ríos", documentTypeId = typeId, documentNumber = doc }, bearer: admin));
+            new { id = Guid.Parse(id), name = "Ana Auditada Ríos", documentTypeId = typeId, documentNumber = doc }, bearer: admin));
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
 
         JsonElement page = await _api.GetAsync($"/api/audit-logs?entityType=customer&entityId={id}", admin);
@@ -59,7 +59,7 @@ public sealed class AuditTests
         Assert.Equal("Ana Auditada", last.GetProperty("before").GetProperty("name").GetString());
         Assert.Equal("Ana Auditada Ríos", last.GetProperty("after").GetProperty("name").GetString());
         Assert.Equal(ApiFixture.AdminEmail, last.GetProperty("actorEmail").GetString());
-        Assert.True(last.GetProperty("actorUserId").GetInt64() > 0);
+        Assert.NotEqual(Guid.Empty, last.GetProperty("actorUserId").GetGuid());
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class AuditTests
         AuthFlowTests.AssertError(denied, deniedBody, HttpStatusCode.Forbidden, "FORBIDDEN");
 
         JsonElement users = await _api.GetAsync($"/api/user/list?active=true&q={email}", admin);
-        long userId = users.GetProperty("content")[0].GetProperty("userId").GetInt64();
+        Guid userId = users.GetProperty("content")[0].GetProperty("userId").GetGuid();
         var (changed, _) = await _api.SendAsync(ApiFixture.Request(HttpMethod.Put, $"/api/user/{userId}/roles",
             new { roles = new[] { SystemRoles.Receptionist, SystemRoles.Cashier } }, bearer: admin));
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);

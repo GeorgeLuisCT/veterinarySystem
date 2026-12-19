@@ -50,7 +50,7 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("category_product")]
     public class CategoryProduct
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         [MaxLength(50)] public string Name { get; set; } = null!;
         public bool IsActive { get; set; } = true;
     }
@@ -58,7 +58,7 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("suppliers")]
     public class Supplier
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         [MaxLength(250)] public string Name { get; set; } = null!;
         public string? Ruc { get; set; }
         public string? Address { get; set; }
@@ -74,11 +74,11 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("products")]
     public class Product
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         [MaxLength(100)] public string Name { get; set; } = null!;
         public string Description { get; set; } = null!;
         public int MinStock { get; set; }
-        public long CategoryId { get; set; }
+        public Guid CategoryId { get; set; }
         public CategoryProduct Category { get; set; } = null!;
         [MaxLength(50)] public string Sku { get; set; } = null!;
         [Catalog(CatalogKeys.ProductPresentation)] [MaxLength(60)] public string Presentation { get; set; }
@@ -97,7 +97,7 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("product_administration_routes")]
     public class ProductAdministrationRoute
     {
-        public long ProductId { get; set; }
+        public Guid ProductId { get; set; }
         [Catalog(CatalogKeys.AdministrationRoute)] [MaxLength(60)] public string Route { get; set; }
     }
 
@@ -105,10 +105,10 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("product_branch")]
     public class ProductBranch
     {
-        public long Id { get; set; }
-        public long BranchId { get; set; }
+        public Guid Id { get; set; }
+        public Guid BranchId { get; set; }
         public Branch Branch { get; set; } = null!;
-        public long ProductId { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
         public bool IsActive { get; set; }
     }
@@ -116,8 +116,8 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("product_sale_mode")]
     public class ProductSaleMode
     {
-        public long Id { get; set; }
-        public long ProductId { get; set; }
+        public Guid Id { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
         public ProductUnitType UnitType { get; set; }
         /// <summary>Equivalencia en unidades base.</summary>
@@ -130,8 +130,8 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("product_batch")]
     public class ProductBatch
     {
-        public long Id { get; set; }
-        public long ProductId { get; set; }
+        public Guid Id { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
         public string BatchNumber { get; set; } = null!;
         public DateOnly? ExpirationDate { get; set; }
@@ -140,15 +140,15 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("inventory_movement")]
     public class InventoryMovement
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         public InventoryMovementType Type { get; set; }
-        [Column("branch_id")] public long SourceBranchId { get; set; }
+        [Column("branch_id")] public Guid SourceBranchId { get; set; }
         public Branch SourceBranch { get; set; } = null!;
-        public long? TargetBranchId { get; set; }
+        public Guid? TargetBranchId { get; set; }
         public Branch? TargetBranch { get; set; }
-        public long? SupplierId { get; set; }
+        public Guid? SupplierId { get; set; }
         public Supplier? Supplier { get; set; }
-        public long EmployeeId { get; set; }
+        public Guid EmployeeId { get; set; }
         public Employee Employee { get; set; } = null!;
         public DateTime Date { get; set; }
         public string? Description { get; set; }
@@ -158,15 +158,15 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("inventory_movement_product")]
     public class InventoryMovementProduct
     {
-        public long Id { get; set; }
-        public long MovementId { get; set; }
+        public Guid Id { get; set; }
+        public Guid MovementId { get; set; }
         public InventoryMovement Movement { get; set; } = null!;
-        public long ProductId { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
         public ProductUnitType UnitType { get; set; }
         public double Quantity { get; set; }
         public decimal? UnitCost { get; set; }
-        public long? ProductBatchId { get; set; }
+        public Guid? ProductBatchId { get; set; }
         public ProductBatch? ProductBatch { get; set; }
     }
 
@@ -174,18 +174,18 @@ namespace VetSaas.Modules.Inventory.Domain
     [Table("kardex_movement")]
     public class KardexMovement
     {
-        public long Id { get; set; }
-        public long ProductId { get; set; }
+        public Guid Id { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
-        public long BranchId { get; set; }
+        public Guid BranchId { get; set; }
         public Branch Branch { get; set; } = null!;
-        public long BatchId { get; set; }
+        public Guid BatchId { get; set; }
         public ProductBatch Batch { get; set; } = null!;
         public DateTime Date { get; set; }
         [MaxLength(30)] public KardexMovementType Type { get; set; }
         public decimal Quantity { get; set; }
         public decimal ResultingStock { get; set; }
-        public long OriginId { get; set; }
+        public Guid OriginId { get; set; }
         [MaxLength(50)] public string OriginType { get; set; } = null!;
     }
 }

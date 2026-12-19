@@ -12,25 +12,21 @@ using VetSaas.Shared.Infrastructure.Json;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Security;
 
+using VetSaas.Shared.Infrastructure.Time;
+
 namespace VetSaas.Modules.Platform.Application;
 
-/// <summary>
-/// Marcas de tiempo UTC con <see cref="DateTimeKind.Unspecified"/> para las columnas <c>timestamp without time zone</c>
-/// del contexto de plataforma (Npgsql 6+ rechaza escribir <see cref="DateTimeKind.Utc"/> en ese tipo).
-/// </summary>
+/// <summary>Marcas de tiempo UTC (<see cref="DateTimeKind.Utc"/>) para las columnas <c>timestamptz</c> de la plataforma.</summary>
 public static class PlatformTime
 {
-    public static DateTime UtcNow() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+    public static DateTime UtcNow() => DateTime.UtcNow;
 
     /// <summary>UTC truncado al segundo exacto (alineado con el claim <c>nbf</c> del JWT, que va en segundos).</summary>
     public static DateTime UtcNowSeconds()
     {
         DateTime now = DateTime.UtcNow;
-        return new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second, DateTimeKind.Unspecified);
+        return new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second, DateTimeKind.Utc);
     }
-
-    public static DateTime AsUnspecified(DateTime value) =>
-        DateTime.SpecifyKind(value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value, DateTimeKind.Unspecified);
 }
 
 /// <summary>TOTP (RFC 6238: SHA-1, 6 dígitos, 30 s), compatible con Google Authenticator/Authy, y cifrado del secreto en reposo.</summary>
@@ -165,11 +161,13 @@ public sealed class PlatformAuditService : IPlatformAuditService
 {
     private readonly PlatformDbContext _db;
     private readonly IHttpContextAccessor _http;
+    private readonly IClock _clock;
 
-    public PlatformAuditService(PlatformDbContext db, IHttpContextAccessor http)
+    public PlatformAuditService(PlatformDbContext db, IHttpContextAccessor http, IClock clock)
     {
         _db = db;
         _http = http;
+        _clock = clock;
     }
 
     public Task LogAsync(string action, string targetType, string? targetId, Guid? tenantId, string summary,
@@ -211,12 +209,13 @@ public sealed class PlatformAuditService : IPlatformAuditService
         if (!string.IsNullOrWhiteSpace(actor)) q = q.Where(a => EF.Functions.ILike(a.ActorEmail, $"%{actor.Trim()}%"));
         if (from is not null)
         {
-            DateTime fromVal = PlatformTime.AsUnspecified(from.Value);
+            // Días en la zona por defecto de la instalación (el panel no tiene sucursal).
+            DateTime fromVal = _clock.ToUtc(from.Value.Date);
             q = q.Where(a => a.CreatedAt >= fromVal);
         }
         if (to is not null)
         {
-            DateTime toExclusive = PlatformTime.AsUnspecified(to.Value).AddDays(1);
+            DateTime toExclusive = _clock.ToUtc(to.Value.Date.AddDays(1));
             q = q.Where(a => a.CreatedAt < toExclusive);
         }
 

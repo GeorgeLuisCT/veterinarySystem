@@ -20,10 +20,10 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("geo_zones")]
     public class GeoZone
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         public string Name { get; set; } = null!;
         [Catalog(CatalogKeys.GeoZoneType)] [MaxLength(60)] public string Type { get; set; } = "SECTOR";
-        public long? ParentId { get; set; }
+        public Guid? ParentId { get; set; }
         public GeoZone? Parent { get; set; }
         public string? GpsCoordinates { get; set; }
         public bool Active { get; set; } = true;
@@ -32,11 +32,11 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("farms")]
     public class Farm
     {
-        public long Id { get; set; }
-        public long CustomerId { get; set; }
+        public Guid Id { get; set; }
+        public Guid CustomerId { get; set; }
         public Customer Customer { get; set; } = null!;
         public string Name { get; set; } = null!;
-        public long? ZoneId { get; set; }
+        public Guid? ZoneId { get; set; }
         public GeoZone? Zone { get; set; }
         public string? LocationDescription { get; set; }
         public string? GpsCoordinates { get; set; }
@@ -46,12 +46,12 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("vehicles")]
     public class Vehicle
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         public string Name { get; set; } = null!;
         public string? LicensePlate { get; set; }
-        [Column("assigned_vet_employee_id")] public long? AssignedVetId { get; set; }
+        [Column("assigned_vet_employee_id")] public Guid? AssignedVetId { get; set; }
         public Employee? AssignedVet { get; set; }
-        public long? HomeBranchId { get; set; }
+        public Guid? HomeBranchId { get; set; }
         public Branch? HomeBranch { get; set; }
         public bool Active { get; set; } = true;
     }
@@ -59,10 +59,10 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("product_vehicle_stock")]
     public class ProductVehicleStock
     {
-        public long Id { get; set; }
-        public long VehicleId { get; set; }
+        public Guid Id { get; set; }
+        public Guid VehicleId { get; set; }
         public Vehicle Vehicle { get; set; } = null!;
-        public long ProductId { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
         [MaxLength(20)] public ProductUnitType Unit { get; set; } = ProductUnitType.UNIT;
         public int Quantity { get; set; }
@@ -71,20 +71,20 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("product_stock_movements")]
     public class ProductStockMovement
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         public StockMovementType MovementType { get; set; }
-        public long ProductId { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
         public int QuantityDelta { get; set; }
         public StockLocationType FromType { get; set; }
         public StockLocationType ToType { get; set; }
-        public long? VehicleId { get; set; }
+        public Guid? VehicleId { get; set; }
         public Vehicle? Vehicle { get; set; }
-        public long? BranchId { get; set; }
+        public Guid? BranchId { get; set; }
         public Branch? Branch { get; set; }
-        public long? FieldVisitId { get; set; }
+        public Guid? FieldVisitId { get; set; }
         public FieldVisit? FieldVisit { get; set; }
-        [Column("created_by")] public long? CreatedById { get; set; }
+        [Column("created_by")] public Guid? CreatedById { get; set; }
         public Employee? CreatedBy { get; set; }
         [MaxLength(20)] public ProductUnitType? Unit { get; set; }
         public DateTime CreatedAt { get; set; }
@@ -94,10 +94,10 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("vehicle_location_ping")]
     public class VehicleLocationPing
     {
-        public long Id { get; set; }
-        public long VehicleId { get; set; }
+        public Guid Id { get; set; }
+        public Guid VehicleId { get; set; }
         public Vehicle Vehicle { get; set; } = null!;
-        public long? EmployeeId { get; set; }
+        public Guid? EmployeeId { get; set; }
         public Employee? Employee { get; set; }
         public DateTime Timestamp { get; set; }
         public double Latitude { get; set; }
@@ -109,14 +109,14 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_visits")]
     public class FieldVisit
     {
-        public long Id { get; set; }
-        public long? FarmId { get; set; }
+        public Guid Id { get; set; }
+        public Guid? FarmId { get; set; }
         public Farm? Farm { get; set; }
-        public long? ZoneId { get; set; }
+        public Guid? ZoneId { get; set; }
         public GeoZone? Zone { get; set; }
-        [Column("field_vet_employee_id")] public long FieldVetId { get; set; }
+        [Column("field_vet_employee_id")] public Guid FieldVetId { get; set; }
         public Employee FieldVet { get; set; } = null!;
-        public long? VehicleId { get; set; }
+        public Guid? VehicleId { get; set; }
         public Vehicle? Vehicle { get; set; }
         public DateTime ScheduledDateTime { get; set; }
         public DateTime? StartDateTime { get; set; }
@@ -136,18 +136,18 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_visit_companions")]
     public class FieldVisitCompanion
     {
-        public long Id { get; set; }
-        public long FieldVisitId { get; set; }
+        public Guid Id { get; set; }
+        public Guid FieldVisitId { get; set; }
         public FieldVisit FieldVisit { get; set; } = null!;
-        public long EmployeeId { get; set; }
+        public Guid EmployeeId { get; set; }
         public Employee Employee { get; set; } = null!;
     }
 
     [Table("field_visit_attachments")]
     public class FieldVisitAttachment
     {
-        public long Id { get; set; }
-        public long FieldVisitId { get; set; }
+        public Guid Id { get; set; }
+        public Guid FieldVisitId { get; set; }
         public FieldVisit FieldVisit { get; set; } = null!;
         public string FileName { get; set; } = null!;
         [MaxLength(2048)] public string FileUrl { get; set; } = null!;
@@ -157,8 +157,8 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_visit_biosecurity")]
     public class FieldVisitBiosecurity
     {
-        public long Id { get; set; }
-        public long FieldVisitId { get; set; }
+        public Guid Id { get; set; }
+        public Guid FieldVisitId { get; set; }
         public FieldVisit FieldVisit { get; set; } = null!;
         public bool VehicleAndEquipmentCleaned { get; set; }
         public bool PpeUsed { get; set; }
@@ -169,9 +169,9 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_visit_report")]
     public class FieldVisitReport
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         [Timestamp] public uint Version { get; set; }
-        public long FieldVisitId { get; set; }
+        public Guid FieldVisitId { get; set; }
         public FieldVisit FieldVisit { get; set; } = null!;
         public string? Findings { get; set; }
         public string? Diagnoses { get; set; }
@@ -182,14 +182,14 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_visit_product_usage")]
     public class FieldVisitProductUsage
     {
-        public long Id { get; set; }
-        public long FieldVisitId { get; set; }
+        public Guid Id { get; set; }
+        public Guid FieldVisitId { get; set; }
         public FieldVisit FieldVisit { get; set; } = null!;
-        public long ProductId { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
         public ProductUnitType Unit { get; set; }
         public int QuantityUsed { get; set; }
-        [Column("vehicle_id")] public long? SourceVehicleId { get; set; }
+        [Column("vehicle_id")] public Guid? SourceVehicleId { get; set; }
         public Vehicle? SourceVehicle { get; set; }
         public string? Notes { get; set; }
         [Column(TypeName = "numeric(12,2)")] public decimal? UnitPrice { get; set; }
@@ -199,14 +199,14 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_visit_service_items")]
     public class FieldVisitServiceItem
     {
-        public long Id { get; set; }
-        public long FieldVisitId { get; set; }
+        public Guid Id { get; set; }
+        public Guid FieldVisitId { get; set; }
         public FieldVisit FieldVisit { get; set; } = null!;
-        public long ClinicalServiceId { get; set; }
+        public Guid ClinicalServiceId { get; set; }
         public ClinicalService ClinicalService { get; set; } = null!;
         public int Quantity { get; set; } = 1;
         [Column(TypeName = "numeric(12,2)")] public decimal UnitPrice { get; set; }
-        [Column("performed_by")] public long? PerformedById { get; set; }
+        [Column("performed_by")] public Guid? PerformedById { get; set; }
         public Employee? PerformedBy { get; set; }
         public string? Notes { get; set; }
         public ICollection<FieldVisitServiceAnimal> Animals { get; set; } = new List<FieldVisitServiceAnimal>();
@@ -217,18 +217,18 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_visit_service_animals")]
     public class FieldVisitServiceAnimal
     {
-        public long Id { get; set; }
-        public long ServiceItemId { get; set; }
+        public Guid Id { get; set; }
+        public Guid ServiceItemId { get; set; }
         public FieldVisitServiceItem ServiceItem { get; set; } = null!;
-        public long AnimalId { get; set; }
+        public Guid AnimalId { get; set; }
         public Animal Animal { get; set; } = null!;
     }
 
     [Table("field_visit_service_groups")]
     public class FieldVisitServiceGroup
     {
-        public long Id { get; set; }
-        public long ServiceItemId { get; set; }
+        public Guid Id { get; set; }
+        public Guid ServiceItemId { get; set; }
         public FieldVisitServiceItem ServiceItem { get; set; } = null!;
         [Catalog(CatalogKeys.AnimalSpecies)] [MaxLength(60)] public string? Species { get; set; }
         public string? Breed { get; set; }
@@ -239,10 +239,10 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_visit_service_products")]
     public class FieldVisitServiceProduct
     {
-        public long Id { get; set; }
-        public long ServiceItemId { get; set; }
+        public Guid Id { get; set; }
+        public Guid ServiceItemId { get; set; }
         public FieldVisitServiceItem ServiceItem { get; set; } = null!;
-        public long ProductId { get; set; }
+        public Guid ProductId { get; set; }
         public Product Product { get; set; } = null!;
         [Column(TypeName = "numeric(12,3)")] public decimal? Dose { get; set; }
         [MaxLength(32)] public ProductUnitType Unit { get; set; }
@@ -252,32 +252,32 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_tasks")]
     public class FieldTask
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         public string Title { get; set; } = null!;
-        public long FarmId { get; set; }
+        public Guid FarmId { get; set; }
         public Farm Farm { get; set; } = null!;
-        public long? ZoneId { get; set; }
+        public Guid? ZoneId { get; set; }
         public GeoZone? Zone { get; set; }
         public string? Description { get; set; }
         [Catalog(CatalogKeys.FieldTaskPriority)] [MaxLength(60)] public string Priority { get; set; }
         public FieldTaskStatus Status { get; set; }
-        [Column("assigned_to")] public long? AssignedToId { get; set; }
+        [Column("assigned_to")] public Guid? AssignedToId { get; set; }
         public Employee? AssignedTo { get; set; }
-        [Column("created_by")] public long? CreatedById { get; set; }
+        [Column("created_by")] public Guid? CreatedById { get; set; }
         public Employee? CreatedBy { get; set; }
         public DateTime? DueAt { get; set; }
         public DateTime CreatedAt { get; set; }
-        public long? CreatedFieldVisitId { get; set; }
+        public Guid? CreatedFieldVisitId { get; set; }
         public FieldVisit? CreatedFieldVisit { get; set; }
     }
 
     [Table("field_route_day")]
     public class FieldRouteDay
     {
-        public long Id { get; set; }
-        public long EmployeeId { get; set; }
+        public Guid Id { get; set; }
+        public Guid EmployeeId { get; set; }
         public Employee Employee { get; set; } = null!;
-        public long? VehicleId { get; set; }
+        public Guid? VehicleId { get; set; }
         public Vehicle? Vehicle { get; set; }
         public DateOnly RouteDate { get; set; }
         public List<FieldRouteStop> Stops { get; set; } = new();
@@ -286,10 +286,10 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_route_stop")]
     public class FieldRouteStop
     {
-        public long Id { get; set; }
-        public long RouteDayId { get; set; }
+        public Guid Id { get; set; }
+        public Guid RouteDayId { get; set; }
         public FieldRouteDay RouteDay { get; set; } = null!;
-        public long FieldVisitId { get; set; }
+        public Guid FieldVisitId { get; set; }
         public FieldVisit FieldVisit { get; set; } = null!;
         public int Position { get; set; }
         public TimeOnly? Eta { get; set; }
@@ -298,11 +298,11 @@ namespace VetSaas.Modules.Fieldwork.Domain
     [Table("field_team_status")]
     public class FieldTeamStatusEntity
     {
-        public long Id { get; set; }
-        public long EmployeeId { get; set; }
+        public Guid Id { get; set; }
+        public Guid EmployeeId { get; set; }
         public Employee Employee { get; set; } = null!;
         public FieldTeamStatus Status { get; set; }
-        public long? CurrentVisitId { get; set; }
+        public Guid? CurrentVisitId { get; set; }
         public FieldVisit? CurrentVisit { get; set; }
         public string? LocationText { get; set; }
         public string? GpsCoordinates { get; set; }

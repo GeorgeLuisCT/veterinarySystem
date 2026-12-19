@@ -18,7 +18,7 @@ namespace VetSaas.Modules.Clinic.Application;
 // Órdenes quirúrgicas
 // =====================================================================================================
 
-public sealed record CreateSurgicalOrderRequest(long? AnimalId, long? RecommendedServiceId, long? RequestedById, long? OperationRoomId,
+public sealed record CreateSurgicalOrderRequest(Guid? AnimalId, Guid? RecommendedServiceId, Guid? RequestedById, Guid? OperationRoomId,
     string? Notes, SurgicalOrderStatus? Status);
 
 public sealed class CreateSurgicalOrderValidator : AbstractValidator<CreateSurgicalOrderRequest>
@@ -31,20 +31,20 @@ public sealed class CreateSurgicalOrderValidator : AbstractValidator<CreateSurgi
     }
 }
 
-public sealed record UpdateSurgicalOrderRequest(long? RecommendedServiceId, long? RequestedById, long? OperatingRoomId, string? Notes,
+public sealed record UpdateSurgicalOrderRequest(Guid? RecommendedServiceId, Guid? RequestedById, Guid? OperatingRoomId, string? Notes,
     SurgicalOrderStatus? Status);
 
-public sealed record SurgicalOrderSummaryResponse(long Id, long RecommendedServiceId, string? RecommendedServiceName, SurgicalOrderStatus Status,
+public sealed record SurgicalOrderSummaryResponse(Guid Id, Guid RecommendedServiceId, string? RecommendedServiceName, SurgicalOrderStatus Status,
     string? Notes, DateTime CreatedAt);
 
 public interface ISurgicalOrderService
 {
-    Task<PaginatedResponse<SurgicalOrderResponse>> ListAsync(SurgicalOrderStatus? status, long? animalId, long? branchId, long? recommendedServiceId, int page, int size, CancellationToken ct = default);
-    Task<SurgicalOrderResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PaginatedResponse<SurgicalOrderResponse>> ListAsync(SurgicalOrderStatus? status, Guid? animalId, Guid? branchId, Guid? recommendedServiceId, int page, int size, CancellationToken ct = default);
+    Task<SurgicalOrderResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<SurgicalOrderResponse> CreateAsync(CreateSurgicalOrderRequest r, CancellationToken ct = default);
-    Task<SurgicalOrderResponse> UpdateAsync(long id, UpdateSurgicalOrderRequest r, CancellationToken ct = default);
-    Task DeleteAsync(long id, CancellationToken ct = default);
-    Task<List<SurgicalOrderSummaryResponse>> PendingByAnimalAsync(long animalId, CancellationToken ct = default);
+    Task<SurgicalOrderResponse> UpdateAsync(Guid id, UpdateSurgicalOrderRequest r, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<List<SurgicalOrderSummaryResponse>> PendingByAnimalAsync(Guid animalId, CancellationToken ct = default);
 }
 
 public sealed class SurgicalOrderService : ISurgicalOrderService
@@ -62,10 +62,10 @@ public sealed class SurgicalOrderService : ISurgicalOrderService
         .Include(o => o.Animal).Include(o => o.OperatingRoom).Include(o => o.RecommendedService).Include(o => o.RequestedBy)
         .Include(o => o.ScheduledDetail!).ThenInclude(d => d.Appointment);
 
-    private async Task<SurgicalOrder> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<SurgicalOrder> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(o => o.Id == id, ct) ?? throw new InvalidArgumentException("Orden quirúrgica no encontrada: id=" + id);
 
-    private async Task<ClinicalService> SurgicalServiceAsync(long? id, CancellationToken ct)
+    private async Task<ClinicalService> SurgicalServiceAsync(Guid? id, CancellationToken ct)
     {
         ClinicalService service = await _db.ClinicalServices.FirstOrDefaultAsync(s => s.Id == id, ct)
             ?? throw new InvalidArgumentException("Servicio clínico no encontrado: id=" + id);
@@ -74,14 +74,14 @@ public sealed class SurgicalOrderService : ISurgicalOrderService
         return service;
     }
 
-    private async Task<OperatingRoom> RoomAsync(long? id, CancellationToken ct) =>
+    private async Task<OperatingRoom> RoomAsync(Guid? id, CancellationToken ct) =>
         await _db.OperatingRooms.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw new InvalidArgumentException("Sala de operaciones no encontrada: id=" + id);
 
-    private async Task<Employee> EmployeeAsync(long? id, CancellationToken ct) =>
+    private async Task<Employee> EmployeeAsync(Guid? id, CancellationToken ct) =>
         await _db.Employees.FirstOrDefaultAsync(e => e.Id == id, ct) ?? throw new InvalidArgumentException("Empleado no encontrado: id=" + id);
 
-    public async Task<PaginatedResponse<SurgicalOrderResponse>> ListAsync(SurgicalOrderStatus? status, long? animalId, long? branchId,
-        long? recommendedServiceId, int page, int size, CancellationToken ct = default)
+    public async Task<PaginatedResponse<SurgicalOrderResponse>> ListAsync(SurgicalOrderStatus? status, Guid? animalId, Guid? branchId,
+        Guid? recommendedServiceId, int page, int size, CancellationToken ct = default)
     {
         IQueryable<SurgicalOrder> query = Full().AsNoTracking();
         if (status is not null) query = query.Where(o => o.Status == status);
@@ -92,7 +92,7 @@ public sealed class SurgicalOrderService : ISurgicalOrderService
         return result.Map(ClinicalMapping.ToOrderResponse);
     }
 
-    public async Task<SurgicalOrderResponse> GetAsync(long id, CancellationToken ct = default) => ClinicalMapping.ToOrderResponse(await RequireAsync(id, ct));
+    public async Task<SurgicalOrderResponse> GetAsync(Guid id, CancellationToken ct = default) => ClinicalMapping.ToOrderResponse(await RequireAsync(id, ct));
 
     public async Task<SurgicalOrderResponse> CreateAsync(CreateSurgicalOrderRequest r, CancellationToken ct = default)
     {
@@ -105,14 +105,14 @@ public sealed class SurgicalOrderService : ISurgicalOrderService
             RequestedBy = await EmployeeAsync(r.RequestedById, ct),
             Status = r.Status ?? SurgicalOrderStatus.PENDING,
             Notes = Text.TrimToNull(r.Notes),
-            CreatedAt = _clock.Now,
+            CreatedAt = _clock.UtcNow,
         };
         _db.SurgicalOrders.Add(order);
         await _db.SaveChangesAsync(ct);
         return ClinicalMapping.ToOrderResponse(order);
     }
 
-    public async Task<SurgicalOrderResponse> UpdateAsync(long id, UpdateSurgicalOrderRequest r, CancellationToken ct = default)
+    public async Task<SurgicalOrderResponse> UpdateAsync(Guid id, UpdateSurgicalOrderRequest r, CancellationToken ct = default)
     {
         SurgicalOrder order = await RequireAsync(id, ct);
         if (r.RecommendedServiceId is not null) order.RecommendedService = await SurgicalServiceAsync(r.RecommendedServiceId, ct);
@@ -120,12 +120,12 @@ public sealed class SurgicalOrderService : ISurgicalOrderService
         if (r.OperatingRoomId is not null) order.OperatingRoom = await RoomAsync(r.OperatingRoomId, ct);
         if (r.Notes is not null) order.Notes = Text.TrimToNull(r.Notes);
         if (r.Status is not null) order.Status = r.Status.Value;
-        order.UpdatedAt = _clock.Now;
+        order.UpdatedAt = _clock.UtcNow;
         await _db.SaveChangesAsync(ct);
         return ClinicalMapping.ToOrderResponse(order);
     }
 
-    public async Task DeleteAsync(long id, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
         SurgicalOrder order = await RequireAsync(id, ct);
         if (order.ScheduledDetail is not null)
@@ -134,7 +134,7 @@ public sealed class SurgicalOrderService : ISurgicalOrderService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<SurgicalOrderSummaryResponse>> PendingByAnimalAsync(long animalId, CancellationToken ct = default) =>
+    public async Task<List<SurgicalOrderSummaryResponse>> PendingByAnimalAsync(Guid animalId, CancellationToken ct = default) =>
         await _db.SurgicalOrders.AsNoTracking().Where(o => o.AnimalId == animalId && o.Status == SurgicalOrderStatus.PENDING)
             .OrderBy(o => o.Id)
             .Select(o => new SurgicalOrderSummaryResponse(o.Id, o.RecommendedServiceId, o.RecommendedService.Name, o.Status, o.Notes, o.CreatedAt))
@@ -145,8 +145,8 @@ public sealed class SurgicalOrderService : ISurgicalOrderService
 // Reportes quirúrgicos
 // =====================================================================================================
 
-public sealed record CreateSurgicalReportRequest(long? AttentionId, DateTime? SurgeryStartAt, DateTime? SurgeryEndAt, long? SurgeonId,
-    long? AnesthesiologistId, long? OperatingRoomId, long? AssistantId, string? Monitoring, string? Findings,
+public sealed record CreateSurgicalReportRequest(Guid? AttentionId, DateTime? SurgeryStartAt, DateTime? SurgeryEndAt, Guid? SurgeonId,
+    Guid? AnesthesiologistId, Guid? OperatingRoomId, Guid? AssistantId, string? Monitoring, string? Findings,
     string? SurgicalTechniqueDescription, SurgicalReportStatus? Status);
 
 public sealed class CreateSurgicalReportValidator : AbstractValidator<CreateSurgicalReportRequest>
@@ -161,11 +161,11 @@ public sealed class CreateSurgicalReportValidator : AbstractValidator<CreateSurg
 }
 
 public sealed record UpdateSurgicalReportRequest(uint? Version, Optional<DateTime?> SurgeryStartAt, Optional<DateTime?> SurgeryEndAt,
-    Optional<long?> SurgeonId, Optional<long?> AnesthesiologistId, Optional<long?> OperatingRoomId, Optional<long?> AssistantId,
+    Optional<Guid?> SurgeonId, Optional<Guid?> AnesthesiologistId, Optional<Guid?> OperatingRoomId, Optional<Guid?> AssistantId,
     Optional<SurgicalReportStatus?> Status, Optional<string?> Monitoring, Optional<string?> Findings,
     Optional<string?> SurgicalTechniqueDescription);
 
-public sealed record AddSurgicalReportAnestheticDrugRequest(long? ProductId, AnestheticPhase? Phase, decimal? DoseAmount,
+public sealed record AddSurgicalReportAnestheticDrugRequest(Guid? ProductId, AnestheticPhase? Phase, decimal? DoseAmount,
     ProductUnitType? DoseUnit, string? Route);
 
 public sealed class AddSurgicalReportAnestheticDrugValidator : AbstractValidator<AddSurgicalReportAnestheticDrugRequest>
@@ -179,7 +179,7 @@ public sealed class AddSurgicalReportAnestheticDrugValidator : AbstractValidator
     }
 }
 
-public sealed record AddSurgicalReportMaterialRequest(long? ProductId, string? UnregisteredProductName, int? Quantity, ProductUnitType? UnitType);
+public sealed record AddSurgicalReportMaterialRequest(Guid? ProductId, string? UnregisteredProductName, int? Quantity, ProductUnitType? UnitType);
 
 public sealed class AddSurgicalReportMaterialValidator : AbstractValidator<AddSurgicalReportMaterialRequest>
 {
@@ -192,7 +192,7 @@ public sealed class AddSurgicalReportMaterialValidator : AbstractValidator<AddSu
     }
 }
 
-public sealed record AddSurgicalReportPostOperativeIndicationRequest(long? ProductId, decimal? DoseAmount, ProductUnitType? DoseUnit,
+public sealed record AddSurgicalReportPostOperativeIndicationRequest(Guid? ProductId, decimal? DoseAmount, ProductUnitType? DoseUnit,
     int? FrequencyValue, FrequencyUnit? FrequencyUnit, string? Route, string? NonDrugInstruction);
 
 public sealed class AddSurgicalReportPostOperativeIndicationValidator : AbstractValidator<AddSurgicalReportPostOperativeIndicationRequest>
@@ -206,31 +206,31 @@ public sealed class AddSurgicalReportPostOperativeIndicationValidator : Abstract
     }).WithMessage("Debe especificar un producto con dosis o una instrucción no farmacológica, pero no ambos.");
 }
 
-public sealed record AnestheticDrugResponse(long Id, long ProductId, string? ProductName, AnestheticPhase Phase, decimal DoseAmount,
+public sealed record AnestheticDrugResponse(Guid Id, Guid ProductId, string? ProductName, AnestheticPhase Phase, decimal DoseAmount,
     ProductUnitType DoseUnit, string? Route);
 
-public sealed record SurgicalMaterialResponse(long Id, long? ProductId, string? ProductName, string? UnregisteredProductName, int Quantity,
+public sealed record SurgicalMaterialResponse(Guid Id, Guid? ProductId, string? ProductName, string? UnregisteredProductName, int Quantity,
     ProductUnitType UnitType);
 
-public sealed record PostOperativeIndicationResponse(long Id, long? ProductId, string? ProductName, string? NonDrugInstruction,
+public sealed record PostOperativeIndicationResponse(Guid Id, Guid? ProductId, string? ProductName, string? NonDrugInstruction,
     decimal? DoseAmount, ProductUnitType? DoseUnit, int? FrequencyValue, FrequencyUnit? FrequencyUnit, string? Route);
 
-public sealed record SurgicalReportSummaryResponse(long Id, uint Version, long AttentionId, DateTime? SurgeryStartAt, DateTime? SurgeryEndAt,
-    SurgicalReportStatus Status, AnimalBasicResponse? AnimalBasicResponse, string? ClinicalServiceName, BranchResponse? Branch, long? SurgeonId,
-    string? SurgeonFullName, long? AnesthesiologistId, string? AnesthesiologistFullName, long? AssistantId, string? AssistantFullName,
-    long? OperatingRoomId, string? OperatingRoomName);
+public sealed record SurgicalReportSummaryResponse(Guid Id, uint Version, Guid AttentionId, DateTime? SurgeryStartAt, DateTime? SurgeryEndAt,
+    SurgicalReportStatus Status, AnimalBasicResponse? AnimalBasicResponse, string? ClinicalServiceName, BranchResponse? Branch, Guid? SurgeonId,
+    string? SurgeonFullName, Guid? AnesthesiologistId, string? AnesthesiologistFullName, Guid? AssistantId, string? AssistantFullName,
+    Guid? OperatingRoomId, string? OperatingRoomName);
 
-public sealed record SurgicalReportDetailResponse(long Id, uint Version, long AttentionId, long? SurgicalOrderId, SurgicalReportStatus Status,
-    DateTime? SurgeryStartAt, DateTime? SurgeryEndAt, long? SurgeonId, string? SurgeonFullName, long? AnesthesiologistId,
-    string? AnesthesiologistFullName, long? AssistantId, string? AssistantFullName, long? OperatingRoomId, string? OperatingRoomName,
+public sealed record SurgicalReportDetailResponse(Guid Id, uint Version, Guid AttentionId, Guid? SurgicalOrderId, SurgicalReportStatus Status,
+    DateTime? SurgeryStartAt, DateTime? SurgeryEndAt, Guid? SurgeonId, string? SurgeonFullName, Guid? AnesthesiologistId,
+    string? AnesthesiologistFullName, Guid? AssistantId, string? AssistantFullName, Guid? OperatingRoomId, string? OperatingRoomName,
     string? Monitoring, string? Findings, string? SurgicalTechniqueDescription, SurgicalReportSummaryResponse Summary,
     IReadOnlyList<AnestheticDrugResponse> AnestheticProtocol, IReadOnlyList<SurgicalMaterialResponse> MaterialsUsed,
     IReadOnlyList<PostOperativeIndicationResponse> PostOperativeIndications);
 
-public sealed record SurgicalReportCreatedResponse(long SurgicalReportId, long AttentionId, DateTime? SurgeryStartAt, DateTime? SurgeryEndAt,
-    long SurgeonId, SurgicalReportStatus Status);
+public sealed record SurgicalReportCreatedResponse(Guid SurgicalReportId, Guid AttentionId, DateTime? SurgeryStartAt, DateTime? SurgeryEndAt,
+    Guid SurgeonId, SurgicalReportStatus Status);
 
-public sealed record SurgicalReportPatchResponse(long Id, uint Version, SurgicalReportStatus Status, IReadOnlyDictionary<string, object?> Updated,
+public sealed record SurgicalReportPatchResponse(Guid Id, uint Version, SurgicalReportStatus Status, IReadOnlyDictionary<string, object?> Updated,
     SurgicalReportSummaryResponse Summary);
 
 internal static class SurgeryMapping
@@ -271,41 +271,43 @@ internal static class SurgeryMapping
 
 public interface ISurgicalReportService
 {
-    Task<PaginatedResponse<SurgicalReportSummaryResponse>> ListAsync(IReadOnlyCollection<SurgicalReportStatus>? statuses, long? branchId, long? animalId,
-        long? attentionId, long? surgeonId, long? operatingRoomId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
-    Task<SurgicalReportDetailResponse> GetAsync(long id, CancellationToken ct = default);
-    Task<SurgicalReportDetailResponse> GetOrCreateByAttentionAsync(long attentionId, CancellationToken ct = default);
+    Task<PaginatedResponse<SurgicalReportSummaryResponse>> ListAsync(IReadOnlyCollection<SurgicalReportStatus>? statuses, Guid? branchId, Guid? animalId,
+        Guid? attentionId, Guid? surgeonId, Guid? operatingRoomId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
+    Task<SurgicalReportDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
+    Task<SurgicalReportDetailResponse> GetOrCreateByAttentionAsync(Guid attentionId, CancellationToken ct = default);
     Task<SurgicalReportCreatedResponse> CreateAsync(CreateSurgicalReportRequest r, CancellationToken ct = default);
-    Task<SurgicalReportPatchResponse> UpdateAsync(long id, UpdateSurgicalReportRequest r, CancellationToken ct = default);
-    Task<SurgicalReportDetailResponse> AddAnestheticDrugAsync(long id, AddSurgicalReportAnestheticDrugRequest r, CancellationToken ct = default);
-    Task<SurgicalReportDetailResponse> AddMaterialAsync(long id, AddSurgicalReportMaterialRequest r, CancellationToken ct = default);
-    Task<SurgicalReportDetailResponse> AddPostOperativeIndicationAsync(long id, AddSurgicalReportPostOperativeIndicationRequest r, CancellationToken ct = default);
+    Task<SurgicalReportPatchResponse> UpdateAsync(Guid id, UpdateSurgicalReportRequest r, CancellationToken ct = default);
+    Task<SurgicalReportDetailResponse> AddAnestheticDrugAsync(Guid id, AddSurgicalReportAnestheticDrugRequest r, CancellationToken ct = default);
+    Task<SurgicalReportDetailResponse> AddMaterialAsync(Guid id, AddSurgicalReportMaterialRequest r, CancellationToken ct = default);
+    Task<SurgicalReportDetailResponse> AddPostOperativeIndicationAsync(Guid id, AddSurgicalReportPostOperativeIndicationRequest r, CancellationToken ct = default);
 }
 
 public sealed class SurgicalReportService : ISurgicalReportService
 {
     private readonly TenantDbContext _db;
     private readonly IInventoryConsumptionService _consumption;
+    private readonly IBranchClock _clock;
 
-    public SurgicalReportService(TenantDbContext db, IInventoryConsumptionService consumption)
+    public SurgicalReportService(TenantDbContext db, IInventoryConsumptionService consumption, IBranchClock clock)
     {
         _db = db;
         _consumption = consumption;
+        _clock = clock;
     }
 
-    private async Task<SurgicalReport> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<SurgicalReport> RequireAsync(Guid id, CancellationToken ct) =>
         await _db.SurgicalReports.Full().FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw new InvalidArgumentException("Informe quirúrgico no encontrado: id=" + id);
 
-    private async Task<SurgicalReportDetailResponse> ReloadAsync(long id, CancellationToken ct)
+    private async Task<SurgicalReportDetailResponse> ReloadAsync(Guid id, CancellationToken ct)
     {
         _db.ChangeTracker.Clear();
         return SurgeryMapping.ToDetail(await _db.SurgicalReports.AsNoTracking().Full().FirstAsync(r => r.Id == id, ct));
     }
 
-    private async Task<Employee> EmployeeAsync(long? id, CancellationToken ct) =>
+    private async Task<Employee> EmployeeAsync(Guid? id, CancellationToken ct) =>
         await _db.Employees.FirstOrDefaultAsync(e => e.Id == id, ct) ?? throw new InvalidArgumentException("Empleado no encontrado: id=" + id);
 
-    private async Task<OperatingRoom> RoomForAttentionAsync(long? roomId, Attentions attention, CancellationToken ct)
+    private async Task<OperatingRoom> RoomForAttentionAsync(Guid? roomId, Attentions attention, CancellationToken ct)
     {
         OperatingRoom room = await _db.OperatingRooms.FirstOrDefaultAsync(o => o.Id == roomId, ct)
             ?? throw new InvalidArgumentException("Sala de operaciones no encontrada: id=" + roomId);
@@ -314,8 +316,8 @@ public sealed class SurgicalReportService : ISurgicalReportService
         return room;
     }
 
-    public async Task<PaginatedResponse<SurgicalReportSummaryResponse>> ListAsync(IReadOnlyCollection<SurgicalReportStatus>? statuses, long? branchId,
-        long? animalId, long? attentionId, long? surgeonId, long? operatingRoomId, DateOnly? startDate, DateOnly? endDate, int page, int size,
+    public async Task<PaginatedResponse<SurgicalReportSummaryResponse>> ListAsync(IReadOnlyCollection<SurgicalReportStatus>? statuses, Guid? branchId,
+        Guid? animalId, Guid? attentionId, Guid? surgeonId, Guid? operatingRoomId, DateOnly? startDate, DateOnly? endDate, int page, int size,
         CancellationToken ct = default)
     {
         IQueryable<SurgicalReport> query = _db.SurgicalReports.AsNoTracking().WithSummary();
@@ -327,23 +329,23 @@ public sealed class SurgicalReportService : ISurgicalReportService
         if (operatingRoomId is not null) query = query.Where(r => r.OperatingRoomId == operatingRoomId);
         if (startDate is not null)
         {
-            DateTime start = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime start = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(r => r.SurgeryEndAt == null || r.SurgeryEndAt >= start);
         }
         if (endDate is not null)
         {
-            DateTime endExclusive = endDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            DateTime endExclusive = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
             query = query.Where(r => r.SurgeryStartAt < endExclusive);
         }
         var result = await query.OrderByDescending(r => r.SurgeryStartAt).ThenByDescending(r => r.Id).ToPageAsync(page, size, ct);
         return result.Map(SurgeryMapping.ToSummary);
     }
 
-    public async Task<SurgicalReportDetailResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<SurgicalReportDetailResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         SurgeryMapping.ToDetail(await _db.SurgicalReports.AsNoTracking().Full().FirstOrDefaultAsync(r => r.Id == id, ct)
                                 ?? throw new InvalidArgumentException("Informe quirúrgico no encontrado: id=" + id));
 
-    public Task<SurgicalReportDetailResponse> GetOrCreateByAttentionAsync(long attentionId, CancellationToken ct = default) =>
+    public Task<SurgicalReportDetailResponse> GetOrCreateByAttentionAsync(Guid attentionId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Attentions attention = await _db.Attentions.FirstOrDefaultAsync(a => a.Id == attentionId, ct)
@@ -354,9 +356,9 @@ public sealed class SurgicalReportService : ISurgicalReportService
             await _db.Attentions.Where(a => a.Id == attentionId && a.Status == AttentionsStatus.WAITING)
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AttentionsStatus.IN_PROGRESS), ct);
             await _db.Database.ExecuteSqlRawAsync(
-                "INSERT INTO surgical_reports (attention_id, status) VALUES (@attention, @status) ON CONFLICT (attention_id) DO NOTHING",
-                new object[] { new Npgsql.NpgsqlParameter("attention", attentionId), new Npgsql.NpgsqlParameter("status", SurgicalReportStatus.DRAFT.ToString()) }, ct);
-            long id = await _db.SurgicalReports.Where(r => r.AttentionId == attentionId).Select(r => r.Id).FirstAsync(ct);
+                "INSERT INTO surgical_reports (id, attention_id, status) VALUES (@id, @attention, @status) ON CONFLICT (attention_id) DO NOTHING",
+                new object[] { new Npgsql.NpgsqlParameter("id", Ids.New()), new Npgsql.NpgsqlParameter("attention", attentionId), new Npgsql.NpgsqlParameter("status", SurgicalReportStatus.DRAFT.ToString()) }, ct);
+            Guid id = await _db.SurgicalReports.Where(r => r.AttentionId == attentionId).Select(r => r.Id).FirstAsync(ct);
             return await ReloadAsync(id, ct);
         }, ct);
 
@@ -384,7 +386,7 @@ public sealed class SurgicalReportService : ISurgicalReportService
             return new SurgicalReportCreatedResponse(report.Id, attention.Id, report.SurgeryStartAt, report.SurgeryEndAt, surgeon.Id, report.Status);
         }, ct);
 
-    public Task<SurgicalReportPatchResponse> UpdateAsync(long id, UpdateSurgicalReportRequest r, CancellationToken ct = default) =>
+    public Task<SurgicalReportPatchResponse> UpdateAsync(Guid id, UpdateSurgicalReportRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             SurgicalReport report = await RequireAsync(id, ct);
@@ -413,7 +415,7 @@ public sealed class SurgicalReportService : ISurgicalReportService
             return new SurgicalReportPatchResponse(report.Id, report.Version, report.Status, updated, SurgeryMapping.ToSummary(report));
         }, ct);
 
-    private async Task ApplyEmployeeAsync(Dictionary<string, object?> updated, string field, Optional<long?> value, bool required,
+    private async Task ApplyEmployeeAsync(Dictionary<string, object?> updated, string field, Optional<Guid?> value, bool required,
         Action<Employee?> setter, CancellationToken ct)
     {
         if (!value.IsPresent) return;
@@ -435,7 +437,7 @@ public sealed class SurgicalReportService : ISurgicalReportService
         if (report.Assistant is null) report.AssistantId = null;
     }
 
-    public Task<SurgicalReportDetailResponse> AddAnestheticDrugAsync(long id, AddSurgicalReportAnestheticDrugRequest r, CancellationToken ct = default) =>
+    public Task<SurgicalReportDetailResponse> AddAnestheticDrugAsync(Guid id, AddSurgicalReportAnestheticDrugRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             SurgicalReport report = await RequireAsync(id, ct);
@@ -451,7 +453,7 @@ public sealed class SurgicalReportService : ISurgicalReportService
             return await ReloadAsync(report.Id, ct);
         }, ct);
 
-    public Task<SurgicalReportDetailResponse> AddMaterialAsync(long id, AddSurgicalReportMaterialRequest r, CancellationToken ct = default) =>
+    public Task<SurgicalReportDetailResponse> AddMaterialAsync(Guid id, AddSurgicalReportMaterialRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             SurgicalReport report = await RequireAsync(id, ct);
@@ -470,7 +472,7 @@ public sealed class SurgicalReportService : ISurgicalReportService
             return await ReloadAsync(report.Id, ct);
         }, ct);
 
-    public Task<SurgicalReportDetailResponse> AddPostOperativeIndicationAsync(long id, AddSurgicalReportPostOperativeIndicationRequest r,
+    public Task<SurgicalReportDetailResponse> AddPostOperativeIndicationAsync(Guid id, AddSurgicalReportPostOperativeIndicationRequest r,
         CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {

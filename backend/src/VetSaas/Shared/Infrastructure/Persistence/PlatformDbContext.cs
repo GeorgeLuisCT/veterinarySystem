@@ -153,6 +153,8 @@ public class PlatformDbContext : DbContext
             e.HasIndex(p => new { p.Status, p.CreatedAt });
             e.HasIndex(p => p.InvoiceNumber).IsUnique().HasFilter("invoice_number IS NOT NULL");
         });
+
+        UuidV7Keys.Apply(modelBuilder);
     }
 
     private static void Utc(params Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder[] properties)
@@ -162,7 +164,8 @@ public class PlatformDbContext : DbContext
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
+        // Todo instante en UTC (ADR 0003 §5).
+        configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp with time zone");
     }
 
     private static ValueConverter<T, string> JsonConverter<T>(Func<T> fallback) =>

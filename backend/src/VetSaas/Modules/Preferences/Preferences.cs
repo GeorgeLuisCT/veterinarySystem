@@ -241,14 +241,14 @@ namespace VetSaas.Modules.Preferences
     [System.ComponentModel.DataAnnotations.Schema.Table("preference_values")]
     public class PreferenceValue
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         [System.ComponentModel.DataAnnotations.MaxLength(10)] public PreferenceOwner Owner { get; set; }
         /// <summary>Id del usuario o de la sucursal según <see cref="Owner"/>; 0 para la empresa.</summary>
-        public long OwnerId { get; set; }
+        public Guid OwnerId { get; set; }
         [System.ComponentModel.DataAnnotations.MaxLength(100)] public string Key { get; set; } = string.Empty;
         [System.ComponentModel.DataAnnotations.MaxLength(2000)] public string Value { get; set; } = string.Empty;
         public DateTime UpdatedAt { get; set; }
-        public long? UpdatedBy { get; set; }
+        public Guid? UpdatedBy { get; set; }
     }
 
     public sealed class PreferenceValueConfiguration : IEntityTypeConfiguration<PreferenceValue>

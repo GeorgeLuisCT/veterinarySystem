@@ -11,7 +11,7 @@ namespace VetSaas.Modules.Users.Domain;
 [Table("roles")]
 public class Role
 {
-    public long Id { get; set; }
+    public Guid Id { get; set; }
     /// <summary>Código estable (ROLE_ADMIN, ROLE_VETERINARIAN… o ROLE_X_… para los propios de la clínica).</summary>
     public string Code { get; set; } = null!;
     public string Name { get; set; } = null!;
@@ -37,12 +37,12 @@ public static class RolePermissions
 [Table("users")]
 public class User
 {
-    public long Id { get; set; }
+    public Guid Id { get; set; }
     /// <summary>Correo con el que entra: normalizado (trim + minúsculas) y único en la empresa.</summary>
     public string Email { get; set; } = null!;
     public string Password { get; set; } = null!;
     public ICollection<Role> Roles { get; set; } = new HashSet<Role>();
-    public long EmployeeId { get; set; }
+    public Guid EmployeeId { get; set; }
     public Employee Employee { get; set; } = null!;
     public bool IsActive { get; set; } = true;
     /// <summary>Último cambio o recuperación de contraseña (UTC).</summary>
@@ -56,14 +56,14 @@ public class User
 [Table("refresh_tokens")]
 public class RefreshToken
 {
-    public long Id { get; set; }
-    public long UserId { get; set; }
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
     public User User { get; set; } = null!;
     public string TokenHash { get; set; } = null!;
     /// <summary>Todas las rotaciones de un mismo inicio de sesión comparten familia.</summary>
     public Guid FamilyId { get; set; }
     /// <summary>Sucursal elegida en la sesión, para emitir el siguiente access token.</summary>
-    public long? BranchId { get; set; }
+    public Guid? BranchId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
     public DateTime? RevokedAt { get; set; }
@@ -76,8 +76,8 @@ public class RefreshToken
 [Table("password_reset_tokens")]
 public class PasswordResetToken
 {
-    public long Id { get; set; }
-    public long UserId { get; set; }
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
     public User User { get; set; } = null!;
     public string TokenHash { get; set; } = null!;
     public DateTime CreatedAt { get; set; }

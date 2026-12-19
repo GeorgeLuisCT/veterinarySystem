@@ -118,7 +118,7 @@ namespace VetSaas.Modules.Catalogs
     [Table("catalog_items")]
     public class CatalogItem
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         [MaxLength(60)] public string Catalog { get; set; } = null!;
         [MaxLength(60)] public string Code { get; set; } = null!;
         [MaxLength(120)] public string Label { get; set; } = null!;

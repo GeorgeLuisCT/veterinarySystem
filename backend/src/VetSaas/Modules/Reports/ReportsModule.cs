@@ -27,7 +27,7 @@ public sealed class ReportsService : IReportsService
 
     public async Task<ReportsDashboard> DashboardAsync(ReportFiltersInput? input, CancellationToken ct)
     {
-        ReportFilters filters = ReportFilters.FromInput(input, _clock.Now);
+        ReportFilters filters = ReportFilters.FromInput(input, _clock.UtcNow, _clock.ZoneOf(_clock.CurrentBranchId));
         var collections = new List<ReportCollection>();
         // Secuencial: todos los proveedores comparten la conexión del DbContext del tenant.
         foreach (IReportDataProvider provider in _providers.Where(p => filters.Includes(p.Module)))
@@ -40,14 +40,15 @@ public sealed class ReportsService : IReportsService
     {
         IReportDataProvider provider = _providers.FirstOrDefault(p => p.Module == module)
             ?? throw new InvalidArgumentException("No existe un proveedor para " + module);
-        return provider.BuildAsync(ReportFilters.FromInput(input, _clock.Now), ct);
+        return provider.BuildAsync(ReportFilters.FromInput(input, _clock.UtcNow, _clock.ZoneOf(_clock.CurrentBranchId)), ct);
     }
 
     /// <summary>Como OffsetDateTime.now().toString() de Java: hora local con su desfase.</summary>
     private string GeneratedAt()
     {
-        DateTime local = _clock.Now;
-        TimeSpan offset = local - DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Unspecified);
+        DateTime utc = _clock.UtcNow;
+        DateTime local = _clock.ToLocal(utc, _clock.CurrentBranchId);
+        TimeSpan offset = local - DateTime.SpecifyKind(utc, DateTimeKind.Unspecified);
         offset = TimeSpan.FromMinutes(Math.Round(offset.TotalMinutes / 15) * 15);
         return new DateTimeOffset(local, offset).ToString("yyyy-MM-dd'T'HH:mm:ss.ffffffzzz", CultureInfo.InvariantCulture);
     }

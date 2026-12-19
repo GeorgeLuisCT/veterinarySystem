@@ -21,11 +21,11 @@ internal static class FieldText
 
 public interface IGeoZoneService
 {
-    Task<PaginatedResponse<GeoZoneSummaryResponse>> ListAsync(int page, int size, string? q, string? type, long? parentId, bool? active, CancellationToken ct = default);
-    Task<GeoZoneResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PaginatedResponse<GeoZoneSummaryResponse>> ListAsync(int page, int size, string? q, string? type, Guid? parentId, bool? active, CancellationToken ct = default);
+    Task<GeoZoneResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<GeoZoneResponse> CreateAsync(CreateGeoZoneRequest r, CancellationToken ct = default);
-    Task<GeoZoneResponse> UpdateAsync(long id, UpdateGeoZoneRequest r, CancellationToken ct = default);
-    Task<GeoZoneSummaryResponse> DeleteAsync(long id, CancellationToken ct = default);
+    Task<GeoZoneResponse> UpdateAsync(Guid id, UpdateGeoZoneRequest r, CancellationToken ct = default);
+    Task<GeoZoneSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class GeoZoneService : IGeoZoneService
@@ -36,30 +36,30 @@ public sealed class GeoZoneService : IGeoZoneService
     private static GeoZoneSummaryResponse Summary(GeoZone z) => new(z.Id, z.Name, z.Type, z.ParentId, z.Parent?.Name, z.Active);
     private static GeoZoneResponse Response(GeoZone z) => new(z.Id, z.Name, z.Type, z.ParentId, z.Parent?.Name, z.GpsCoordinates, z.Active);
 
-    private async Task<GeoZone> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<GeoZone> RequireAsync(Guid id, CancellationToken ct) =>
         await _db.GeoZones.Include(z => z.Parent).FirstOrDefaultAsync(z => z.Id == id, ct) ?? throw new InvalidArgumentException("GeoZone no encontrado: id=" + id);
 
-    public async Task<PaginatedResponse<GeoZoneSummaryResponse>> ListAsync(int page, int size, string? q, string? type, long? parentId,
+    public async Task<PaginatedResponse<GeoZoneSummaryResponse>> ListAsync(int page, int size, string? q, string? type, Guid? parentId,
         bool? active, CancellationToken ct = default)
     {
         IQueryable<GeoZone> query = _db.GeoZones.AsNoTracking().Include(z => z.Parent);
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(z => EF.Functions.ILike(z.Name, $"%{q.Trim()}%"));
         if (type is not null) query = query.Where(z => z.Type == type);
-        if (parentId is > 0) query = query.Where(z => z.ParentId == parentId);
+        if (Ids.Has(parentId)) query = query.Where(z => z.ParentId == parentId);
         if (active is not null) query = query.Where(z => z.Active == active);
         return (await query.OrderBy(z => z.Name).ThenBy(z => z.Id).ToPageAsync(page, size, ct)).Map(Summary);
     }
 
-    public async Task<GeoZoneResponse> GetAsync(long id, CancellationToken ct = default) => Response(await RequireAsync(id, ct));
+    public async Task<GeoZoneResponse> GetAsync(Guid id, CancellationToken ct = default) => Response(await RequireAsync(id, ct));
 
-    private async Task EnsureUniqueAsync(string name, long? parentId, long? excludeId, CancellationToken ct)
+    private async Task EnsureUniqueAsync(string name, Guid? parentId, Guid? excludeId, CancellationToken ct)
     {
         string lower = name.ToLower();
-        bool exists = parentId is null or 0
+        bool exists = !Ids.Has(parentId)
             ? await _db.GeoZones.AnyAsync(z => z.Name.ToLower() == lower && z.ParentId == null && z.Id != excludeId, ct)
             : await _db.GeoZones.AnyAsync(z => z.Name.ToLower() == lower && z.ParentId == parentId && z.Id != excludeId, ct);
         if (exists)
-            throw new InvalidArgumentException(parentId is null or 0
+            throw new InvalidArgumentException(!Ids.Has(parentId)
                 ? "Ya existe una GeoZone con ese nombre en el nivel raíz."
                 : "Ya existe una GeoZone con ese nombre bajo el padre indicado.");
     }
@@ -70,7 +70,7 @@ public sealed class GeoZoneService : IGeoZoneService
         z.Type = r.Type!;
         z.GpsCoordinates = FieldText.TrimToNull(r.GpsCoordinates);
         if (r.Active is not null) z.Active = r.Active.Value;
-        z.ParentId = r.ParentId is > 0 ? r.ParentId : null;
+        z.ParentId = Ids.Has(r.ParentId) ? r.ParentId : null;
     }
 
     public async Task<GeoZoneResponse> CreateAsync(CreateGeoZoneRequest r, CancellationToken ct = default)
@@ -83,7 +83,7 @@ public sealed class GeoZoneService : IGeoZoneService
         return await GetAsync(zone.Id, ct);
     }
 
-    public async Task<GeoZoneResponse> UpdateAsync(long id, UpdateGeoZoneRequest r, CancellationToken ct = default)
+    public async Task<GeoZoneResponse> UpdateAsync(Guid id, UpdateGeoZoneRequest r, CancellationToken ct = default)
     {
         GeoZone zone = await RequireAsync(id, ct);
         await EnsureUniqueAsync(r.Name!.Trim(), r.ParentId, id, ct);
@@ -94,7 +94,7 @@ public sealed class GeoZoneService : IGeoZoneService
         return await GetAsync(id, ct);
     }
 
-    public async Task<GeoZoneSummaryResponse> DeleteAsync(long id, CancellationToken ct = default)
+    public async Task<GeoZoneSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         GeoZone zone = await RequireAsync(id, ct);
         var summary = Summary(zone);
@@ -110,12 +110,12 @@ public sealed class GeoZoneService : IGeoZoneService
 
 public interface IFarmService
 {
-    Task<PaginatedResponse<FarmSummaryResponse>> ListAsync(int page, int size, string? q, long? customerId, long? zoneId, CancellationToken ct = default);
-    Task<FarmResponse> GetAsync(long id, CancellationToken ct = default);
-    Task<List<FarmQuickSearchResponse>> QuickSearchAsync(string? q, long? zoneId, CancellationToken ct = default);
+    Task<PaginatedResponse<FarmSummaryResponse>> ListAsync(int page, int size, string? q, Guid? customerId, Guid? zoneId, CancellationToken ct = default);
+    Task<FarmResponse> GetAsync(Guid id, CancellationToken ct = default);
+    Task<List<FarmQuickSearchResponse>> QuickSearchAsync(string? q, Guid? zoneId, CancellationToken ct = default);
     Task<FarmResponse> CreateAsync(CreateFarmRequest r, CancellationToken ct = default);
-    Task<FarmResponse> UpdateAsync(long id, UpdateFarmRequest r, CancellationToken ct = default);
-    Task<FarmSummaryResponse> DeleteAsync(long id, CancellationToken ct = default);
+    Task<FarmResponse> UpdateAsync(Guid id, UpdateFarmRequest r, CancellationToken ct = default);
+    Task<FarmSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class FarmService : IFarmService
@@ -128,24 +128,24 @@ public sealed class FarmService : IFarmService
     private static FarmResponse Response(Farm f) => new(f.Id, f.Name, f.CustomerId, f.Customer?.Name, f.ZoneId, f.Zone?.Name,
         FieldText.TrimToNull(f.LocationDescription), FieldText.TrimToNull(f.GpsCoordinates), FieldText.TrimToNull(f.AddressLabel));
 
-    private async Task<Farm> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<Farm> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(f => f.Id == id, ct) ?? throw new InvalidArgumentException("Farm no encontrado: id=" + id);
 
-    public async Task<PaginatedResponse<FarmSummaryResponse>> ListAsync(int page, int size, string? q, long? customerId, long? zoneId, CancellationToken ct = default)
+    public async Task<PaginatedResponse<FarmSummaryResponse>> ListAsync(int page, int size, string? q, Guid? customerId, Guid? zoneId, CancellationToken ct = default)
     {
         IQueryable<Farm> query = Full().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(f => EF.Functions.ILike(f.Name, $"%{q.Trim()}%"));
-        if (customerId is > 0) query = query.Where(f => f.CustomerId == customerId);
-        if (zoneId is > 0) query = query.Where(f => f.ZoneId == zoneId);
+        if (Ids.Has(customerId)) query = query.Where(f => f.CustomerId == customerId);
+        if (Ids.Has(zoneId)) query = query.Where(f => f.ZoneId == zoneId);
         return (await query.OrderBy(f => f.Name).ThenBy(f => f.Id).ToPageAsync(page, size, ct)).Map(Summary);
     }
 
-    public async Task<FarmResponse> GetAsync(long id, CancellationToken ct = default) => Response(await RequireAsync(id, ct));
+    public async Task<FarmResponse> GetAsync(Guid id, CancellationToken ct = default) => Response(await RequireAsync(id, ct));
 
-    public async Task<List<FarmQuickSearchResponse>> QuickSearchAsync(string? q, long? zoneId, CancellationToken ct = default)
+    public async Task<List<FarmQuickSearchResponse>> QuickSearchAsync(string? q, Guid? zoneId, CancellationToken ct = default)
     {
         IQueryable<Farm> query = Full().AsNoTracking();
-        if (zoneId is > 0) query = query.Where(f => f.ZoneId == zoneId);
+        if (Ids.Has(zoneId)) query = query.Where(f => f.ZoneId == zoneId);
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(f => EF.Functions.ILike(f.Name, $"%{q.Trim()}%"));
         return await query.OrderBy(f => f.Name).Take(10)
             .Select(f => new FarmQuickSearchResponse(f.Id, f.Name, f.Customer.Name, f.ZoneId, f.Zone != null ? f.Zone.Name : null)).ToListAsync(ct);
@@ -155,14 +155,14 @@ public sealed class FarmService : IFarmService
     {
         if (!await _db.Customers.AnyAsync(c => c.Id == r.CustomerId, ct)) throw new NotFoundException("Cliente no encontrado");
         f.CustomerId = r.CustomerId!.Value;
-        f.ZoneId = r.ZoneId is > 0 ? r.ZoneId : null;
+        f.ZoneId = Ids.Has(r.ZoneId) ? r.ZoneId : null;
         f.Name = r.Name!.Trim();
         f.LocationDescription = FieldText.TrimToNull(r.LocationDescription);
         f.GpsCoordinates = FieldText.TrimToNull(r.GpsCoordinates);
         f.AddressLabel = FieldText.TrimToNull(r.AddressLabel);
     }
 
-    private async Task EnsureUniqueAsync(long? customerId, string name, long? excludeId, CancellationToken ct)
+    private async Task EnsureUniqueAsync(Guid? customerId, string name, Guid? excludeId, CancellationToken ct)
     {
         string lower = name.ToLower();
         if (await _db.Farms.AnyAsync(f => f.CustomerId == customerId && f.Name.ToLower() == lower && f.Id != excludeId, ct))
@@ -179,7 +179,7 @@ public sealed class FarmService : IFarmService
         return await GetAsync(farm.Id, ct);
     }
 
-    public async Task<FarmResponse> UpdateAsync(long id, UpdateFarmRequest r, CancellationToken ct = default)
+    public async Task<FarmResponse> UpdateAsync(Guid id, UpdateFarmRequest r, CancellationToken ct = default)
     {
         Farm farm = await RequireAsync(id, ct);
         await EnsureUniqueAsync(r.CustomerId, r.Name!.Trim(), id, ct);
@@ -191,7 +191,7 @@ public sealed class FarmService : IFarmService
         return await GetAsync(id, ct);
     }
 
-    public async Task<FarmSummaryResponse> DeleteAsync(long id, CancellationToken ct = default)
+    public async Task<FarmSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         Farm farm = await RequireAsync(id, ct);
         var summary = Summary(farm);
@@ -208,27 +208,27 @@ public sealed class FarmService : IFarmService
 public interface IVehicleService
 {
     Task<List<VehicleResponse>> ListAsync(CancellationToken ct = default);
-    Task<VehicleResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<VehicleResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<List<VehicleQuickSearchResponse>> QuickSearchAsync(string? q, bool? onlyActive, CancellationToken ct = default);
     Task<VehicleResponse> CreateAsync(CreateVehicleRequest r, CancellationToken ct = default);
-    Task<VehicleResponse> UpdateAsync(long id, UpdateVehicleRequest r, CancellationToken ct = default);
-    Task<VehicleResponse> DeleteAsync(long id, CancellationToken ct = default);
-    Task<PaginatedResponse<VehicleStockResponse>> StockAsync(long vehicleId, int page, int size, CancellationToken ct = default);
-    Task<VehicleStockResponse> AdjustStockAsync(AdjustVehicleStockRequest r, long? employeeId, CancellationToken ct = default);
-    Task<PaginatedResponse<ProductStockMovementResponse>> MovementsAsync(long? vehicleId, int page, int size, CancellationToken ct = default);
+    Task<VehicleResponse> UpdateAsync(Guid id, UpdateVehicleRequest r, CancellationToken ct = default);
+    Task<VehicleResponse> DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<PaginatedResponse<VehicleStockResponse>> StockAsync(Guid vehicleId, int page, int size, CancellationToken ct = default);
+    Task<VehicleStockResponse> AdjustStockAsync(AdjustVehicleStockRequest r, Guid? employeeId, CancellationToken ct = default);
+    Task<PaginatedResponse<ProductStockMovementResponse>> MovementsAsync(Guid? vehicleId, int page, int size, CancellationToken ct = default);
     Task<VehiclePingResponse> CreatePingAsync(CreateVehiclePingRequest r, CancellationToken ct = default);
-    Task<PaginatedResponse<VehiclePingResponse>> PingsAsync(long vehicleId, DateTime from, DateTime to, int page, int size, CancellationToken ct = default);
+    Task<PaginatedResponse<VehiclePingResponse>> PingsAsync(Guid vehicleId, DateTime from, DateTime to, int page, int size, CancellationToken ct = default);
 }
 
 /// <summary>Bloquea (o crea) la fila de stock de un producto en un vehículo hasta el fin de la transacción.</summary>
 internal static class VehicleStockLock
 {
-    public static async Task<ProductVehicleStock> LockOrCreateAsync(TenantDbContext db, long vehicleId, Product product, ProductUnitType defaultUnit,
+    public static async Task<ProductVehicleStock> LockOrCreateAsync(TenantDbContext db, Guid vehicleId, Product product, ProductUnitType defaultUnit,
         CancellationToken ct)
     {
         await db.Database.ExecuteSqlRawAsync(
-            "INSERT INTO product_vehicle_stock (vehicle_id, product_id, unit, quantity) VALUES (@v, @p, @u, 0) ON CONFLICT (vehicle_id, product_id) DO NOTHING",
-            new object[] { new Npgsql.NpgsqlParameter("v", vehicleId), new Npgsql.NpgsqlParameter("p", product.Id), new Npgsql.NpgsqlParameter("u", defaultUnit.ToString()) }, ct);
+            "INSERT INTO product_vehicle_stock (id, vehicle_id, product_id, unit, quantity) VALUES (@id, @v, @p, @u, 0) ON CONFLICT (vehicle_id, product_id) DO NOTHING",
+            new object[] { new Npgsql.NpgsqlParameter("id", Ids.New()), new Npgsql.NpgsqlParameter("v", vehicleId), new Npgsql.NpgsqlParameter("p", product.Id), new Npgsql.NpgsqlParameter("u", defaultUnit.ToString()) }, ct);
         return (await db.ProductVehicleStocks
             .FromSqlInterpolated($"SELECT * FROM product_vehicle_stock WHERE vehicle_id = {vehicleId} AND product_id = {product.Id} FOR UPDATE")
             .ToListAsync(ct)).First();
@@ -250,13 +250,13 @@ public sealed class VehicleService : IVehicleService
     private static VehicleResponse Response(Vehicle v) => new(v.Id, v.Name, v.LicensePlate, v.AssignedVetId, v.AssignedVet?.FullName, v.HomeBranchId,
         v.HomeBranch?.Name, v.Active);
 
-    private async Task<Vehicle> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<Vehicle> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(v => v.Id == id, ct) ?? throw new InvalidArgumentException("Vehículo no encontrado");
 
     public async Task<List<VehicleResponse>> ListAsync(CancellationToken ct = default) =>
         (await Full().AsNoTracking().OrderBy(v => v.Name).ToListAsync(ct)).Select(Response).ToList();
 
-    public async Task<VehicleResponse> GetAsync(long id, CancellationToken ct = default) => Response(await RequireAsync(id, ct));
+    public async Task<VehicleResponse> GetAsync(Guid id, CancellationToken ct = default) => Response(await RequireAsync(id, ct));
 
     public async Task<List<VehicleQuickSearchResponse>> QuickSearchAsync(string? q, bool? onlyActive, CancellationToken ct = default)
     {
@@ -286,7 +286,7 @@ public sealed class VehicleService : IVehicleService
         return await GetAsync(vehicle.Id, ct);
     }
 
-    public async Task<VehicleResponse> UpdateAsync(long id, UpdateVehicleRequest r, CancellationToken ct = default)
+    public async Task<VehicleResponse> UpdateAsync(Guid id, UpdateVehicleRequest r, CancellationToken ct = default)
     {
         Vehicle vehicle = await RequireAsync(id, ct);
         string lower = r.Name!.Trim().ToLower();
@@ -299,7 +299,7 @@ public sealed class VehicleService : IVehicleService
         return await GetAsync(id, ct);
     }
 
-    public async Task<VehicleResponse> DeleteAsync(long id, CancellationToken ct = default)
+    public async Task<VehicleResponse> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         Vehicle vehicle = await RequireAsync(id, ct);
         var response = Response(vehicle);
@@ -308,13 +308,13 @@ public sealed class VehicleService : IVehicleService
         return response;
     }
 
-    public async Task<PaginatedResponse<VehicleStockResponse>> StockAsync(long vehicleId, int page, int size, CancellationToken ct = default) =>
+    public async Task<PaginatedResponse<VehicleStockResponse>> StockAsync(Guid vehicleId, int page, int size, CancellationToken ct = default) =>
         await _db.ProductVehicleStocks.AsNoTracking().Where(s => s.VehicleId == vehicleId)
             .OrderBy(s => s.Product.Name).ThenBy(s => s.Id)
             .Select(s => new VehicleStockResponse(s.Id, s.VehicleId, s.ProductId, s.Product.Name, s.Product.Sku, s.Unit, s.Quantity))
             .ToPageAsync(page, size, ct);
 
-    public Task<VehicleStockResponse> AdjustStockAsync(AdjustVehicleStockRequest r, long? employeeId, CancellationToken ct = default) =>
+    public Task<VehicleStockResponse> AdjustStockAsync(AdjustVehicleStockRequest r, Guid? employeeId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             if (!await _db.Vehicles.AnyAsync(v => v.Id == r.VehicleId, ct)) throw new NotFoundException("Vehículo no encontrado");
@@ -329,13 +329,13 @@ public sealed class VehicleService : IVehicleService
                 MovementType = delta >= 0 ? StockMovementType.LOAD_TO_VEHICLE : StockMovementType.ADJUSTMENT,
                 ProductId = product.Id, QuantityDelta = delta,
                 FromType = delta >= 0 ? StockLocationType.BRANCH_WAREHOUSE : StockLocationType.VEHICLE, ToType = StockLocationType.VEHICLE,
-                VehicleId = r.VehicleId, CreatedById = employeeId, Unit = stock.Unit, CreatedAt = _clock.Now, Notes = r.Notes,
+                VehicleId = r.VehicleId, CreatedById = employeeId, Unit = stock.Unit, CreatedAt = _clock.UtcNow, Notes = r.Notes,
             });
             await _db.SaveChangesAsync(ct);
             return new VehicleStockResponse(stock.Id, stock.VehicleId, product.Id, product.Name, product.Sku, stock.Unit, stock.Quantity);
         }, ct);
 
-    public async Task<PaginatedResponse<ProductStockMovementResponse>> MovementsAsync(long? vehicleId, int page, int size, CancellationToken ct = default)
+    public async Task<PaginatedResponse<ProductStockMovementResponse>> MovementsAsync(Guid? vehicleId, int page, int size, CancellationToken ct = default)
     {
         IQueryable<ProductStockMovement> query = _db.ProductStockMovements.AsNoTracking();
         if (vehicleId is not null) query = query.Where(m => m.VehicleId == vehicleId);
@@ -357,12 +357,15 @@ public sealed class VehicleService : IVehicleService
         return new VehiclePingResponse(ping.Id, ping.VehicleId, ping.Timestamp, ping.Latitude, ping.Longitude, ping.SpeedKmh, ping.Note);
     }
 
-    public async Task<PaginatedResponse<VehiclePingResponse>> PingsAsync(long vehicleId, DateTime from, DateTime to, int page, int size,
-        CancellationToken ct = default) =>
-        await _db.VehicleLocationPings.AsNoTracking().Where(p => p.VehicleId == vehicleId && p.Timestamp >= from && p.Timestamp <= to)
+    public async Task<PaginatedResponse<VehiclePingResponse>> PingsAsync(Guid vehicleId, DateTime from, DateTime to, int page, int size,
+        CancellationToken ct = default)
+    {
+        DateTime fromUtc = _clock.AsUtc(from), toUtc = _clock.AsUtc(to);
+        return await _db.VehicleLocationPings.AsNoTracking().Where(p => p.VehicleId == vehicleId && p.Timestamp >= fromUtc && p.Timestamp <= toUtc)
             .OrderByDescending(p => p.Timestamp).ThenByDescending(p => p.Id)
             .Select(p => new VehiclePingResponse(p.Id, p.VehicleId, p.Timestamp, p.Latitude, p.Longitude, p.SpeedKmh, p.Note))
             .ToPageAsync(page, size, ct);
+    }
 }
 
 // =====================================================================================================
@@ -371,19 +374,19 @@ public sealed class VehicleService : IVehicleService
 
 public interface IFieldVisitService
 {
-    Task<PaginatedResponse<FieldVisitSummaryResponse>> ListAsync(int page, int size, string? q, FieldVisitStatus? status, long? vetId, long? farmId,
-        long? zoneId, long? vehicleId, DateTime? from, DateTime? to, CancellationToken ct = default);
-    Task<FieldVisitResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PaginatedResponse<FieldVisitSummaryResponse>> ListAsync(int page, int size, string? q, FieldVisitStatus? status, Guid? vetId, Guid? farmId,
+        Guid? zoneId, Guid? vehicleId, DateTime? from, DateTime? to, CancellationToken ct = default);
+    Task<FieldVisitResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<FieldVisitResponse> CreateAsync(CreateFieldVisitRequest r, CancellationToken ct = default);
-    Task<FieldVisitResponse> UpdateAsync(long id, UpdateFieldVisitRequest r, CancellationToken ct = default);
-    Task<FieldVisitSummaryResponse> DeleteAsync(long id, CancellationToken ct = default);
-    Task<FieldVisitServiceItemResponse> AddServiceItemAsync(long visitId, AddServiceItemRequest r, CancellationToken ct = default);
-    Task<FieldVisitReportResponse> UpdateReportAsync(long visitId, UpdateFieldVisitReportRequest r, CancellationToken ct = default);
-    Task<FieldVisitResponse> UpdateStatusAsync(long visitId, FieldVisitStatus status, CancellationToken ct = default);
-    Task<FieldVisitProductUsageResponse> AddProductUsageAsync(long visitId, AddProductUsageRequest r, long? performedById, CancellationToken ct = default);
-    Task<FieldVisitAttachmentResponse> AddAttachmentAsync(long visitId, AddAttachmentRequest r, CancellationToken ct = default);
-    Task<FieldVisitBiosecurityResponse> SetBiosecurityAsync(long visitId, SetBiosecurityRequest r, CancellationToken ct = default);
-    Task<FieldVisitSummaryResponse> SummaryAsync(long id, CancellationToken ct = default);
+    Task<FieldVisitResponse> UpdateAsync(Guid id, UpdateFieldVisitRequest r, CancellationToken ct = default);
+    Task<FieldVisitSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<FieldVisitServiceItemResponse> AddServiceItemAsync(Guid visitId, AddServiceItemRequest r, CancellationToken ct = default);
+    Task<FieldVisitReportResponse> UpdateReportAsync(Guid visitId, UpdateFieldVisitReportRequest r, CancellationToken ct = default);
+    Task<FieldVisitResponse> UpdateStatusAsync(Guid visitId, FieldVisitStatus status, CancellationToken ct = default);
+    Task<FieldVisitProductUsageResponse> AddProductUsageAsync(Guid visitId, AddProductUsageRequest r, Guid? performedById, CancellationToken ct = default);
+    Task<FieldVisitAttachmentResponse> AddAttachmentAsync(Guid visitId, AddAttachmentRequest r, CancellationToken ct = default);
+    Task<FieldVisitBiosecurityResponse> SetBiosecurityAsync(Guid visitId, SetBiosecurityRequest r, CancellationToken ct = default);
+    Task<FieldVisitSummaryResponse> SummaryAsync(Guid id, CancellationToken ct = default);
 }
 
 internal static class FieldVisitMapping
@@ -447,12 +450,12 @@ public sealed class FieldVisitService : IFieldVisitService
         _clock = clock;
     }
 
-    private async Task<FieldVisit> RequireAsync(long id, CancellationToken ct, string? message = null) =>
+    private async Task<FieldVisit> RequireAsync(Guid id, CancellationToken ct, string? message = null) =>
         await _db.FieldVisits.Include(v => v.Companions).FirstOrDefaultAsync(v => v.Id == id, ct)
         ?? throw new InvalidArgumentException(message ?? "FieldVisit no encontrado: id=" + id);
 
-    public async Task<PaginatedResponse<FieldVisitSummaryResponse>> ListAsync(int page, int size, string? q, FieldVisitStatus? status, long? vetId,
-        long? farmId, long? zoneId, long? vehicleId, DateTime? from, DateTime? to, CancellationToken ct = default)
+    public async Task<PaginatedResponse<FieldVisitSummaryResponse>> ListAsync(int page, int size, string? q, FieldVisitStatus? status, Guid? vetId,
+        Guid? farmId, Guid? zoneId, Guid? vehicleId, DateTime? from, DateTime? to, CancellationToken ct = default)
     {
         IQueryable<FieldVisit> query = _db.FieldVisits.AsNoTracking().WithSummary();
         if (!string.IsNullOrWhiteSpace(q))
@@ -463,17 +466,25 @@ public sealed class FieldVisitService : IFieldVisitService
                                      EF.Functions.ILike(v.Farm != null && v.Farm.Zone != null ? v.Farm.Zone.Name : "", like));
         }
         if (status is not null) query = query.Where(v => v.Status == status);
-        if (vetId is > 0) query = query.Where(v => v.FieldVetId == vetId);
-        if (farmId is > 0) query = query.Where(v => v.FarmId == farmId);
-        if (zoneId is > 0) query = query.Where(v => v.ZoneId == zoneId || (v.Farm != null && v.Farm.ZoneId == zoneId));
-        if (vehicleId is > 0) query = query.Where(v => v.VehicleId == vehicleId);
-        if (from is not null) query = query.Where(v => v.ScheduledDateTime >= from);
-        if (to is not null) query = query.Where(v => v.ScheduledDateTime <= to);
+        if (Ids.Has(vetId)) query = query.Where(v => v.FieldVetId == vetId);
+        if (Ids.Has(farmId)) query = query.Where(v => v.FarmId == farmId);
+        if (Ids.Has(zoneId)) query = query.Where(v => v.ZoneId == zoneId || (v.Farm != null && v.Farm.ZoneId == zoneId));
+        if (Ids.Has(vehicleId)) query = query.Where(v => v.VehicleId == vehicleId);
+        if (from is { } f0)
+        {
+            DateTime fromUtc = _clock.AsUtc(f0);
+            query = query.Where(v => v.ScheduledDateTime >= fromUtc);
+        }
+        if (to is { } t0)
+        {
+            DateTime toUtc = _clock.AsUtc(t0);
+            query = query.Where(v => v.ScheduledDateTime <= toUtc);
+        }
         return (await query.OrderByDescending(v => v.ScheduledDateTime).ThenByDescending(v => v.Id).ToPageAsync(page, size, ct)).Map(FieldVisitMapping.ToSummary);
     }
 
     /// <summary>El detalle siempre incluye su reporte (se crea vacío la primera vez).</summary>
-    public Task<FieldVisitResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public Task<FieldVisitResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             await RequireAsync(id, ct);
@@ -482,27 +493,27 @@ public sealed class FieldVisitService : IFieldVisitService
             return FieldVisitMapping.ToResponse(await _db.FieldVisits.AsNoTracking().Full().FirstAsync(v => v.Id == id, ct));
         }, ct);
 
-    public async Task<FieldVisitSummaryResponse> SummaryAsync(long id, CancellationToken ct = default) =>
+    public async Task<FieldVisitSummaryResponse> SummaryAsync(Guid id, CancellationToken ct = default) =>
         FieldVisitMapping.ToSummary(await _db.FieldVisits.AsNoTracking().WithSummary().FirstAsync(v => v.Id == id, ct));
 
-    private async Task<FieldVisitReport> EnsureReportAsync(long visitId, CancellationToken ct)
+    private async Task<FieldVisitReport> EnsureReportAsync(Guid visitId, CancellationToken ct)
     {
         await _db.Database.ExecuteSqlRawAsync(
-            "INSERT INTO field_visit_report (field_visit_id) VALUES (@v) ON CONFLICT (field_visit_id) DO NOTHING",
-            new object[] { new Npgsql.NpgsqlParameter("v", visitId) }, ct);
+            "INSERT INTO field_visit_report (id, field_visit_id) VALUES (@id, @v) ON CONFLICT (field_visit_id) DO NOTHING",
+            new object[] { new Npgsql.NpgsqlParameter("id", Ids.New()), new Npgsql.NpgsqlParameter("v", visitId) }, ct);
         return await _db.FieldVisitReports.FirstAsync(r => r.FieldVisitId == visitId, ct);
     }
 
-    private void SyncCompanions(FieldVisit visit, IEnumerable<long?>? companionIds)
+    private void SyncCompanions(FieldVisit visit, IEnumerable<Guid?>? companionIds)
     {
-        var desired = (companionIds ?? Enumerable.Empty<long?>()).Where(id => id is not null && id != visit.FieldVetId).Select(id => id!.Value).ToHashSet();
+        var desired = (companionIds ?? Enumerable.Empty<Guid?>()).Where(id => id is not null && id != visit.FieldVetId).Select(id => id!.Value).ToHashSet();
         foreach (FieldVisitCompanion c in visit.Companions.Where(c => !desired.Contains(c.EmployeeId)).ToList())
         {
             visit.Companions.Remove(c);
             _db.FieldVisitCompanions.Remove(c);
         }
         var existing = visit.Companions.Select(c => c.EmployeeId).ToHashSet();
-        foreach (long id in desired.Where(id => !existing.Contains(id)))
+        foreach (Guid id in desired.Where(id => !existing.Contains(id)))
             visit.Companions.Add(new FieldVisitCompanion { FieldVisit = visit, EmployeeId = id });
     }
 
@@ -542,7 +553,7 @@ public sealed class FieldVisitService : IFieldVisitService
             return FieldVisitMapping.ToResponse(await _db.FieldVisits.AsNoTracking().Full().FirstAsync(v => v.Id == visit.Id, ct));
         }, ct);
 
-    public Task<FieldVisitResponse> UpdateAsync(long id, UpdateFieldVisitRequest r, CancellationToken ct = default) =>
+    public Task<FieldVisitResponse> UpdateAsync(Guid id, UpdateFieldVisitRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             FieldVisit visit = await RequireAsync(id, ct);
@@ -563,7 +574,7 @@ public sealed class FieldVisitService : IFieldVisitService
             return FieldVisitMapping.ToResponse(await _db.FieldVisits.AsNoTracking().Full().FirstAsync(v => v.Id == id, ct));
         }, ct);
 
-    public Task<FieldVisitSummaryResponse> DeleteAsync(long id, CancellationToken ct = default) =>
+    public Task<FieldVisitSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             FieldVisit visit = await _db.FieldVisits.WithSummary().FirstOrDefaultAsync(v => v.Id == id, ct)
@@ -576,7 +587,7 @@ public sealed class FieldVisitService : IFieldVisitService
             return summary;
         }, ct);
 
-    public Task<FieldVisitServiceItemResponse> AddServiceItemAsync(long visitId, AddServiceItemRequest r, CancellationToken ct = default) =>
+    public Task<FieldVisitServiceItemResponse> AddServiceItemAsync(Guid visitId, AddServiceItemRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             FieldVisit visit = await RequireAsync(visitId, ct, "Visita no encontrada: id=" + visitId);
@@ -591,7 +602,7 @@ public sealed class FieldVisitService : IFieldVisitService
                 FieldVisitId = visit.Id, ClinicalService = service, Quantity = r.Quantity!.Value, UnitPrice = r.UnitPrice!.Value,
                 PerformedBy = performer, Notes = FieldText.TrimToNull(r.Notes),
             };
-            foreach (long animalId in (r.AnimalIds ?? new()).Distinct())
+            foreach (Guid animalId in (r.AnimalIds ?? new()).Distinct())
             {
                 var animal = await _db.Animals.FirstOrDefaultAsync(a => a.Id == animalId, ct) ?? throw new InvalidArgumentException("Animal no encontrado: id=" + animalId);
                 item.Animals.Add(new FieldVisitServiceAnimal { ServiceItem = item, Animal = animal });
@@ -616,7 +627,7 @@ public sealed class FieldVisitService : IFieldVisitService
             return FieldVisitMapping.ToServiceItem(item);
         }, ct);
 
-    public Task<FieldVisitReportResponse> UpdateReportAsync(long visitId, UpdateFieldVisitReportRequest r, CancellationToken ct = default) =>
+    public Task<FieldVisitReportResponse> UpdateReportAsync(Guid visitId, UpdateFieldVisitReportRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             await RequireAsync(visitId, ct, "Visita no encontrada: id=" + visitId);
@@ -626,12 +637,12 @@ public sealed class FieldVisitService : IFieldVisitService
             if (r.Findings.IsPresent) report.Findings = FieldText.TrimToNull(r.Findings.Value);
             if (r.Diagnoses.IsPresent) report.Diagnoses = FieldText.TrimToNull(r.Diagnoses.Value);
             if (r.Recommendations.IsPresent) report.Recommendations = FieldText.TrimToNull(r.Recommendations.Value);
-            report.UpdatedAt = _clock.Now;
+            report.UpdatedAt = _clock.UtcNow;
             await _db.SaveChangesAsync(ct);
             return FieldVisitMapping.ToReport(report);
         }, ct);
 
-    public Task<FieldVisitResponse> UpdateStatusAsync(long visitId, FieldVisitStatus status, CancellationToken ct = default) =>
+    public Task<FieldVisitResponse> UpdateStatusAsync(Guid visitId, FieldVisitStatus status, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             FieldVisit visit = await RequireAsync(visitId, ct, "Visita no encontrada: id=" + visitId);
@@ -644,13 +655,13 @@ public sealed class FieldVisitService : IFieldVisitService
         }, ct);
 
     /// <summary>El insumo sale del stock del vehículo (bloqueado por fila: dos consumos a la vez no lo dejan en negativo).</summary>
-    public Task<FieldVisitProductUsageResponse> AddProductUsageAsync(long visitId, AddProductUsageRequest r, long? performedById, CancellationToken ct = default) =>
+    public Task<FieldVisitProductUsageResponse> AddProductUsageAsync(Guid visitId, AddProductUsageRequest r, Guid? performedById, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             FieldVisit visit = await RequireAsync(visitId, ct, "Visita no encontrada");
             AssertOpen(visit);
             Product product = await _db.Products.FirstOrDefaultAsync(p => p.Id == r.ProductId, ct) ?? throw new NotFoundException("Producto no encontrado");
-            long vehicleId = r.VehicleId ?? visit.VehicleId ?? throw new InvalidArgumentException("Se requiere un vehículo para el consumo de insumos.");
+            Guid vehicleId = r.VehicleId ?? visit.VehicleId ?? throw new InvalidArgumentException("Se requiere un vehículo para el consumo de insumos.");
             Vehicle vehicle = await _db.Vehicles.FirstOrDefaultAsync(v => v.Id == vehicleId, ct) ?? throw new NotFoundException("Vehículo no encontrado");
             ProductVehicleStock stock = await VehicleStockLock.LockOrCreateAsync(_db, vehicleId, product, product.UnitType, ct);
             if (r.Unit is not null && stock.Unit != r.Unit)
@@ -663,7 +674,7 @@ public sealed class FieldVisitService : IFieldVisitService
             {
                 MovementType = StockMovementType.CONSUMPTION, ProductId = product.Id, QuantityDelta = -Math.Abs(quantity),
                 FromType = StockLocationType.VEHICLE, ToType = StockLocationType.FIELD, VehicleId = vehicleId, FieldVisitId = visit.Id,
-                CreatedById = performedById, Unit = stock.Unit, CreatedAt = _clock.Now, Notes = r.Notes,
+                CreatedById = performedById, Unit = stock.Unit, CreatedAt = _clock.UtcNow, Notes = r.Notes,
             });
             var usage = new FieldVisitProductUsage
             {
@@ -675,7 +686,7 @@ public sealed class FieldVisitService : IFieldVisitService
             return FieldVisitMapping.ToProductUsage(usage);
         }, ct);
 
-    public async Task<FieldVisitAttachmentResponse> AddAttachmentAsync(long visitId, AddAttachmentRequest r, CancellationToken ct = default)
+    public async Task<FieldVisitAttachmentResponse> AddAttachmentAsync(Guid visitId, AddAttachmentRequest r, CancellationToken ct = default)
     {
         var attachment = new FieldVisitAttachment { FieldVisitId = visitId, FileName = r.FileName!, FileUrl = r.FileUrl!, MimeType = r.MimeType };
         _db.FieldVisitAttachments.Add(attachment);
@@ -683,7 +694,7 @@ public sealed class FieldVisitService : IFieldVisitService
         return new FieldVisitAttachmentResponse(attachment.Id, attachment.FileName, attachment.FileUrl, attachment.MimeType);
     }
 
-    public async Task<FieldVisitBiosecurityResponse> SetBiosecurityAsync(long visitId, SetBiosecurityRequest r, CancellationToken ct = default)
+    public async Task<FieldVisitBiosecurityResponse> SetBiosecurityAsync(Guid visitId, SetBiosecurityRequest r, CancellationToken ct = default)
     {
         FieldVisit visit = await _db.FieldVisits.Include(v => v.Biosecurity).FirstOrDefaultAsync(v => v.Id == visitId, ct)
             ?? throw new InvalidArgumentException("Visita no encontrada");
@@ -704,12 +715,12 @@ public sealed class FieldVisitService : IFieldVisitService
 public interface IFieldTaskService
 {
     Task<PaginatedResponse<FieldTaskSummaryResponse>> ListAsync(int page, int size, string? q, FieldTaskStatus? status, string? priority,
-        long? assignedToId, long? farmId, long? zoneId, DateTime? dueFrom, DateTime? dueTo, CancellationToken ct = default);
-    Task<FieldTaskResponse> GetAsync(long id, CancellationToken ct = default);
-    Task<List<FieldTaskResponse>> CreateAsync(CreateFieldTaskRequest r, long? createdById, CancellationToken ct = default);
-    Task<FieldTaskResponse> UpdateAsync(long id, UpdateFieldTaskRequest r, CancellationToken ct = default);
-    Task<FieldTaskSummaryResponse> DeleteAsync(long id, CancellationToken ct = default);
-    Task<FieldVisitSummaryResponse> AssignAsync(long taskId, AssignFieldTaskRequest r, long? assignedById, CancellationToken ct = default);
+        Guid? assignedToId, Guid? farmId, Guid? zoneId, DateTime? dueFrom, DateTime? dueTo, CancellationToken ct = default);
+    Task<FieldTaskResponse> GetAsync(Guid id, CancellationToken ct = default);
+    Task<List<FieldTaskResponse>> CreateAsync(CreateFieldTaskRequest r, Guid? createdById, CancellationToken ct = default);
+    Task<FieldTaskResponse> UpdateAsync(Guid id, UpdateFieldTaskRequest r, CancellationToken ct = default);
+    Task<FieldTaskSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<FieldVisitSummaryResponse> AssignAsync(Guid taskId, AssignFieldTaskRequest r, Guid? assignedById, CancellationToken ct = default);
 }
 
 public sealed class FieldTaskService : IFieldTaskService
@@ -744,11 +755,11 @@ public sealed class FieldTaskService : IFieldTaskService
             s.DueAt, s.CreatedFieldVisitId, s.CreatedFieldVisitStatus, s.VehicleId, s.VehicleName, t.Description);
     }
 
-    private async Task<FieldTask> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<FieldTask> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new InvalidArgumentException("Tarea no encontrada");
 
     public async Task<PaginatedResponse<FieldTaskSummaryResponse>> ListAsync(int page, int size, string? q, FieldTaskStatus? status,
-        string? priority, long? assignedToId, long? farmId, long? zoneId, DateTime? dueFrom, DateTime? dueTo, CancellationToken ct = default)
+        string? priority, Guid? assignedToId, Guid? farmId, Guid? zoneId, DateTime? dueFrom, DateTime? dueTo, CancellationToken ct = default)
     {
         IQueryable<FieldTask> query = Full().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(q))
@@ -758,29 +769,37 @@ public sealed class FieldTaskService : IFieldTaskService
         }
         if (status is not null) query = query.Where(t => t.Status == status);
         if (priority is not null) query = query.Where(t => t.Priority == priority);
-        if (assignedToId is > 0) query = query.Where(t => t.AssignedToId == assignedToId);
-        if (farmId is > 0) query = query.Where(t => t.FarmId == farmId);
-        if (zoneId is > 0) query = query.Where(t => t.ZoneId == zoneId || t.Farm.ZoneId == zoneId);
-        if (dueFrom is not null) query = query.Where(t => t.DueAt >= dueFrom);
-        if (dueTo is not null) query = query.Where(t => t.DueAt <= dueTo);
+        if (Ids.Has(assignedToId)) query = query.Where(t => t.AssignedToId == assignedToId);
+        if (Ids.Has(farmId)) query = query.Where(t => t.FarmId == farmId);
+        if (Ids.Has(zoneId)) query = query.Where(t => t.ZoneId == zoneId || t.Farm.ZoneId == zoneId);
+        if (dueFrom is { } f0)
+        {
+            DateTime fromUtc = _clock.AsUtc(f0);
+            query = query.Where(t => t.DueAt >= fromUtc);
+        }
+        if (dueTo is { } t0)
+        {
+            DateTime toUtc = _clock.AsUtc(t0);
+            query = query.Where(t => t.DueAt <= toUtc);
+        }
         return (await query.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id).ToPageAsync(page, size, ct)).Map(Summary);
     }
 
-    public async Task<FieldTaskResponse> GetAsync(long id, CancellationToken ct = default) => Response(await RequireAsync(id, ct));
+    public async Task<FieldTaskResponse> GetAsync(Guid id, CancellationToken ct = default) => Response(await RequireAsync(id, ct));
 
     /// <summary>Una tarea por cada finca seleccionada.</summary>
-    public Task<List<FieldTaskResponse>> CreateAsync(CreateFieldTaskRequest r, long? createdById, CancellationToken ct = default) =>
+    public Task<List<FieldTaskResponse>> CreateAsync(CreateFieldTaskRequest r, Guid? createdById, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             if (r.FarmIds is null || r.FarmIds.Count == 0) throw new InvalidArgumentException("Debe seleccionar al menos una finca para la planificación.");
             var tasks = new List<FieldTask>();
-            foreach (long farmId in r.FarmIds)
+            foreach (Guid farmId in r.FarmIds)
             {
                 Farm farm = await _db.Farms.FirstOrDefaultAsync(f => f.Id == farmId, ct) ?? throw new InvalidArgumentException("Finca no encontrada: id=" + farmId);
                 tasks.Add(new FieldTask
                 {
                     Title = r.Title!.Trim(), FarmId = farm.Id, ZoneId = r.ZoneId ?? farm.ZoneId, Description = r.Description, Priority = r.Priority!,
-                    Status = r.Status ?? FieldTaskStatus.PENDING, DueAt = r.DueAt, CreatedById = createdById, CreatedAt = _clock.Now,
+                    Status = r.Status ?? FieldTaskStatus.PENDING, DueAt = r.DueAt, CreatedById = createdById, CreatedAt = _clock.UtcNow,
                 });
             }
             _db.FieldTasks.AddRange(tasks);
@@ -790,7 +809,7 @@ public sealed class FieldTaskService : IFieldTaskService
             return (await Full().AsNoTracking().Where(t => ids.Contains(t.Id)).OrderBy(t => t.Id).ToListAsync(ct)).Select(Response).ToList();
         }, ct);
 
-    public Task<FieldTaskResponse> UpdateAsync(long id, UpdateFieldTaskRequest r, CancellationToken ct = default) =>
+    public Task<FieldTaskResponse> UpdateAsync(Guid id, UpdateFieldTaskRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             FieldTask task = await RequireAsync(id, ct);
@@ -810,7 +829,7 @@ public sealed class FieldTaskService : IFieldTaskService
             return await GetAsync(id, ct);
         }, ct);
 
-    public async Task<FieldTaskSummaryResponse> DeleteAsync(long id, CancellationToken ct = default)
+    public async Task<FieldTaskSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         FieldTask task = await RequireAsync(id, ct);
         var summary = Summary(task);
@@ -820,13 +839,13 @@ public sealed class FieldTaskService : IFieldTaskService
     }
 
     /// <summary>Asignar una tarea crea su visita de campo y deja la tarea como ASSIGNED (una sola visita por tarea).</summary>
-    public Task<FieldVisitSummaryResponse> AssignAsync(long taskId, AssignFieldTaskRequest r, long? assignedById, CancellationToken ct = default) =>
+    public Task<FieldVisitSummaryResponse> AssignAsync(Guid taskId, AssignFieldTaskRequest r, Guid? assignedById, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             FieldTask task = (await _db.FieldTasks.FromSqlInterpolated($"SELECT * FROM field_tasks WHERE id = {taskId} FOR UPDATE").ToListAsync(ct)).FirstOrDefault()
                              ?? throw new InvalidArgumentException("Tarea no encontrada");
             if (task.CreatedFieldVisitId is not null) throw new BusinessRuleException("La tarea ya tiene una visita asignada.");
-            long? farmZone = await _db.Farms.Where(f => f.Id == task.FarmId).Select(f => f.ZoneId).FirstAsync(ct);
+            Guid? farmZone = await _db.Farms.Where(f => f.Id == task.FarmId).Select(f => f.ZoneId).FirstAsync(ct);
             FieldVisitResponse visit = await _visits.CreateAsync(new CreateFieldVisitRequest
             {
                 FarmId = task.FarmId, ZoneId = task.ZoneId ?? farmZone, FieldVetId = r.FieldVetId, VehicleId = r.VehicleId,

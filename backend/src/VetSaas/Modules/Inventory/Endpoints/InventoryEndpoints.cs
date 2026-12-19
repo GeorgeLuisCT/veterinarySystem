@@ -16,22 +16,22 @@ public static class InventoryEndpoints
 
         categories.MapGet("/", async (ICategoryProductService s, CancellationToken ct) => Results.Ok(await s.GetAllAsync(ct)));
 
-        categories.MapGet("/get", async (long id, ICategoryProductService s, CancellationToken ct) =>
+        categories.MapGet("/get", async (Guid id, ICategoryProductService s, CancellationToken ct) =>
             await s.GetByIdAsync(id, ct) is { } category ? Results.Ok(category) : Results.NotFound());
 
         categories.MapPost("/", async (CategoryProductRequest request, ICategoryProductService s, CancellationToken ct) =>
             Results.Ok(await s.SaveAsync(request, ct))).Validate<CategoryProductRequest>();
 
-        categories.MapPut("/update-name", async (long id, string name, ICategoryProductService s, CancellationToken ct) =>
+        categories.MapPut("/update-name", async (Guid id, string name, ICategoryProductService s, CancellationToken ct) =>
             await s.UpdateNameAsync(id, name, ct) is { } category ? Results.Ok(category) : Results.NotFound());
 
-        categories.MapDelete("/soft", async (long id, ICategoryProductService s, CancellationToken ct) =>
+        categories.MapDelete("/soft", async (Guid id, ICategoryProductService s, CancellationToken ct) =>
             await s.SetActiveAsync(id, false, ct) ? Results.NoContent() : Results.NotFound());
 
-        categories.MapDelete("/hard", async (long id, ICategoryProductService s, CancellationToken ct) =>
+        categories.MapDelete("/hard", async (Guid id, ICategoryProductService s, CancellationToken ct) =>
             await s.HardDeleteAsync(id, ct) ? Results.NoContent() : Results.NotFound());
 
-        categories.MapPut("/restore", async (long id, ICategoryProductService s, CancellationToken ct) =>
+        categories.MapPut("/restore", async (Guid id, ICategoryProductService s, CancellationToken ct) =>
             await s.SetActiveAsync(id, true, ct) ? Results.Ok() : Results.NotFound());
 
         // ---- Productos ----
@@ -41,38 +41,38 @@ public static class InventoryEndpoints
             Results.Ok(await s.CreateAsync(request, ct)))
             .Validate<ProductCreateRequest>();
 
-        products.MapGet("/get", async (long id, IProductService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+        products.MapGet("/get", async (Guid id, IProductService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
 
-        products.MapPost("/by-ids", async (List<long> ids, IProductService s, CancellationToken ct) =>
+        products.MapPost("/by-ids", async (List<Guid> ids, IProductService s, CancellationToken ct) =>
             Results.Ok(await s.GetManyAsync(ids, ct)));
 
         products.MapGet("/", async (IProductService s, CancellationToken ct, int page = 0, int size = 10, string? q = null,
-                long? categoryId = null, long? branchId = null, bool? active = null, string? presentation = null,
+                Guid? categoryId = null, Guid? branchId = null, bool? active = null, string? presentation = null,
                 ProductUnitType? unitType = null, string? route = null, bool? hasSaleModes = null,
                 bool? availableOnly = null, bool? minStockAlertOnly = null) =>
             Results.Ok(await s.ListAsync(new ProductListFilter(page, size, q, categoryId, branchId, active, presentation, unitType,
                 route, hasSaleModes, availableOnly, minStockAlertOnly), ct)));
 
-        products.MapGet("/quick-search", async (string name, IProductService s, CancellationToken ct, long? branchId = null) =>
+        products.MapGet("/quick-search", async (string name, IProductService s, CancellationToken ct, Guid? branchId = null) =>
             Results.Ok(await s.QuickSearchAsync(name, branchId, ct)));
 
         products.MapPut("/update", async (ProductUpdateRequest request, IProductService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(request, ct)))
             .Validate<ProductUpdateRequest>();
 
-        products.MapDelete("/soft-delete", async (long id, IProductService s, CancellationToken ct, long? branchId = null) =>
+        products.MapDelete("/soft-delete", async (Guid id, IProductService s, CancellationToken ct, Guid? branchId = null) =>
         {
             await s.SoftDeleteAsync(id, branchId, ct);
             return Results.Ok(new MessageResponse("Producto desavilitado correctamente"));
         });
 
-        products.MapDelete("/hard-delete", async (long id, IProductService s, CancellationToken ct) =>
+        products.MapDelete("/hard-delete", async (Guid id, IProductService s, CancellationToken ct) =>
         {
             await s.HardDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Producto eliminado permanentemente"));
         });
 
-        products.MapPut("/restore", async (long id, IProductService s, CancellationToken ct, long? branchId = null) =>
+        products.MapPut("/restore", async (Guid id, IProductService s, CancellationToken ct, Guid? branchId = null) =>
             Results.Ok(await s.RestoreAsync(id, branchId, ct)));
 
         // ---- Proveedores ----
@@ -82,7 +82,7 @@ public static class InventoryEndpoints
             Results.Ok(await s.CreateAsync(request, ct)))
             .Validate<SupplierCreateRequest>();
 
-        suppliers.MapGet("/get", async (long id, ISupplierService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+        suppliers.MapGet("/get", async (Guid id, ISupplierService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
 
         suppliers.MapGet("/", async (ISupplierService s, CancellationToken ct, int page = 0, int size = 10, bool? active = null,
                 string? supplierType = null, string? q = null) =>
@@ -95,19 +95,19 @@ public static class InventoryEndpoints
             Results.Ok(await s.UpdateAsync(request, ct)))
             .Validate<SupplierUpdateRequest>();
 
-        suppliers.MapDelete("/soft-delete", async (long id, ISupplierService s, CancellationToken ct) =>
+        suppliers.MapDelete("/soft-delete", async (Guid id, ISupplierService s, CancellationToken ct) =>
         {
             await s.SetActiveAsync(id, false, ct);
             return Results.Ok(new MessageResponse("Proveedor desactivado correctamente"));
         });
 
-        suppliers.MapDelete("/hard-delete", async (long id, ISupplierService s, CancellationToken ct) =>
+        suppliers.MapDelete("/hard-delete", async (Guid id, ISupplierService s, CancellationToken ct) =>
         {
             await s.HardDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Proveedor eliminado permanentemente"));
         });
 
-        suppliers.MapPut("/restore", async (long id, ISupplierService s, CancellationToken ct) =>
+        suppliers.MapPut("/restore", async (Guid id, ISupplierService s, CancellationToken ct) =>
             Results.Ok(await s.SetActiveAsync(id, true, ct)));
 
         // ---- Movimientos y kardex ----
@@ -126,18 +126,18 @@ public static class InventoryEndpoints
             .Validate<AdjustmentCreateRequest>();
 
         movements.MapGet("/", async (IInventoryMovementService s, CancellationToken ct, int page = 0, int size = 10,
-                long? branchId = null, QueryList<InventoryMovementType>? types = null, DateOnly? startDate = null, DateOnly? endDate = null) =>
+                Guid? branchId = null, QueryList<InventoryMovementType>? types = null, DateOnly? startDate = null, DateOnly? endDate = null) =>
             Results.Ok(await s.ListAsync(page, size, branchId, types, startDate, endDate, ct)));
 
-        movements.MapGet("/{id:long}", async (long id, IInventoryMovementService s, CancellationToken ct) =>
+        movements.MapGet("/{id:guid}", async (Guid id, IInventoryMovementService s, CancellationToken ct) =>
             Results.Ok(await s.GetAsync(id, ct)));
 
-        movements.MapGet("/kardex-history", async (long productId, IInventoryMovementService s, CancellationToken ct,
-                int page = 0, int size = 10, long? branchId = null, long? batchId = null, DateOnly? startDate = null,
+        movements.MapGet("/kardex-history", async (Guid productId, IInventoryMovementService s, CancellationToken ct,
+                int page = 0, int size = 10, Guid? branchId = null, Guid? batchId = null, DateOnly? startDate = null,
                 DateOnly? endDate = null) =>
             Results.Ok(await s.GetKardexHistoryAsync(page, size, productId, branchId, batchId, startDate, endDate, ct)));
 
-        movements.MapGet("/batches/search", async (long productId, string query, IInventoryMovementService s, CancellationToken ct) =>
+        movements.MapGet("/batches/search", async (Guid productId, string query, IInventoryMovementService s, CancellationToken ct) =>
             Results.Ok(await s.SearchBatchesAsync(productId, query, ct)));
     }
 }

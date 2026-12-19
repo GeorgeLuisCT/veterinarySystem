@@ -17,9 +17,9 @@ internal static class Text
 // Servicios clínicos
 // =====================================================================================================
 
-public sealed record BranchActivationInput(long? BranchId, bool? Active);
-public sealed record BranchStateResponse(long BranchId, string BranchName, bool Active);
-public sealed record ClinicalServiceRequiredProductResponse(long Id, string Name, string Sku);
+public sealed record BranchActivationInput(Guid? BranchId, bool? Active);
+public sealed record BranchStateResponse(Guid BranchId, string BranchName, bool Active);
+public sealed record ClinicalServiceRequiredProductResponse(Guid Id, string Name, string Sku);
 
 public record CreateClinicalServiceRequest
 {
@@ -30,7 +30,7 @@ public record CreateClinicalServiceRequest
     public int? ReminderPeriod { get; init; }
     public TimeUnit? ReminderPeriodUnit { get; init; }
     public HashSet<string?>? RequiredSampleTypes { get; init; }
-    public HashSet<long?>? RequiredProductIds { get; init; }
+    public HashSet<Guid?>? RequiredProductIds { get; init; }
     public List<BranchActivationInput>? Branches { get; init; }
 }
 
@@ -52,25 +52,25 @@ public class CreateClinicalServiceRequestValidator<T> : AbstractValidator<T> whe
 public sealed class CreateClinicalServiceValidator : CreateClinicalServiceRequestValidator<CreateClinicalServiceRequest>;
 public sealed class UpdateClinicalServiceValidator : CreateClinicalServiceRequestValidator<UpdateClinicalServiceRequest>;
 
-public record ClinicalServiceSummaryResponse(long Id, string Name, ClinicalServiceCategory ClinicalServiceCategory,
+public record ClinicalServiceSummaryResponse(Guid Id, string Name, ClinicalServiceCategory ClinicalServiceCategory,
     string? Description, decimal Price, IReadOnlyList<BranchStateResponse> Branches);
 
-public sealed record ClinicalServiceResponse(long Id, string Name, ClinicalServiceCategory ClinicalServiceCategory,
+public sealed record ClinicalServiceResponse(Guid Id, string Name, ClinicalServiceCategory ClinicalServiceCategory,
     string? Description, decimal Price, IReadOnlyList<BranchStateResponse> Branches, int? ReminderPeriod,
     TimeUnit? ReminderPeriodUnit, IReadOnlyCollection<string> RequiredSampleTypes,
     IReadOnlyList<ClinicalServiceRequiredProductResponse> RequiredProducts);
 
-public sealed record ClinicalServiceQuickSearchResponse(long Id, string Name, ClinicalServiceCategory Category, decimal Price);
+public sealed record ClinicalServiceQuickSearchResponse(Guid Id, string Name, ClinicalServiceCategory Category, decimal Price);
 
 public interface IClinicalServiceService
 {
-    Task<PaginatedResponse<ClinicalServiceSummaryResponse>> ListAsync(int page, int size, string? q, ClinicalServiceCategory? category, long branchIdOrZero, CancellationToken ct = default);
-    Task<ClinicalServiceResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PaginatedResponse<ClinicalServiceSummaryResponse>> ListAsync(int page, int size, string? q, ClinicalServiceCategory? category, Guid branchIdOrZero, CancellationToken ct = default);
+    Task<ClinicalServiceResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<ClinicalServiceResponse> CreateAsync(CreateClinicalServiceRequest r, CancellationToken ct = default);
-    Task<ClinicalServiceResponse> UpdateAsync(long id, UpdateClinicalServiceRequest r, CancellationToken ct = default);
-    Task<ClinicalServiceSummaryResponse> DeleteAsync(long id, CancellationToken ct = default);
-    Task<ClinicalServiceSummaryResponse> SetBranchActivationAsync(long id, long branchId, bool active, CancellationToken ct = default);
-    Task<List<ClinicalServiceQuickSearchResponse>> QuickSearchAsync(string? name, long? branchId, ClinicalServiceCategory? category, CancellationToken ct = default);
+    Task<ClinicalServiceResponse> UpdateAsync(Guid id, UpdateClinicalServiceRequest r, CancellationToken ct = default);
+    Task<ClinicalServiceSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<ClinicalServiceSummaryResponse> SetBranchActivationAsync(Guid id, Guid branchId, bool active, CancellationToken ct = default);
+    Task<List<ClinicalServiceQuickSearchResponse>> QuickSearchAsync(string? name, Guid? branchId, ClinicalServiceCategory? category, CancellationToken ct = default);
 }
 
 public sealed class ClinicalServiceService : IClinicalServiceService
@@ -84,7 +84,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
         .Include(s => s.RequiredProducts)
         .AsSplitQuery();
 
-    private async Task<ClinicalService> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<ClinicalService> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(s => s.Id == id, ct)
         ?? throw new InvalidArgumentException("ClinicalService no encontrado: id=" + id);
 
@@ -99,7 +99,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
         s.RequiredProducts.OrderBy(p => p.Id).Select(p => new ClinicalServiceRequiredProductResponse(p.Id, p.Name, p.Sku)).ToList());
 
     public async Task<PaginatedResponse<ClinicalServiceSummaryResponse>> ListAsync(int page, int size, string? q,
-        ClinicalServiceCategory? category, long branchIdOrZero, CancellationToken ct = default)
+        ClinicalServiceCategory? category, Guid branchIdOrZero, CancellationToken ct = default)
     {
         IQueryable<ClinicalService> query = _db.ClinicalServices.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(q))
@@ -108,18 +108,18 @@ public sealed class ClinicalServiceService : IClinicalServiceService
             query = query.Where(s => EF.Functions.ILike(s.Name, like) || EF.Functions.ILike(s.Description ?? "", like));
         }
         if (category is not null) query = query.Where(s => s.ClinicalServiceCategory == category);
-        if (branchIdOrZero != 0) query = query.Where(s => s.BranchLinks.Any(l => l.BranchId == branchIdOrZero));
+        if (branchIdOrZero != Guid.Empty) query = query.Where(s => s.BranchLinks.Any(l => l.BranchId == branchIdOrZero));
 
         page = Math.Max(page, 0);
         size = Math.Max(size, 1);
         long total = await query.LongCountAsync(ct);
-        List<long> ids = await query.OrderBy(s => s.Name).ThenBy(s => s.Id).Skip(page * size).Take(size).Select(s => s.Id).ToListAsync(ct);
+        List<Guid> ids = await query.OrderBy(s => s.Name).ThenBy(s => s.Id).Skip(page * size).Take(size).Select(s => s.Id).ToListAsync(ct);
         var rows = await Full().AsNoTracking().Where(s => ids.Contains(s.Id)).ToListAsync(ct);
         return PaginatedResponse<ClinicalServiceSummaryResponse>.Of(
             rows.OrderBy(s => ids.IndexOf(s.Id)).Select(ToSummary).ToList(), total, page, size);
     }
 
-    public async Task<ClinicalServiceResponse> GetAsync(long id, CancellationToken ct = default) => ToResponse(await RequireAsync(id, ct));
+    public async Task<ClinicalServiceResponse> GetAsync(Guid id, CancellationToken ct = default) => ToResponse(await RequireAsync(id, ct));
 
     public Task<ClinicalServiceResponse> CreateAsync(CreateClinicalServiceRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
@@ -136,7 +136,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
             return ToResponse(service);
         }, ct);
 
-    public Task<ClinicalServiceResponse> UpdateAsync(long id, UpdateClinicalServiceRequest r, CancellationToken ct = default) =>
+    public Task<ClinicalServiceResponse> UpdateAsync(Guid id, UpdateClinicalServiceRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             ClinicalService service = await RequireAsync(id, ct);
@@ -163,7 +163,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
             .Select(v => v!).Distinct().ToList();
     }
 
-    private async Task SyncRequiredProductsAsync(ClinicalService service, HashSet<long?>? requested, CancellationToken ct)
+    private async Task SyncRequiredProductsAsync(ClinicalService service, HashSet<Guid?>? requested, CancellationToken ct)
     {
         service.RequiredProducts.Clear();
         var ids = (requested ?? new()).Where(id => id is not null).Select(id => id!.Value).ToHashSet();
@@ -177,7 +177,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
     /// <summary>El servicio queda enlazado a todas las sucursales; activo solo donde se indicó.</summary>
     private async Task SyncBranchLinksAsync(ClinicalService service, List<BranchActivationInput>? inputs, CancellationToken ct)
     {
-        var requested = new Dictionary<long, bool>();
+        var requested = new Dictionary<Guid, bool>();
         foreach (BranchActivationInput input in inputs ?? new())
             if (input.BranchId is not null) requested[input.BranchId.Value] = input.Active == true;
         List<Branch> branches = await _db.Branches.ToListAsync(ct);
@@ -192,7 +192,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
         }
     }
 
-    public Task<ClinicalServiceSummaryResponse> DeleteAsync(long id, CancellationToken ct = default) =>
+    public Task<ClinicalServiceSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             ClinicalService service = await RequireAsync(id, ct);
@@ -202,7 +202,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
             return summary;
         }, ct);
 
-    public Task<ClinicalServiceSummaryResponse> SetBranchActivationAsync(long id, long branchId, bool active, CancellationToken ct = default) =>
+    public Task<ClinicalServiceSummaryResponse> SetBranchActivationAsync(Guid id, Guid branchId, bool active, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             ClinicalService service = await RequireAsync(id, ct);
@@ -219,10 +219,10 @@ public sealed class ClinicalServiceService : IClinicalServiceService
             return ToSummary(service);
         }, ct);
 
-    public async Task<List<ClinicalServiceQuickSearchResponse>> QuickSearchAsync(string? name, long? branchId,
+    public async Task<List<ClinicalServiceQuickSearchResponse>> QuickSearchAsync(string? name, Guid? branchId,
         ClinicalServiceCategory? category, CancellationToken ct = default)
     {
-        long? branch = branchId is null or 0 ? null : branchId;
+        Guid? branch = !Ids.Has(branchId) ? null : branchId;
         IQueryable<ClinicalService> query = _db.ClinicalServices.AsNoTracking()
             .Where(s => s.BranchLinks.Any(l => (branch == null || l.BranchId == branch) && l.IsActive));
         if (branch is not null) query = query.Where(s => s.BranchLinks.Any(l => l.BranchId == branch));
@@ -241,7 +241,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
 // Planes de salud
 // =====================================================================================================
 
-public sealed record HealthPlanServiceItemRequest(long? ClinicalServiceId, int? Quantity, string? Notes);
+public sealed record HealthPlanServiceItemRequest(Guid? ClinicalServiceId, int? Quantity, string? Notes);
 
 public record CreateHealthPlanRequest
 {
@@ -270,7 +270,7 @@ public class HealthPlanRequestValidator<T> : AbstractValidator<T> where T : Crea
         RuleFor(r => r.ServiceItems).Must(items =>
         {
             if (items is null) return false;
-            var seen = new HashSet<long>();
+            var seen = new HashSet<Guid>();
             return items.All(i => i?.ClinicalServiceId is not null && seen.Add(i.ClinicalServiceId.Value));
         }).WithMessage("Cada servicio clínico solo puede agregarse una vez.");
     }
@@ -279,18 +279,18 @@ public class HealthPlanRequestValidator<T> : AbstractValidator<T> where T : Crea
 public sealed class CreateHealthPlanValidator : HealthPlanRequestValidator<CreateHealthPlanRequest>;
 public sealed class UpdateHealthPlanValidator : HealthPlanRequestValidator<UpdateHealthPlanRequest>;
 
-public sealed record HealthPlanServiceItemResponse(long Id, long ClinicalServiceId, string ClinicalServiceName, int Quantity, string? Notes);
+public sealed record HealthPlanServiceItemResponse(Guid Id, Guid ClinicalServiceId, string ClinicalServiceName, int Quantity, string? Notes);
 
-public sealed record HealthPlanResponse(long Id, string Name, string? Description, decimal Price, string? Notes,
+public sealed record HealthPlanResponse(Guid Id, string Name, string? Description, decimal Price, string? Notes,
     IReadOnlyList<HealthPlanServiceItemResponse> ServiceItems);
 
 public interface IHealthPlanService
 {
     Task<PaginatedResponse<HealthPlanResponse>> ListAsync(int page, int size, string? q, CancellationToken ct = default);
-    Task<HealthPlanResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<HealthPlanResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<HealthPlanResponse> CreateAsync(CreateHealthPlanRequest r, CancellationToken ct = default);
-    Task<HealthPlanResponse> UpdateAsync(long id, UpdateHealthPlanRequest r, CancellationToken ct = default);
-    Task<HealthPlanResponse> DeleteAsync(long id, CancellationToken ct = default);
+    Task<HealthPlanResponse> UpdateAsync(Guid id, UpdateHealthPlanRequest r, CancellationToken ct = default);
+    Task<HealthPlanResponse> DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class HealthPlanService : IHealthPlanService
@@ -305,7 +305,7 @@ public sealed class HealthPlanService : IHealthPlanService
         p.ServiceItems.OrderBy(i => i.Id).Select(i => new HealthPlanServiceItemResponse(i.Id, i.ClinicalServiceId,
             i.ClinicalService.Name, i.Quantity, i.Notes)).ToList());
 
-    private async Task<HealthPlan> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<HealthPlan> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw new InvalidArgumentException("HealthPlan no encontrado: id=" + id);
 
     public async Task<PaginatedResponse<HealthPlanResponse>> ListAsync(int page, int size, string? q, CancellationToken ct = default)
@@ -321,7 +321,7 @@ public sealed class HealthPlanService : IHealthPlanService
         return result.Map(ToResponse);
     }
 
-    public async Task<HealthPlanResponse> GetAsync(long id, CancellationToken ct = default) => ToResponse(await RequireAsync(id, ct));
+    public async Task<HealthPlanResponse> GetAsync(Guid id, CancellationToken ct = default) => ToResponse(await RequireAsync(id, ct));
 
     public Task<HealthPlanResponse> CreateAsync(CreateHealthPlanRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
@@ -337,7 +337,7 @@ public sealed class HealthPlanService : IHealthPlanService
             return ToResponse(plan);
         }, ct);
 
-    public Task<HealthPlanResponse> UpdateAsync(long id, UpdateHealthPlanRequest r, CancellationToken ct = default) =>
+    public Task<HealthPlanResponse> UpdateAsync(Guid id, UpdateHealthPlanRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             HealthPlan plan = await RequireAsync(id, ct);
@@ -378,7 +378,7 @@ public sealed class HealthPlanService : IHealthPlanService
             });
     }
 
-    public Task<HealthPlanResponse> DeleteAsync(long id, CancellationToken ct = default) =>
+    public Task<HealthPlanResponse> DeleteAsync(Guid id, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             HealthPlan plan = await RequireAsync(id, ct);
@@ -393,7 +393,7 @@ public sealed class HealthPlanService : IHealthPlanService
 // Plantillas de receta
 // =====================================================================================================
 
-public sealed record PrescriptionTemplateMedicationRequest(long? ProductId, string? CustomMedicationName, decimal? DosageAmount,
+public sealed record PrescriptionTemplateMedicationRequest(Guid? ProductId, string? CustomMedicationName, decimal? DosageAmount,
     ProductUnitType? DosageUnit, int? FrequencyValue, FrequencyUnit? FrequencyUnit, int? DurationValue, TimeUnit? DurationUnit,
     string? Instructions);
 
@@ -435,25 +435,25 @@ public class PrescriptionTemplateRequestValidator<T> : AbstractValidator<T> wher
 public sealed class CreatePrescriptionTemplateValidator : PrescriptionTemplateRequestValidator<CreatePrescriptionTemplateRequest>;
 public sealed class UpdatePrescriptionTemplateValidator : PrescriptionTemplateRequestValidator<UpdatePrescriptionTemplateRequest>;
 
-public sealed record PrescriptionTemplateMedicationResponse(long Id, long? ProductId, string? ProductName, string? CustomMedicationName,
+public sealed record PrescriptionTemplateMedicationResponse(Guid Id, Guid? ProductId, string? ProductName, string? CustomMedicationName,
     decimal DosageAmount, ProductUnitType? DosageUnit, int FrequencyValue, FrequencyUnit FrequencyUnit, int DurationValue,
     TimeUnit DurationUnit, string? Instructions);
 
-public sealed record PrescriptionTemplateResponse(long Id, string Name, string Purpose, string? Notes,
+public sealed record PrescriptionTemplateResponse(Guid Id, string Name, string Purpose, string? Notes,
     IReadOnlyList<PrescriptionTemplateMedicationResponse> Medications);
 
-public sealed record PrescriptionTemplateSummaryResponse(long Id, string Name, string Purpose, int MedicationCount);
+public sealed record PrescriptionTemplateSummaryResponse(Guid Id, string Name, string Purpose, int MedicationCount);
 
-public sealed record PrescriptionTemplateQuickSearchResponse(long Id, string Name, string Purpose, string NotesSnippet, int MedicationsCount);
+public sealed record PrescriptionTemplateQuickSearchResponse(Guid Id, string Name, string Purpose, string NotesSnippet, int MedicationsCount);
 
 public interface IPrescriptionTemplateService
 {
     Task<PaginatedResponse<PrescriptionTemplateResponse>> ListAsync(int page, int size, string? q, CancellationToken ct = default);
-    Task<PrescriptionTemplateResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PrescriptionTemplateResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<List<PrescriptionTemplateQuickSearchResponse>> QuickSearchAsync(string? query, CancellationToken ct = default);
     Task<PrescriptionTemplateResponse> CreateAsync(CreatePrescriptionTemplateRequest r, CancellationToken ct = default);
-    Task<PrescriptionTemplateResponse> UpdateAsync(long id, UpdatePrescriptionTemplateRequest r, CancellationToken ct = default);
-    Task<PrescriptionTemplateSummaryResponse> DeleteAsync(long id, CancellationToken ct = default);
+    Task<PrescriptionTemplateResponse> UpdateAsync(Guid id, UpdatePrescriptionTemplateRequest r, CancellationToken ct = default);
+    Task<PrescriptionTemplateSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class PrescriptionTemplateService : IPrescriptionTemplateService
@@ -469,7 +469,7 @@ public sealed class PrescriptionTemplateService : IPrescriptionTemplateService
             m.CustomMedicationName, m.DosageAmount, m.DosageUnit, m.FrequencyValue, m.FrequencyUnit, m.DurationValue,
             m.DurationUnit, m.Instructions)).ToList());
 
-    private async Task<PrescriptionTemplate> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<PrescriptionTemplate> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new InvalidArgumentException("PrescriptionTemplate no encontrado: id=" + id);
 
     public async Task<PaginatedResponse<PrescriptionTemplateResponse>> ListAsync(int page, int size, string? q, CancellationToken ct = default)
@@ -486,7 +486,7 @@ public sealed class PrescriptionTemplateService : IPrescriptionTemplateService
         return result.Map(ToResponse);
     }
 
-    public async Task<PrescriptionTemplateResponse> GetAsync(long id, CancellationToken ct = default) => ToResponse(await RequireAsync(id, ct));
+    public async Task<PrescriptionTemplateResponse> GetAsync(Guid id, CancellationToken ct = default) => ToResponse(await RequireAsync(id, ct));
 
     public async Task<List<PrescriptionTemplateQuickSearchResponse>> QuickSearchAsync(string? query, CancellationToken ct = default)
     {
@@ -519,7 +519,7 @@ public sealed class PrescriptionTemplateService : IPrescriptionTemplateService
             return ToResponse(template);
         }, ct);
 
-    public Task<PrescriptionTemplateResponse> UpdateAsync(long id, UpdatePrescriptionTemplateRequest r, CancellationToken ct = default) =>
+    public Task<PrescriptionTemplateResponse> UpdateAsync(Guid id, UpdatePrescriptionTemplateRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             PrescriptionTemplate template = await RequireAsync(id, ct);
@@ -579,7 +579,7 @@ public sealed class PrescriptionTemplateService : IPrescriptionTemplateService
         }
     }
 
-    public Task<PrescriptionTemplateSummaryResponse> DeleteAsync(long id, CancellationToken ct = default) =>
+    public Task<PrescriptionTemplateSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             PrescriptionTemplate template = await RequireAsync(id, ct);
@@ -594,8 +594,8 @@ public sealed class PrescriptionTemplateService : IPrescriptionTemplateService
 // Pruebas de laboratorio
 // =====================================================================================================
 
-public sealed record LaboratoryActivationInput(long? LaboratoryId, bool? Active);
-public sealed record LaboratoryStateResponse(long LaboratoryId, string LaboratoryName, bool Active);
+public sealed record LaboratoryActivationInput(Guid? LaboratoryId, bool? Active);
+public sealed record LaboratoryStateResponse(Guid LaboratoryId, string LaboratoryName, bool Active);
 
 public sealed record CreateLaboratoryTestParameterRequest(string? Name, LabValueType? ValueType, string? Unit, string? AllowedOptions,
     double? RefMin, double? RefMax, string? RefText, int? Decimals);
@@ -637,30 +637,30 @@ public class LaboratoryTestRequestValidator<T> : AbstractValidator<T> where T : 
 public sealed class CreateLaboratoryTestValidator : LaboratoryTestRequestValidator<CreateLaboratoryTestRequest>;
 public sealed class UpdateLaboratoryTestValidator : LaboratoryTestRequestValidator<UpdateLaboratoryTestRequest>;
 
-public sealed record LaboratoryTestParameterResponse(long Id, string Name, LabValueType ValueType, string Unit, string? AllowedOptions,
+public sealed record LaboratoryTestParameterResponse(Guid Id, string Name, LabValueType ValueType, string Unit, string? AllowedOptions,
     double? RefMin, double? RefMax, string? RefText, int? Decimals)
 {
     public static LaboratoryTestParameterResponse From(LaboratoryTestParameter p) =>
         new(p.Id, p.Name, p.ValueType, p.Unit, p.AllowedOptions, p.RefMin, p.RefMax, p.RefText, p.Decimals);
 }
 
-public record LaboratoryTestSummaryResponse(long Id, string Code, string Name, decimal Price, bool Active,
+public record LaboratoryTestSummaryResponse(Guid Id, string Code, string Name, decimal Price, bool Active,
     IReadOnlyList<LaboratoryStateResponse> Laboratories);
 
-public sealed record LaboratoryTestResponse(long Id, string Code, string Name, decimal Price, bool Active,
+public sealed record LaboratoryTestResponse(Guid Id, string Code, string Name, decimal Price, bool Active,
     IReadOnlyList<LaboratoryStateResponse> Laboratories, string? Description, IReadOnlyList<LaboratoryTestParameterResponse> Parameters);
 
-public sealed record LaboratoryTestQuickSearchResponse(long Id, string Code, string Name, decimal Price);
+public sealed record LaboratoryTestQuickSearchResponse(Guid Id, string Code, string Name, decimal Price);
 
 public interface ILaboratoryTestService
 {
-    Task<PaginatedResponse<LaboratoryTestSummaryResponse>> ListAsync(int page, int size, string? q, long? laboratoryId, CancellationToken ct = default);
-    Task<LaboratoryTestResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<PaginatedResponse<LaboratoryTestSummaryResponse>> ListAsync(int page, int size, string? q, Guid? laboratoryId, CancellationToken ct = default);
+    Task<LaboratoryTestResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<LaboratoryTestResponse> CreateAsync(CreateLaboratoryTestRequest r, CancellationToken ct = default);
-    Task<LaboratoryTestResponse> UpdateAsync(long id, UpdateLaboratoryTestRequest r, CancellationToken ct = default);
-    Task<LaboratoryTestSummaryResponse> SetLaboratoryActivationAsync(long id, long laboratoryId, bool active, CancellationToken ct = default);
-    Task<LaboratoryTestSummaryResponse> DeleteAsync(long id, CancellationToken ct = default);
-    Task<List<LaboratoryTestQuickSearchResponse>> QuickSearchAsync(string? name, long? laboratoryId, CancellationToken ct = default);
+    Task<LaboratoryTestResponse> UpdateAsync(Guid id, UpdateLaboratoryTestRequest r, CancellationToken ct = default);
+    Task<LaboratoryTestSummaryResponse> SetLaboratoryActivationAsync(Guid id, Guid laboratoryId, bool active, CancellationToken ct = default);
+    Task<LaboratoryTestSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<List<LaboratoryTestQuickSearchResponse>> QuickSearchAsync(string? name, Guid? laboratoryId, CancellationToken ct = default);
 }
 
 public sealed class LaboratoryTestService : ILaboratoryTestService
@@ -674,7 +674,7 @@ public sealed class LaboratoryTestService : ILaboratoryTestService
         .Include(t => t.LaboratoryLinks).ThenInclude(l => l.Laboratory)
         .AsSplitQuery();
 
-    private async Task<LaboratoryTest> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<LaboratoryTest> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new InvalidArgumentException("LaboratoryTest no encontrado: id=" + id);
 
     private static List<LaboratoryStateResponse> Labs(LaboratoryTest t) => t.LaboratoryLinks.OrderBy(l => l.LaboratoryId)
@@ -685,7 +685,7 @@ public sealed class LaboratoryTestService : ILaboratoryTestService
     private static LaboratoryTestResponse ToResponse(LaboratoryTest t) => new(t.Id, t.Code, t.Name, t.Price, t.Active, Labs(t),
         t.Description, t.Parameters.OrderBy(p => p.Id).Select(LaboratoryTestParameterResponse.From).ToList());
 
-    public async Task<PaginatedResponse<LaboratoryTestSummaryResponse>> ListAsync(int page, int size, string? q, long? laboratoryId,
+    public async Task<PaginatedResponse<LaboratoryTestSummaryResponse>> ListAsync(int page, int size, string? q, Guid? laboratoryId,
         CancellationToken ct = default)
     {
         IQueryable<LaboratoryTest> query = Full().AsNoTracking();
@@ -694,12 +694,12 @@ public sealed class LaboratoryTestService : ILaboratoryTestService
             string like = $"%{q.Trim()}%";
             query = query.Where(t => EF.Functions.ILike(t.Name, like) || EF.Functions.ILike(t.Code, like));
         }
-        if (laboratoryId is > 0) query = query.Where(t => t.LaboratoryLinks.Any(l => l.LaboratoryId == laboratoryId && l.IsActive));
+        if (Ids.Has(laboratoryId)) query = query.Where(t => t.LaboratoryLinks.Any(l => l.LaboratoryId == laboratoryId && l.IsActive));
         var result = await query.OrderBy(t => t.Name).ThenBy(t => t.Id).ToPageAsync(page, size, ct);
         return result.Map(ToSummary);
     }
 
-    public async Task<LaboratoryTestResponse> GetAsync(long id, CancellationToken ct = default) => ToResponse(await RequireAsync(id, ct));
+    public async Task<LaboratoryTestResponse> GetAsync(Guid id, CancellationToken ct = default) => ToResponse(await RequireAsync(id, ct));
 
     public Task<LaboratoryTestResponse> CreateAsync(CreateLaboratoryTestRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
@@ -715,7 +715,7 @@ public sealed class LaboratoryTestService : ILaboratoryTestService
             return ToResponse(test);
         }, ct);
 
-    public Task<LaboratoryTestResponse> UpdateAsync(long id, UpdateLaboratoryTestRequest r, CancellationToken ct = default) =>
+    public Task<LaboratoryTestResponse> UpdateAsync(Guid id, UpdateLaboratoryTestRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             LaboratoryTest test = await RequireAsync(id, ct);
@@ -749,7 +749,7 @@ public sealed class LaboratoryTestService : ILaboratoryTestService
 
     private async Task SyncLaboratoriesAsync(LaboratoryTest test, List<LaboratoryActivationInput>? inputs, CancellationToken ct)
     {
-        var requested = new Dictionary<long, bool>();
+        var requested = new Dictionary<Guid, bool>();
         foreach (LaboratoryActivationInput input in inputs ?? new())
             if (input.LaboratoryId is not null) requested[input.LaboratoryId.Value] = input.Active == true;
         var labs = await _db.Laboratories.ToListAsync(ct);
@@ -764,7 +764,7 @@ public sealed class LaboratoryTestService : ILaboratoryTestService
         }
     }
 
-    public Task<LaboratoryTestSummaryResponse> SetLaboratoryActivationAsync(long id, long laboratoryId, bool active, CancellationToken ct = default) =>
+    public Task<LaboratoryTestSummaryResponse> SetLaboratoryActivationAsync(Guid id, Guid laboratoryId, bool active, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             LaboratoryTest test = await RequireAsync(id, ct);
@@ -781,7 +781,7 @@ public sealed class LaboratoryTestService : ILaboratoryTestService
             return ToSummary(test);
         }, ct);
 
-    public Task<LaboratoryTestSummaryResponse> DeleteAsync(long id, CancellationToken ct = default) =>
+    public Task<LaboratoryTestSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             LaboratoryTest test = await RequireAsync(id, ct);
@@ -791,9 +791,9 @@ public sealed class LaboratoryTestService : ILaboratoryTestService
             return summary;
         }, ct);
 
-    public async Task<List<LaboratoryTestQuickSearchResponse>> QuickSearchAsync(string? name, long? laboratoryId, CancellationToken ct = default)
+    public async Task<List<LaboratoryTestQuickSearchResponse>> QuickSearchAsync(string? name, Guid? laboratoryId, CancellationToken ct = default)
     {
-        long? lab = laboratoryId is null or 0 ? null : laboratoryId;
+        Guid? lab = !Ids.Has(laboratoryId) ? null : laboratoryId;
         IQueryable<LaboratoryTest> query = _db.LaboratoryTests.AsNoTracking().Where(t => t.Active);
         if (lab is not null) query = query.Where(t => t.LaboratoryLinks.Any(l => l.LaboratoryId == lab && l.IsActive));
         if (!string.IsNullOrWhiteSpace(name))

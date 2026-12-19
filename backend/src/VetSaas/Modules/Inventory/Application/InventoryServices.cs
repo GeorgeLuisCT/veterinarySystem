@@ -14,8 +14,8 @@ namespace VetSaas.Modules.Inventory.Application;
 /// </summary>
 public interface IPurchasePayableRegistrar
 {
-    Task RegisterPurchasePayableAsync(long supplierId, string description, DateTime issueDate, decimal totalAmount,
-        decimal? upfrontPayment, long? treasuryAccountId, string paymentDescription, CancellationToken ct = default);
+    Task RegisterPurchasePayableAsync(Guid supplierId, string description, DateTime issueDate, decimal totalAmount,
+        decimal? upfrontPayment, Guid? treasuryAccountId, string paymentDescription, CancellationToken ct = default);
 }
 
 // ---- Categorías ----
@@ -23,11 +23,11 @@ public interface IPurchasePayableRegistrar
 public interface ICategoryProductService
 {
     Task<List<CategoryProductResponse>> GetAllAsync(CancellationToken ct = default);
-    Task<CategoryProductResponse?> GetByIdAsync(long id, CancellationToken ct = default);
+    Task<CategoryProductResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<CategoryProductResponse> SaveAsync(CategoryProductRequest request, CancellationToken ct = default);
-    Task<CategoryProductResponse?> UpdateNameAsync(long id, string name, CancellationToken ct = default);
-    Task<bool> SetActiveAsync(long id, bool active, CancellationToken ct = default);
-    Task<bool> HardDeleteAsync(long id, CancellationToken ct = default);
+    Task<CategoryProductResponse?> UpdateNameAsync(Guid id, string name, CancellationToken ct = default);
+    Task<bool> SetActiveAsync(Guid id, bool active, CancellationToken ct = default);
+    Task<bool> HardDeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class CategoryProductService : ICategoryProductService
@@ -39,7 +39,7 @@ public sealed class CategoryProductService : ICategoryProductService
     public async Task<List<CategoryProductResponse>> GetAllAsync(CancellationToken ct = default) =>
         (await _db.CategoryProducts.AsNoTracking().OrderBy(c => c.Id).ToListAsync(ct)).Select(CategoryProductResponse.From).ToList();
 
-    public async Task<CategoryProductResponse?> GetByIdAsync(long id, CancellationToken ct = default)
+    public async Task<CategoryProductResponse?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         CategoryProduct? category = await _db.CategoryProducts.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
         return category is null ? null : CategoryProductResponse.From(category);
@@ -53,7 +53,7 @@ public sealed class CategoryProductService : ICategoryProductService
         return CategoryProductResponse.From(category);
     }
 
-    public async Task<CategoryProductResponse?> UpdateNameAsync(long id, string name, CancellationToken ct = default)
+    public async Task<CategoryProductResponse?> UpdateNameAsync(Guid id, string name, CancellationToken ct = default)
     {
         CategoryProduct? category = await _db.CategoryProducts.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (category is null) return null;
@@ -62,7 +62,7 @@ public sealed class CategoryProductService : ICategoryProductService
         return CategoryProductResponse.From(category);
     }
 
-    public async Task<bool> SetActiveAsync(long id, bool active, CancellationToken ct = default)
+    public async Task<bool> SetActiveAsync(Guid id, bool active, CancellationToken ct = default)
     {
         CategoryProduct? category = await _db.CategoryProducts.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (category is null) return false;
@@ -71,7 +71,7 @@ public sealed class CategoryProductService : ICategoryProductService
         return true;
     }
 
-    public async Task<bool> HardDeleteAsync(long id, CancellationToken ct = default)
+    public async Task<bool> HardDeleteAsync(Guid id, CancellationToken ct = default)
     {
         CategoryProduct? category = await _db.CategoryProducts.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (category is null) return false;
@@ -86,12 +86,12 @@ public sealed class CategoryProductService : ICategoryProductService
 public interface ISupplierService
 {
     Task<SupplierSummaryResponse> CreateAsync(SupplierCreateRequest request, CancellationToken ct = default);
-    Task<SupplierResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<SupplierResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<PaginatedResponse<SupplierSummaryResponse>> ListAsync(int page, int size, bool? active, string? supplierType, string? q, CancellationToken ct = default);
     Task<List<SupplierQuickSearchResponse>> QuickSearchAsync(string? query, CancellationToken ct = default);
     Task<SupplierSummaryResponse> UpdateAsync(SupplierUpdateRequest request, CancellationToken ct = default);
-    Task<SupplierSummaryResponse> SetActiveAsync(long id, bool active, CancellationToken ct = default);
-    Task HardDeleteAsync(long id, CancellationToken ct = default);
+    Task<SupplierSummaryResponse> SetActiveAsync(Guid id, bool active, CancellationToken ct = default);
+    Task HardDeleteAsync(Guid id, CancellationToken ct = default);
 }
 
 public sealed class SupplierService : ISupplierService
@@ -100,7 +100,7 @@ public sealed class SupplierService : ISupplierService
 
     public SupplierService(TenantDbContext db) => _db = db;
 
-    private async Task<Supplier> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<Supplier> RequireAsync(Guid id, CancellationToken ct) =>
         await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == id, ct) ?? throw new NotFoundException("Proveedor no encontrado");
 
     private static void Apply(Supplier s, BaseSupplierRequest r)
@@ -127,7 +127,7 @@ public sealed class SupplierService : ISupplierService
         return SupplierSummaryResponse.From(supplier);
     }
 
-    public async Task<SupplierResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<SupplierResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         SupplierResponse.From(await RequireAsync(id, ct));
 
     public async Task<PaginatedResponse<SupplierSummaryResponse>> ListAsync(int page, int size, bool? active,
@@ -174,7 +174,7 @@ public sealed class SupplierService : ISupplierService
         return SupplierSummaryResponse.From(supplier);
     }
 
-    public async Task<SupplierSummaryResponse> SetActiveAsync(long id, bool active, CancellationToken ct = default)
+    public async Task<SupplierSummaryResponse> SetActiveAsync(Guid id, bool active, CancellationToken ct = default)
     {
         Supplier supplier = await RequireAsync(id, ct);
         supplier.Active = active;
@@ -182,7 +182,7 @@ public sealed class SupplierService : ISupplierService
         return SupplierSummaryResponse.From(supplier);
     }
 
-    public async Task HardDeleteAsync(long id, CancellationToken ct = default)
+    public async Task HardDeleteAsync(Guid id, CancellationToken ct = default)
     {
         Supplier supplier = await RequireAsync(id, ct);
         _db.Suppliers.Remove(supplier);
@@ -194,15 +194,15 @@ public sealed class SupplierService : ISupplierService
 
 public interface IInventoryMovementService
 {
-    Task<InventoryMovementResponse> CreatePurchaseAsync(PurchaseCreateRequest request, long employeeId, CancellationToken ct = default);
-    Task<InventoryMovementResponse> CreateTransferAsync(TransferCreateRequest request, long employeeId, CancellationToken ct = default);
-    Task<InventoryMovementResponse> CreateAdjustmentAsync(AdjustmentCreateRequest request, long employeeId, CancellationToken ct = default);
-    Task<PaginatedResponse<InventoryMovementSummaryResponse>> ListAsync(int page, int size, long? branchId,
+    Task<InventoryMovementResponse> CreatePurchaseAsync(PurchaseCreateRequest request, Guid employeeId, CancellationToken ct = default);
+    Task<InventoryMovementResponse> CreateTransferAsync(TransferCreateRequest request, Guid employeeId, CancellationToken ct = default);
+    Task<InventoryMovementResponse> CreateAdjustmentAsync(AdjustmentCreateRequest request, Guid employeeId, CancellationToken ct = default);
+    Task<PaginatedResponse<InventoryMovementSummaryResponse>> ListAsync(int page, int size, Guid? branchId,
         IReadOnlyCollection<InventoryMovementType>? types, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default);
-    Task<InventoryMovementResponse> GetAsync(long id, CancellationToken ct = default);
-    Task<PaginatedResponse<KardexMovementResponse>> GetKardexHistoryAsync(int page, int size, long productId, long? branchId,
-        long? batchId, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default);
-    Task<List<ProductBatchSearchResponse>> SearchBatchesAsync(long productId, string? query, CancellationToken ct = default);
+    Task<InventoryMovementResponse> GetAsync(Guid id, CancellationToken ct = default);
+    Task<PaginatedResponse<KardexMovementResponse>> GetKardexHistoryAsync(int page, int size, Guid productId, Guid? branchId,
+        Guid? batchId, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default);
+    Task<List<ProductBatchSearchResponse>> SearchBatchesAsync(Guid productId, string? query, CancellationToken ct = default);
 }
 
 public sealed class InventoryMovementService : IInventoryMovementService
@@ -221,7 +221,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
         _clock = clock;
     }
 
-    public Task<InventoryMovementResponse> CreatePurchaseAsync(PurchaseCreateRequest request, long employeeId,
+    public Task<InventoryMovementResponse> CreatePurchaseAsync(PurchaseCreateRequest request, Guid employeeId,
         CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
@@ -256,7 +256,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
             await _payables.RegisterPurchasePayableAsync(
                 request.SupplierId!.Value,
                 request.Description ?? "Compra inventario #" + movement.Id,
-                request.Date ?? _clock.Now,
+                request.Date ?? _clock.UtcNow,
                 total,
                 payNow ? request.PaymentAmount : null,
                 payNow ? request.PaymentTreasuryAccountId : null,
@@ -265,7 +265,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
             return await GetAsync(movement.Id, ct);
         }, ct);
 
-    public Task<InventoryMovementResponse> CreateTransferAsync(TransferCreateRequest request, long employeeId,
+    public Task<InventoryMovementResponse> CreateTransferAsync(TransferCreateRequest request, Guid employeeId,
         CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
@@ -274,7 +274,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
             var movement = new InventoryMovement
             {
                 Type = InventoryMovementType.TRANSFER,
-                Date = _clock.NowIn(request.SourceBranchId),
+                Date = _clock.UtcNow,
                 SourceBranchId = request.SourceBranchId!.Value,
                 TargetBranchId = request.TargetBranchId!.Value,
                 EmployeeId = employeeId,
@@ -298,14 +298,14 @@ public sealed class InventoryMovementService : IInventoryMovementService
             return await GetAsync(movement.Id, ct);
         }, ct);
 
-    public Task<InventoryMovementResponse> CreateAdjustmentAsync(AdjustmentCreateRequest request, long employeeId,
+    public Task<InventoryMovementResponse> CreateAdjustmentAsync(AdjustmentCreateRequest request, Guid employeeId,
         CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             var movement = new InventoryMovement
             {
                 Type = InventoryMovementType.ADJUSTMENT,
-                Date = _clock.NowIn(request.BranchId),
+                Date = _clock.UtcNow,
                 SourceBranchId = request.BranchId!.Value,
                 EmployeeId = employeeId,
                 Description = request.Description,
@@ -329,7 +329,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
             return await GetAsync(movement.Id, ct);
         }, ct);
 
-    private async Task<ProductBatch> FindOrCreateBatchAsync(long productId, string batchNumber, DateOnly? expiration,
+    private async Task<ProductBatch> FindOrCreateBatchAsync(Guid productId, string batchNumber, DateOnly? expiration,
         CancellationToken ct)
     {
         ProductBatch? batch = await _db.ProductBatches.FirstOrDefaultAsync(b => b.ProductId == productId && b.BatchNumber == batchNumber, ct)
@@ -340,7 +340,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
         return batch;
     }
 
-    public async Task<PaginatedResponse<InventoryMovementSummaryResponse>> ListAsync(int page, int size, long? branchId,
+    public async Task<PaginatedResponse<InventoryMovementSummaryResponse>> ListAsync(int page, int size, Guid? branchId,
         IReadOnlyCollection<InventoryMovementType>? types, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default)
     {
         IQueryable<InventoryMovement> query = _db.InventoryMovements.AsNoTracking();
@@ -348,12 +348,12 @@ public sealed class InventoryMovementService : IInventoryMovementService
         if (types is { Count: > 0 }) query = query.Where(m => types.Contains(m.Type));
         if (startDate is not null)
         {
-            DateTime from = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime from = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(m => m.Date >= from);
         }
         if (endDate is not null)
         {
-            DateTime to = endDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            DateTime to = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
             query = query.Where(m => m.Date < to);
         }
         return await query.OrderByDescending(m => m.Date).ThenByDescending(m => m.Id)
@@ -364,7 +364,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
             .ToPageAsync(page, size, ct);
     }
 
-    public async Task<InventoryMovementResponse> GetAsync(long id, CancellationToken ct = default)
+    public async Task<InventoryMovementResponse> GetAsync(Guid id, CancellationToken ct = default)
     {
         InventoryMovement m = await _db.InventoryMovements.AsNoTracking()
                                   .Include(x => x.SourceBranch).Include(x => x.TargetBranch)
@@ -386,20 +386,20 @@ public sealed class InventoryMovementService : IInventoryMovementService
                 p.Quantity, p.UnitType, p.UnitCost)).ToList());
     }
 
-    public async Task<PaginatedResponse<KardexMovementResponse>> GetKardexHistoryAsync(int page, int size, long productId,
-        long? branchId, long? batchId, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default)
+    public async Task<PaginatedResponse<KardexMovementResponse>> GetKardexHistoryAsync(int page, int size, Guid productId,
+        Guid? branchId, Guid? batchId, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default)
     {
         IQueryable<KardexMovement> query = _db.KardexMovements.AsNoTracking().Where(k => k.ProductId == productId);
-        if (branchId is > 0) query = query.Where(k => k.BranchId == branchId);
+        if (Ids.Has(branchId)) query = query.Where(k => k.BranchId == branchId);
         if (batchId is not null) query = query.Where(k => k.BatchId == batchId);
         if (startDate is not null)
         {
-            DateTime from = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime from = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(k => k.Date >= from);
         }
         if (endDate is not null)
         {
-            DateTime to = endDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            DateTime to = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
             query = query.Where(k => k.Date < to);
         }
         return await query.OrderByDescending(k => k.Date).ThenByDescending(k => k.Id)
@@ -408,7 +408,7 @@ public sealed class InventoryMovementService : IInventoryMovementService
             .ToPageAsync(page, size, ct);
     }
 
-    public async Task<List<ProductBatchSearchResponse>> SearchBatchesAsync(long productId, string? query, CancellationToken ct = default)
+    public async Task<List<ProductBatchSearchResponse>> SearchBatchesAsync(Guid productId, string? query, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(query)) return new List<ProductBatchSearchResponse>();
         string like = $"%{query}%";

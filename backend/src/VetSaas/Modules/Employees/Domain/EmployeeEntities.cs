@@ -6,7 +6,7 @@ namespace VetSaas.Modules.Employees.Domain;
 [Table("employees")]
 public class Employee
 {
-    public long Id { get; set; }
+    public Guid Id { get; set; }
     public string FirstName { get; set; } = null!;
     public string LastName { get; set; } = null!;
     public string Email { get; set; } = null!;
@@ -25,10 +25,10 @@ public class Employee
 [Table("employee_branch")]
 public class EmployeeBranch
 {
-    public long Id { get; set; }
-    public long EmployeeId { get; set; }
+    public Guid Id { get; set; }
+    public Guid EmployeeId { get; set; }
     public Employee Employee { get; set; } = null!;
-    public long BranchId { get; set; }
+    public Guid BranchId { get; set; }
     public Branch Branch { get; set; } = null!;
     public bool Active { get; set; } = true;
 }

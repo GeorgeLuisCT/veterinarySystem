@@ -12,7 +12,7 @@ namespace VetSaas.Modules.Customers.Application;
 public record BaseCustomerRequest
 {
     public string? Name { get; init; }
-    public long? DocumentTypeId { get; init; }
+    public Guid? DocumentTypeId { get; init; }
     public string? DocumentNumber { get; init; }
     public string? PhoneNumber { get; init; }
     public string? Email { get; init; }
@@ -23,7 +23,7 @@ public sealed record CustomerCreateRequest : BaseCustomerRequest;
 
 public sealed record CustomerUpdateRequest : BaseCustomerRequest
 {
-    public long? Id { get; init; }
+    public Guid? Id { get; init; }
 }
 
 public abstract class BaseCustomerValidator<T> : AbstractValidator<T> where T : BaseCustomerRequest
@@ -51,14 +51,14 @@ public sealed class CustomerUpdateRequestValidator : BaseCustomerValidator<Custo
         RuleFor(r => r.Id).NotNull().WithMessage("El ID del cliente es obligatorio");
 }
 
-public sealed record DocumentTypeResponse(long Id, string Name, string? Abbreviation)
+public sealed record DocumentTypeResponse(Guid Id, string Name, string? Abbreviation)
 {
     public static DocumentTypeResponse From(DocumentType type) => new(type.Id, type.Name, type.Abbreviation);
 }
 
 /// <summary>Detalle del cliente; los campos sin valor no se envían.</summary>
 public sealed record CustomerResponse(
-    long Id,
+    Guid Id,
     string Name,
     DocumentTypeResponse? DocumentType,
     string DocumentNumber,
@@ -72,21 +72,21 @@ public sealed record CustomerResponse(
         customer.DocumentNumber, customer.PhoneNumber, customer.Email, customer.Address, customer.IsActive);
 }
 
-public sealed record CustomerSummaryResponse(long Id, string Name, string DocumentNumber, string DocumentTypeName,
+public sealed record CustomerSummaryResponse(Guid Id, string Name, string DocumentNumber, string DocumentTypeName,
     string? PhoneNumber, string? Email, bool IsActive);
 
-public sealed record CustomerQuickSearchResponse(long Id, string Name, string DocumentNumber);
+public sealed record CustomerQuickSearchResponse(Guid Id, string Name, string DocumentNumber);
 
 public interface ICustomerService
 {
     Task<CustomerSummaryResponse> CreateAsync(CustomerCreateRequest request, CancellationToken ct = default);
-    Task<CustomerResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<CustomerResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<PaginatedResponse<CustomerSummaryResponse>> ListAsync(int page, int size, bool? active, string? query, CancellationToken ct = default);
     Task<List<CustomerQuickSearchResponse>> QuickSearchAsync(string? query, CancellationToken ct = default);
     Task<CustomerSummaryResponse> UpdateAsync(CustomerUpdateRequest request, CancellationToken ct = default);
-    Task SetActiveAsync(long id, bool active, CancellationToken ct = default);
-    Task<CustomerSummaryResponse> RestoreAsync(long id, CancellationToken ct = default);
-    Task HardDeleteAsync(long id, CancellationToken ct = default);
+    Task SetActiveAsync(Guid id, bool active, CancellationToken ct = default);
+    Task<CustomerSummaryResponse> RestoreAsync(Guid id, CancellationToken ct = default);
+    Task HardDeleteAsync(Guid id, CancellationToken ct = default);
     Task<List<DocumentTypeResponse>> GetDocumentTypesAsync(CancellationToken ct = default);
 }
 
@@ -106,11 +106,11 @@ public sealed class CustomerService : ICustomerService
         c.Name, c.DocumentTypeId, c.DocumentNumber, c.PhoneNumber, c.Email, c.Address, c.IsActive,
     };
 
-    private async Task<Customer> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<Customer> RequireAsync(Guid id, CancellationToken ct) =>
         await _db.Customers.Include(c => c.DocumentType).FirstOrDefaultAsync(c => c.Id == id, ct)
         ?? throw new NotFoundException("Cliente no encontrado");
 
-    private async Task<DocumentType> RequireDocumentTypeAsync(long? id, CancellationToken ct) =>
+    private async Task<DocumentType> RequireDocumentTypeAsync(Guid? id, CancellationToken ct) =>
         await _db.DocumentTypes.FirstOrDefaultAsync(d => d.Id == id, ct)
         ?? throw new NotFoundException("Tipo de documento no encontrado");
 
@@ -143,7 +143,7 @@ public sealed class CustomerService : ICustomerService
         return Summary(customer);
     }
 
-    public async Task<CustomerResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<CustomerResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         CustomerResponse.From(await RequireAsync(id, ct));
 
     public async Task<PaginatedResponse<CustomerSummaryResponse>> ListAsync(int page, int size, bool? active, string? query,
@@ -195,7 +195,7 @@ public sealed class CustomerService : ICustomerService
         return Summary(customer);
     }
 
-    public async Task SetActiveAsync(long id, bool active, CancellationToken ct = default)
+    public async Task SetActiveAsync(Guid id, bool active, CancellationToken ct = default)
     {
         Customer customer = await RequireAsync(id, ct);
         if (customer.IsActive != active)
@@ -205,7 +205,7 @@ public sealed class CustomerService : ICustomerService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<CustomerSummaryResponse> RestoreAsync(long id, CancellationToken ct = default)
+    public async Task<CustomerSummaryResponse> RestoreAsync(Guid id, CancellationToken ct = default)
     {
         Customer customer = await RequireAsync(id, ct);
         if (!customer.IsActive)
@@ -216,7 +216,7 @@ public sealed class CustomerService : ICustomerService
         return Summary(customer);
     }
 
-    public async Task HardDeleteAsync(long id, CancellationToken ct = default)
+    public async Task HardDeleteAsync(Guid id, CancellationToken ct = default)
     {
         Customer customer = await RequireAsync(id, ct);
         _db.Customers.Remove(customer);

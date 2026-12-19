@@ -30,7 +30,7 @@ public sealed record TenantListItemResponse(
     DateTime CreatedAt);
 
 public sealed record TenantUserItemResponse(
-    long Id,
+    Guid Id,
     string LoginEmail,
     string EmployeeName,
     string Email,
@@ -38,7 +38,7 @@ public sealed record TenantUserItemResponse(
     bool IsActive);
 
 public sealed record TenantBranchItemResponse(
-    long Id,
+    Guid Id,
     string Name,
     string Location);
 
@@ -122,7 +122,7 @@ public interface IPlatformTenantService
     Task<TenantDetailResponse> ReactivateAsync(Guid id, CancellationToken ct = default);
     Task<TenantDetailResponse> ExtendTrialAsync(Guid id, int days, CancellationToken ct = default);
     Task RevokeSessionsAsync(Guid id, CancellationToken ct = default);
-    Task SetUserEnabledAsync(Guid tenantId, long userId, bool isEnabled, CancellationToken ct = default);
+    Task SetUserEnabledAsync(Guid tenantId, Guid userId, bool isEnabled, CancellationToken ct = default);
     Task<ImpersonateTenantResponse> ImpersonateAsync(Guid tenantId, string? reason, CancellationToken ct = default);
     Task<PlatformDashboardResponse> GetDashboardAsync(CancellationToken ct = default);
 }
@@ -437,7 +437,7 @@ public sealed class PlatformTenantService : IPlatformTenantService
             new { revokedAt }, ct);
     }
 
-    public async Task SetUserEnabledAsync(Guid tenantId, long userId, bool isEnabled, CancellationToken ct = default)
+    public async Task SetUserEnabledAsync(Guid tenantId, Guid userId, bool isEnabled, CancellationToken ct = default)
     {
         Tenant tenant = await RequireAsync(tenantId, ct);
         if (tenant.Status == TenantStatus.PROVISIONING)
@@ -478,7 +478,7 @@ public sealed class PlatformTenantService : IPlatformTenantService
             throw new BusinessRuleException("La empresa todavía se está creando");
 
         User target;
-        long? branchId;
+        Guid? branchId;
         await using (AsyncServiceScope scope = _scopes.CreateAsyncScope())
         {
             scope.ServiceProvider.GetRequiredService<ITenantContext>().Use(tenant.ToInfo());
@@ -496,7 +496,7 @@ public sealed class PlatformTenantService : IPlatformTenantService
             branchId = target.Employee.EmployeeBranches
                 .Where(eb => eb.Active)
                 .OrderBy(eb => eb.BranchId)
-                .Select(eb => (long?)eb.BranchId)
+                .Select(eb => (Guid?)eb.BranchId)
                 .FirstOrDefault();
 
             // También queda en el registro de la clínica: quién de soporte entró, como quién y por qué.
@@ -520,11 +520,12 @@ public sealed class PlatformTenantService : IPlatformTenantService
     public async Task<PlatformDashboardResponse> GetDashboardAsync(CancellationToken ct = default)
     {
         DateTime nowUtc = PlatformTime.UtcNow();
+        // Mes y días en la zona por defecto de la instalación; las marcas guardadas son UTC.
         DateTime nowLocal = _clock.Now;
-        DateTime monthStart = new(nowLocal.Year, nowLocal.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        DateTime monthStart = _clock.ToUtc(new DateTime(nowLocal.Year, nowLocal.Month, 1, 0, 0, 0, DateTimeKind.Unspecified));
         DateOnly today = DateOnly.FromDateTime(nowLocal);
         DateOnly from30Date = today.AddDays(-29);
-        DateTime from30 = from30Date.ToDateTime(TimeOnly.MinValue);
+        DateTime from30 = _clock.ToUtc(from30Date.ToDateTime(TimeOnly.MinValue));
 
         List<Tenant> all = await _db.Tenants.AsNoTracking().ToListAsync(ct);
 
@@ -544,7 +545,7 @@ public sealed class PlatformTenantService : IPlatformTenantService
 
         Dictionary<DateOnly, int> perDay = all
             .Where(t => t.CreatedAt >= from30)
-            .GroupBy(t => DateOnly.FromDateTime(t.CreatedAt))
+            .GroupBy(t => DateOnly.FromDateTime(_clock.ToLocal(t.CreatedAt)))
             .ToDictionary(g => g.Key, g => g.Count());
 
         List<SignupPointResponse> signupsLast30Days = Enumerable.Range(0, 30)

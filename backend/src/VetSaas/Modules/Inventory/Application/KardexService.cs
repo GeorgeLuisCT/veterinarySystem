@@ -41,24 +41,24 @@ public static class UnitConversion
 }
 
 public sealed record KardexRegistration(
-    long ProductId,
-    long BranchId,
-    long? BatchId,
+    Guid ProductId,
+    Guid BranchId,
+    Guid? BatchId,
     decimal Quantity,
     ProductUnitType? UnitType,
     KardexMovementType Type,
-    long OriginId,
+    Guid OriginId,
     string OriginType);
 
 public interface IKardexService
 {
     /// <summary>Registra un movimiento validando lote, sucursal habilitada y que el stock del lote no quede negativo.</summary>
     Task RegisterMovementAsync(KardexRegistration request, CancellationToken ct = default);
-    Task<decimal> GetCurrentStockAsync(long productId, long branchId, CancellationToken ct = default);
-    Task<decimal> ConvertToBaseUnitAsync(long productId, decimal quantity, ProductUnitType? unitType, CancellationToken ct = default);
-    Task<Dictionary<long, decimal>> GetStockForProductsAsync(IReadOnlyCollection<long> productIds, long? branchId, CancellationToken ct = default);
-    Task<Dictionary<long, Dictionary<long, decimal>>> GetAggregatedBranchStockAsync(IReadOnlyCollection<long> productIds, CancellationToken ct = default);
-    Task<Dictionary<long, decimal>> GetStockForProductByBatchAsync(long productId, long branchId, CancellationToken ct = default);
+    Task<decimal> GetCurrentStockAsync(Guid productId, Guid branchId, CancellationToken ct = default);
+    Task<decimal> ConvertToBaseUnitAsync(Guid productId, decimal quantity, ProductUnitType? unitType, CancellationToken ct = default);
+    Task<Dictionary<Guid, decimal>> GetStockForProductsAsync(IReadOnlyCollection<Guid> productIds, Guid? branchId, CancellationToken ct = default);
+    Task<Dictionary<Guid, Dictionary<Guid, decimal>>> GetAggregatedBranchStockAsync(IReadOnlyCollection<Guid> productIds, CancellationToken ct = default);
+    Task<Dictionary<Guid, decimal>> GetStockForProductByBatchAsync(Guid productId, Guid branchId, CancellationToken ct = default);
 }
 
 public sealed class KardexService : IKardexService
@@ -107,7 +107,7 @@ public sealed class KardexService : IKardexService
                 ProductId = product.Id,
                 BranchId = request.BranchId,
                 BatchId = request.BatchId.Value,
-                Date = _clock.NowIn(request.BranchId),
+                Date = _clock.UtcNow,
                 Type = request.Type,
                 Quantity = baseQuantity,
                 ResultingStock = resultingStock,
@@ -117,11 +117,11 @@ public sealed class KardexService : IKardexService
             await _db.SaveChangesAsync(ct);
         }, ct);
 
-    public async Task<decimal> GetCurrentStockAsync(long productId, long branchId, CancellationToken ct = default) =>
+    public async Task<decimal> GetCurrentStockAsync(Guid productId, Guid branchId, CancellationToken ct = default) =>
         await _db.KardexMovements.Where(k => k.ProductId == productId && k.BranchId == branchId)
             .SumAsync(k => (decimal?)k.Quantity, ct) ?? 0m;
 
-    public async Task<decimal> ConvertToBaseUnitAsync(long productId, decimal quantity, ProductUnitType? unitType,
+    public async Task<decimal> ConvertToBaseUnitAsync(Guid productId, decimal quantity, ProductUnitType? unitType,
         CancellationToken ct = default)
     {
         Product product = await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == productId, ct)
@@ -145,7 +145,7 @@ public sealed class KardexService : IKardexService
         return quantity * (decimal)mode.QuantityEquivalent;
     }
 
-    public async Task<Dictionary<long, decimal>> GetStockForProductsAsync(IReadOnlyCollection<long> productIds, long? branchId,
+    public async Task<Dictionary<Guid, decimal>> GetStockForProductsAsync(IReadOnlyCollection<Guid> productIds, Guid? branchId,
         CancellationToken ct = default)
     {
         IQueryable<KardexMovement> query = _db.KardexMovements.Where(k => productIds.Contains(k.ProductId));
@@ -155,8 +155,8 @@ public sealed class KardexService : IKardexService
             .ToDictionaryAsync(x => x.Key, x => x.Total, ct);
     }
 
-    public async Task<Dictionary<long, Dictionary<long, decimal>>> GetAggregatedBranchStockAsync(
-        IReadOnlyCollection<long> productIds, CancellationToken ct = default)
+    public async Task<Dictionary<Guid, Dictionary<Guid, decimal>>> GetAggregatedBranchStockAsync(
+        IReadOnlyCollection<Guid> productIds, CancellationToken ct = default)
     {
         var rows = await _db.KardexMovements.Where(k => productIds.Contains(k.ProductId))
             .GroupBy(k => new { k.ProductId, k.BranchId })
@@ -166,7 +166,7 @@ public sealed class KardexService : IKardexService
             .ToDictionary(g => g.Key, g => g.ToDictionary(r => r.BranchId, r => r.Total));
     }
 
-    public async Task<Dictionary<long, decimal>> GetStockForProductByBatchAsync(long productId, long branchId,
+    public async Task<Dictionary<Guid, decimal>> GetStockForProductByBatchAsync(Guid productId, Guid branchId,
         CancellationToken ct = default) =>
         await _db.KardexMovements.Where(k => k.ProductId == productId && k.BranchId == branchId)
             .GroupBy(k => k.BatchId)
@@ -180,10 +180,10 @@ public sealed class KardexService : IKardexService
 /// </summary>
 public interface IInventoryConsumptionService
 {
-    Task ConsumeAsync(long productId, long? branchId, decimal? quantity, ProductUnitType? unit, string originType, long originId,
+    Task ConsumeAsync(Guid productId, Guid? branchId, decimal? quantity, ProductUnitType? unit, string originType, Guid originId,
         CancellationToken ct = default);
     /// <summary>Devuelve lo que aún esté consumido para ese origen (consumos menos devoluciones previas): es idempotente.</summary>
-    Task RestoreAsync(string originType, long originId, CancellationToken ct = default);
+    Task RestoreAsync(string originType, Guid originId, CancellationToken ct = default);
 }
 
 public sealed class InventoryConsumptionService : IInventoryConsumptionService
@@ -200,15 +200,15 @@ public sealed class InventoryConsumptionService : IInventoryConsumptionService
         _clock = clock;
     }
 
-    public Task ConsumeAsync(long productId, long? branchId, decimal? quantity, ProductUnitType? unit, string originType,
-        long originId, CancellationToken ct = default) =>
+    public Task ConsumeAsync(Guid productId, Guid? branchId, decimal? quantity, ProductUnitType? unit, string originType,
+        Guid originId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             if (branchId is null) throw new BadRequestException("No se puede descontar inventario sin sucursal");
             if (quantity is null || quantity <= 0) throw new BadRequestException("La cantidad a consumir debe ser mayor a cero");
 
             decimal remaining = await _kardex.ConvertToBaseUnitAsync(productId, quantity.Value, unit, ct);
-            Dictionary<long, decimal> stockByBatch = await _kardex.GetStockForProductByBatchAsync(productId, branchId.Value, ct);
+            Dictionary<Guid, decimal> stockByBatch = await _kardex.GetStockForProductByBatchAsync(productId, branchId.Value, ct);
             // Lotes vencidos según el «hoy» de la sucursal que consume (ADR 0003 §5).
             DateOnly today = _clock.TodayIn(branchId);
             List<ProductBatch> batches = await _db.ProductBatches.AsNoTracking()
@@ -233,7 +233,7 @@ public sealed class InventoryConsumptionService : IInventoryConsumptionService
             }
         }, ct);
 
-    public Task RestoreAsync(string originType, long originId, CancellationToken ct = default) =>
+    public Task RestoreAsync(string originType, Guid originId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             string returnType = originType + ReturnSuffix;

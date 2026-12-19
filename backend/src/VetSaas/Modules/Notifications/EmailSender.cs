@@ -36,7 +36,7 @@ public sealed class OutboxEmailSender : IEmailSender
     public async Task<Guid> EnqueueAsync(DbContext db, string kind, string toEmail, string? toName, EmailContent content,
         string? tenantSlug = null, CancellationToken ct = default)
     {
-        Guid id = Guid.CreateVersion7();
+        Guid id = Ids.New();
         DateTime now = DateTime.UtcNow;
         // SQL explícito con la tabla calificada: sirve igual desde el contexto de plataforma que desde el de una empresa
         // (cuyo search_path apunta a su schema), y entra en la transacción que esté abierta en esa conexión.

@@ -12,13 +12,15 @@ public sealed class BranchClockTests
         public override DateTimeOffset GetUtcNow() => now;
     }
 
-    private sealed class Zones(Dictionary<long, string> zones) : IBranchTimeZoneSource
+    private sealed class Zones(Dictionary<Guid, string> zones) : IBranchTimeZoneSource
     {
-        public string? ZoneIdOf(long branchId) => zones.GetValueOrDefault(branchId);
+        public string? ZoneIdOf(Guid branchId) => zones.GetValueOrDefault(branchId);
     }
 
+    private static readonly Guid Lima = Guid.CreateVersion7(), Madrid = Guid.CreateVersion7(), Invented = Guid.CreateVersion7();
+
     private static BranchClock Clock(DateTimeOffset utcNow) => new(new FixedTime(utcNow),
-        new Zones(new() { [1] = "America/Lima", [2] = "Europe/Madrid", [3] = "Zona/Inventada" }),
+        new Zones(new() { [Lima] = "America/Lima", [Madrid] = "Europe/Madrid", [Invented] = "Zona/Inventada" }),
         new ConfigurationBuilder().Build());
 
     [Fact]
@@ -26,27 +28,27 @@ public sealed class BranchClockTests
     {
         // 04:59 UTC del 20 = 23:59 del 19 en Lima (UTC-5); en Madrid ya es el 20.
         BranchClock clock = Clock(new DateTimeOffset(2026, 12, 20, 4, 59, 0, TimeSpan.Zero));
-        Assert.Equal(new DateOnly(2026, 12, 19), clock.TodayIn(1));
-        Assert.Equal(new DateTime(2026, 12, 19, 23, 59, 0), clock.NowIn(1));
-        Assert.Equal(new DateOnly(2026, 12, 20), clock.TodayIn(2));
+        Assert.Equal(new DateOnly(2026, 12, 19), clock.TodayIn(Lima));
+        Assert.Equal(new DateTime(2026, 12, 19, 23, 59, 0), clock.NowIn(Lima));
+        Assert.Equal(new DateOnly(2026, 12, 20), clock.TodayIn(Madrid));
         // Con «UTC.Date» se habría tomado el 20 para Lima: es justo el error que evita IBranchClock.
-        Assert.NotEqual(DateOnly.FromDateTime(clock.UtcNow), clock.TodayIn(1));
+        Assert.NotEqual(DateOnly.FromDateTime(clock.UtcNow), clock.TodayIn(Lima));
     }
 
     [Fact]
     public void A_medianoche_en_punto_cambia_el_dia()
     {
         BranchClock clock = Clock(new DateTimeOffset(2026, 12, 20, 5, 0, 0, TimeSpan.Zero));
-        Assert.Equal(new DateOnly(2026, 12, 20), clock.TodayIn(1));
-        Assert.Equal(new DateTime(2026, 12, 20, 0, 0, 0), clock.NowIn(1));
+        Assert.Equal(new DateOnly(2026, 12, 20), clock.TodayIn(Lima));
+        Assert.Equal(new DateTime(2026, 12, 20, 0, 0, 0), clock.NowIn(Lima));
     }
 
     [Fact]
     public void Cambio_de_mes_y_de_anio_segun_la_sucursal()
     {
         BranchClock clock = Clock(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero));
-        Assert.Equal(new DateOnly(2026, 12, 31), clock.TodayIn(1));
-        Assert.Equal(new DateOnly(2027, 1, 1), clock.TodayIn(2));
+        Assert.Equal(new DateOnly(2026, 12, 31), clock.TodayIn(Lima));
+        Assert.Equal(new DateOnly(2027, 1, 1), clock.TodayIn(Madrid));
     }
 
     [Fact]
@@ -54,8 +56,8 @@ public sealed class BranchClockTests
     {
         BranchClock clock = Clock(new DateTimeOffset(2026, 12, 20, 4, 30, 0, TimeSpan.Zero));
         Assert.Equal(new DateOnly(2026, 12, 19), clock.TodayIn(null));
-        Assert.Equal(new DateOnly(2026, 12, 19), clock.TodayIn(3));
-        Assert.Equal(new DateOnly(2026, 12, 19), clock.TodayIn(99));
+        Assert.Equal(new DateOnly(2026, 12, 19), clock.TodayIn(Invented));
+        Assert.Equal(new DateOnly(2026, 12, 19), clock.TodayIn(Guid.CreateVersion7()));
         Assert.Equal(new DateOnly(2026, 12, 19), clock.Today);
     }
 
@@ -63,8 +65,8 @@ public sealed class BranchClockTests
     public void El_inicio_del_dia_local_se_convierte_a_UTC()
     {
         BranchClock clock = Clock(DateTimeOffset.UtcNow);
-        Assert.Equal(new DateTime(2026, 12, 19, 5, 0, 0, DateTimeKind.Utc), clock.ToUtc(new DateTime(2026, 12, 19), 1));
-        Assert.Equal(new DateTime(2026, 12, 18, 23, 0, 0, DateTimeKind.Utc), clock.ToUtc(new DateTime(2026, 12, 19), 2));
+        Assert.Equal(new DateTime(2026, 12, 19, 5, 0, 0, DateTimeKind.Utc), clock.ToUtc(new DateTime(2026, 12, 19), Lima));
+        Assert.Equal(new DateTime(2026, 12, 18, 23, 0, 0, DateTimeKind.Utc), clock.ToUtc(new DateTime(2026, 12, 19), Madrid));
     }
 }
 
@@ -84,7 +86,7 @@ public sealed class BranchZoneAndHealthTests
     public async Task La_sucursal_nace_en_America_Lima_y_acepta_solo_zonas_IANA()
     {
         string admin = await _api.LoginAsync();
-        long branchId = await _api.FirstBranchIdAsync(admin);
+        Guid branchId = await _api.FirstBranchIdAsync(admin);
         var branches = await _api.GetAsync("/api/branches", admin);
         Assert.Equal("America/Lima", branches[0].GetProperty("timeZone").GetString());
 

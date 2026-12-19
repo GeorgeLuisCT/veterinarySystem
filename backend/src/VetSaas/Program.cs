@@ -1,3 +1,4 @@
+using VetSaas.Shared.Infrastructure.Http;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -140,14 +141,18 @@ app.UseMiddleware<FeatureGateMiddleware>();
 app.MapHealthEndpoints();
 app.MapModules();
 
-// Una ruta de la API que no existe responde con el mismo formato de error que el resto.
-app.MapFallback("/api/{**path}", () =>
+// Una ruta de la API que no existe responde con el mismo formato de error que el resto; si tiene la forma de una ruta con id
+// pero el id no es un UUID, 400 BAD_INPUT con el campo (MalformedIdRoutes).
+MalformedIdRoutes? malformedIds = null;
+app.MapFallback("/api/{**path}", (HttpContext context) =>
 {
+    malformedIds?.ThrowIfMalformed(context.Request);
     throw new NotFoundException("Recurso no encontrado");
 });
 
 // La API no arranca si un endpoint queda sin clasificar en EndpointAccessMap o si una regla de FeatureGateMap no cubre ninguna ruta.
 IEnumerable<Endpoint> registered = ((IEndpointRouteBuilder)app).DataSources.SelectMany(ds => ds.Endpoints).ToList();
+malformedIds = new MalformedIdRoutes(registered);
 EndpointAccessGuard.Verify(registered);
 FeatureGateGuard.Verify(registered);
 

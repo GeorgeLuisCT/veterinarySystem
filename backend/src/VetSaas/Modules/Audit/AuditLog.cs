@@ -26,8 +26,8 @@ public class AuditLog
     public string EntityType { get; set; } = null!;
     public string? EntityId { get; set; }
     public string Summary { get; set; } = null!;
-    public long? BranchId { get; set; }
-    public long? ActorUserId { get; set; }
+    public Guid? BranchId { get; set; }
+    public Guid? ActorUserId { get; set; }
     public string? ActorEmail { get; set; }
     /// <summary>Correo del superadmin si la acción se hizo en una sesión de soporte (impersonación).</summary>
     public string? ImpersonatedBy { get; set; }
@@ -62,7 +62,7 @@ public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 }
 
 /// <summary>Autor explícito cuando aún no hay sesión (inicio de sesión, recuperación de contraseña).</summary>
-public sealed record AuditActor(long? UserId, string? Email);
+public sealed record AuditActor(Guid? UserId, string? Email);
 
 public interface IAuditLog
 {
@@ -71,11 +71,11 @@ public interface IAuditLog
     /// Autor, IP, sucursal e impersonación salen de la sesión salvo que se indiquen.
     /// </summary>
     void Stage(string eventCode, string entityType, string? entityId, string summary, object? before = null, object? after = null,
-        long? branchId = null, AuditActor? actor = null);
+        Guid? branchId = null, AuditActor? actor = null);
 
     /// <summary>Stage + SaveChanges (para eventos sin otro cambio que guardar, p. ej. un login fallido).</summary>
     Task WriteAsync(string eventCode, string entityType, string? entityId, string summary, object? before = null, object? after = null,
-        long? branchId = null, AuditActor? actor = null, CancellationToken ct = default);
+        Guid? branchId = null, AuditActor? actor = null, CancellationToken ct = default);
 }
 
 public sealed class AuditLogService : IAuditLog
@@ -96,13 +96,13 @@ public sealed class AuditLogService : IAuditLog
     }
 
     public void Stage(string eventCode, string entityType, string? entityId, string summary, object? before = null,
-        object? after = null, long? branchId = null, AuditActor? actor = null)
+        object? after = null, Guid? branchId = null, AuditActor? actor = null)
     {
         AuditEventInfo info = AuditEvents.Find(eventCode)
             ?? throw new InvalidOperationException($"Evento de auditoría «{eventCode}» no está en AuditEvents.");
         _db.AuditLogs.Add(new AuditLog
         {
-            Id = Guid.CreateVersion7(),
+            Id = Ids.New(),
             OccurredAt = _clock.UtcNow,
             Event = info.Code,
             Category = info.Category,
@@ -120,7 +120,7 @@ public sealed class AuditLogService : IAuditLog
     }
 
     public async Task WriteAsync(string eventCode, string entityType, string? entityId, string summary, object? before = null,
-        object? after = null, long? branchId = null, AuditActor? actor = null, CancellationToken ct = default)
+        object? after = null, Guid? branchId = null, AuditActor? actor = null, CancellationToken ct = default)
     {
         Stage(eventCode, entityType, entityId, summary, before, after, branchId, actor);
         await _db.SaveChangesAsync(ct);
@@ -138,8 +138,8 @@ public sealed record AuditLogResponse(
     string EntityType,
     string? EntityId,
     string Summary,
-    long? BranchId,
-    long? ActorUserId,
+    Guid? BranchId,
+    Guid? ActorUserId,
     string? ActorEmail,
     string? ImpersonatedBy,
     string? Ip,
@@ -148,8 +148,8 @@ public sealed record AuditLogResponse(
 
 public sealed record AuditCatalogResponse(IReadOnlyList<AuditEventInfo> Events, IReadOnlyDictionary<string, string> Categories);
 
-public sealed record AuditQuery(DateOnly? From, DateOnly? To, string? Event, string? Category, long? UserId, string? EntityType,
-    string? EntityId, long? BranchId, string? Q, int Page = 0, int Size = 20);
+public sealed record AuditQuery(DateOnly? From, DateOnly? To, string? Event, string? Category, Guid? UserId, string? EntityType,
+    string? EntityId, Guid? BranchId, string? Q, int Page = 0, int Size = 20);
 
 public interface IAuditQueryService
 {
@@ -171,7 +171,7 @@ public sealed class AuditQueryService : IAuditQueryService
     {
         IQueryable<AuditLog> q = _db.AuditLogs.AsNoTracking();
         // Los días se cuentan en la zona de la sucursal de la sesión (ADR 0003 §5); la columna está en UTC.
-        long? zoneBranch = query.BranchId ?? _clock.CurrentBranchId;
+        Guid? zoneBranch = query.BranchId ?? _clock.CurrentBranchId;
         if (query.From is { } from)
         {
             DateTime start = _clock.ToUtc(from.ToDateTime(TimeOnly.MinValue), zoneBranch);
@@ -218,8 +218,8 @@ public static class AuditModule
         var group = app.MapGroup("/api/audit-logs").WithTags("Audit");
 
         group.MapGet("/", async (IAuditQueryService service, CancellationToken ct, DateOnly? from = null, DateOnly? to = null,
-                string? @event = null, string? category = null, long? userId = null, string? entityType = null, string? entityId = null,
-                long? branchId = null, string? q = null, int page = 0, int size = 20) =>
+                string? @event = null, string? category = null, Guid? userId = null, string? entityType = null, string? entityId = null,
+                Guid? branchId = null, string? q = null, int page = 0, int size = 20) =>
             Results.Ok(await service.QueryAsync(
                 new AuditQuery(from, to, @event, category, userId, entityType, entityId, branchId, q, page, size), ct)));
 

@@ -82,7 +82,7 @@ public sealed class PlatformTeamService : IPlatformTeamService
             PasswordHash = _hasher.Hash(request.Password!),
             Role = role,
             IsActive = true,
-            CreatedAt = _clock.Now,
+            CreatedAt = _clock.UtcNow,
         };
         _db.Admins.Add(admin);
         await _db.SaveChangesAsync(ct);

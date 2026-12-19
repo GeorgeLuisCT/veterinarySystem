@@ -15,7 +15,7 @@ public static class CustomerEndpoints
             Results.Ok(await service.CreateAsync(request, ct)))
             .Validate<CustomerCreateRequest>();
 
-        customers.MapGet("/get", async (long id, ICustomerService service, CancellationToken ct) =>
+        customers.MapGet("/get", async (Guid id, ICustomerService service, CancellationToken ct) =>
             Results.Ok(await service.GetAsync(id, ct)));
 
         customers.MapGet("/list", async (bool active, ICustomerService service, CancellationToken ct,
@@ -29,19 +29,19 @@ public static class CustomerEndpoints
             Results.Ok(await service.UpdateAsync(request, ct)))
             .Validate<CustomerUpdateRequest>();
 
-        customers.MapDelete("/soft-delete", async (long id, ICustomerService service, CancellationToken ct) =>
+        customers.MapDelete("/soft-delete", async (Guid id, ICustomerService service, CancellationToken ct) =>
         {
             await service.SetActiveAsync(id, false, ct);
             return Results.Ok(new MessageResponse("Cliente deshabilitado correctamente"));
         });
 
-        customers.MapDelete("/hard-delete", async (long id, ICustomerService service, CancellationToken ct) =>
+        customers.MapDelete("/hard-delete", async (Guid id, ICustomerService service, CancellationToken ct) =>
         {
             await service.HardDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Cliente eliminado permanentemente"));
         });
 
-        customers.MapPut("/restore", async (long id, ICustomerService service, CancellationToken ct) =>
+        customers.MapPut("/restore", async (Guid id, ICustomerService service, CancellationToken ct) =>
             Results.Ok(await service.RestoreAsync(id, ct)));
 
         app.MapGet("/api/document-types", async (ICustomerService service, CancellationToken ct) =>
@@ -53,7 +53,7 @@ public static class CustomerEndpoints
             Results.Ok(await service.CreateAsync(request, ct)))
             .Validate<AnimalCreateRequest>();
 
-        animals.MapGet("/get", async (long id, IAnimalService service, CancellationToken ct) =>
+        animals.MapGet("/get", async (Guid id, IAnimalService service, CancellationToken ct) =>
             Results.Ok(await service.GetAsync(id, ct)));
 
         animals.MapGet("/list", async (bool active, IAnimalService service, CancellationToken ct,
@@ -68,22 +68,22 @@ public static class CustomerEndpoints
             Results.Ok(await service.UpdateAsync(request, ct)))
             .Validate<AnimalUpdateRequest>();
 
-        animals.MapDelete("/soft-delete", async (long id, IAnimalService service, CancellationToken ct) =>
+        animals.MapDelete("/soft-delete", async (Guid id, IAnimalService service, CancellationToken ct) =>
         {
             await service.SoftDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Animal deshabilitado correctamente"));
         });
 
-        animals.MapDelete("/hard-delete", async (long id, IAnimalService service, CancellationToken ct) =>
+        animals.MapDelete("/hard-delete", async (Guid id, IAnimalService service, CancellationToken ct) =>
         {
             await service.HardDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Animal eliminado permanentemente"));
         });
 
-        animals.MapPut("/restore", async (long id, IAnimalService service, CancellationToken ct) =>
+        animals.MapPut("/restore", async (Guid id, IAnimalService service, CancellationToken ct) =>
             Results.Ok(await service.RestoreAsync(id, ct)));
 
-        animals.MapGet("/clinical-history", async (long animalId, IAnimalService service, CancellationToken ct) =>
+        animals.MapGet("/clinical-history", async (Guid animalId, IAnimalService service, CancellationToken ct) =>
             Results.Ok(await service.GetClinicalHistoryGroupedAsync(animalId, ct)));
     }
 }

@@ -59,7 +59,7 @@ public sealed record MedicalRecordSummaryResponse(DateTime OccurredAt, string Ca
 
 public interface IMedicalRecordService
 {
-    Task<List<MedicalRecordSummaryResponse>> Last20Async(long animalId, CancellationToken ct = default);
+    Task<List<MedicalRecordSummaryResponse>> Last20Async(Guid animalId, CancellationToken ct = default);
 }
 
 public sealed class MedicalRecordService : IMedicalRecordService
@@ -68,7 +68,7 @@ public sealed class MedicalRecordService : IMedicalRecordService
 
     public MedicalRecordService(TenantDbContext db) => _db = db;
 
-    public async Task<List<MedicalRecordSummaryResponse>> Last20Async(long animalId, CancellationToken ct = default)
+    public async Task<List<MedicalRecordSummaryResponse>> Last20Async(Guid animalId, CancellationToken ct = default)
     {
         if (!await _db.Animals.AnyAsync(a => a.Id == animalId, ct))
             throw new NotFoundException($"El animal con id {animalId} no existe");
@@ -82,7 +82,7 @@ public sealed class MedicalRecordService : IMedicalRecordService
 // Recordatorios
 // =====================================================================================================
 
-public sealed record ReminderCreateRequest(long? AnimalId, ReminderType? ReminderType, DateOnly? DueDate);
+public sealed record ReminderCreateRequest(Guid? AnimalId, ReminderType? ReminderType, DateOnly? DueDate);
 public sealed record ReminderUpdateStatusRequest(ReminderStatus? Status);
 
 public sealed class ReminderCreateValidator : AbstractValidator<ReminderCreateRequest>
@@ -101,9 +101,9 @@ public sealed class ReminderUpdateStatusValidator : AbstractValidator<ReminderUp
     public ReminderUpdateStatusValidator() => RuleFor(r => r.Status).NotNull().WithMessage("El estado es obligatorio");
 }
 
-public sealed record ReminderListItemResponse(long? Id, string? ExternalId, bool Automatic, bool Deletable, ReminderType ReminderType,
-    ReminderStatus Status, DateOnly DueDate, string Subject, string? Detail, long AnimalId, string AnimalName, string AnimalSpecies,
-    long? OwnerId, string? OwnerName, string? OwnerPhone, string? OwnerEmail, string? BranchName);
+public sealed record ReminderListItemResponse(Guid? Id, string? ExternalId, bool Automatic, bool Deletable, ReminderType ReminderType,
+    ReminderStatus Status, DateOnly DueDate, string Subject, string? Detail, Guid AnimalId, string AnimalName, string AnimalSpecies,
+    Guid? OwnerId, string? OwnerName, string? OwnerPhone, string? OwnerEmail, string? BranchName);
 
 public sealed record ReminderQueryFilters(string? Query, IReadOnlyCollection<ReminderType>? Types, IReadOnlyCollection<ReminderStatus>? Statuses,
     DateOnly? DueFrom, DateOnly? DueTo, bool IncludeManual, bool IncludeAutomatic);
@@ -112,8 +112,8 @@ public interface IReminderService
 {
     Task<PaginatedResponse<ReminderListItemResponse>> ListAsync(ReminderQueryFilters filters, int page, int size, CancellationToken ct = default);
     Task<ReminderListItemResponse> CreateAsync(ReminderCreateRequest r, CancellationToken ct = default);
-    Task DeleteAsync(long id, CancellationToken ct = default);
-    Task<ReminderListItemResponse> UpdateStatusAsync(long id, ReminderStatus status, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<ReminderListItemResponse> UpdateStatusAsync(Guid id, ReminderStatus status, CancellationToken ct = default);
 }
 
 public sealed class ReminderService : IReminderService
@@ -188,7 +188,7 @@ public sealed class ReminderService : IReminderService
                 ClinicalService service = item.ClinicalService;
                 ReminderType type = FromCategory(service.ClinicalServiceCategory);
                 if (f.Types is { Count: > 0 } && !f.Types.Contains(type)) continue;
-                DateOnly visit = DateOnly.FromDateTime(item.ClinicalAttention.VisitDate);
+                DateOnly visit = _clock.DayOf(item.ClinicalAttention.VisitDate, item.ClinicalAttention.Attention.BranchId);
                 DateOnly due = ClinicFormat.AddPeriod(visit, service.ReminderPeriod!.Value, service.ReminderPeriodUnit!.Value);
                 if (f.DueFrom is not null && due < f.DueFrom) continue;
                 if (f.DueTo is not null && due > f.DueTo) continue;
@@ -229,14 +229,14 @@ public sealed class ReminderService : IReminderService
         return Manual(reminder);
     }
 
-    public async Task DeleteAsync(long id, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
         Reminder reminder = await _db.Reminders.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw new NotFoundException("No se encontró el recordatorio con id " + id);
         _db.Reminders.Remove(reminder);
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<ReminderListItemResponse> UpdateStatusAsync(long id, ReminderStatus status, CancellationToken ct = default)
+    public async Task<ReminderListItemResponse> UpdateStatusAsync(Guid id, ReminderStatus status, CancellationToken ct = default)
     {
         Reminder reminder = await _db.Reminders.Include(r => r.Animal).ThenInclude(a => a.Owner).FirstOrDefaultAsync(r => r.Id == id, ct)
             ?? throw new NotFoundException("No se encontró el recordatorio con id " + id);
@@ -250,37 +250,37 @@ public sealed class ReminderService : IReminderService
 // Historia clínica
 // =====================================================================================================
 
-public sealed record ClinicalHistoryAnimalSummaryResponse(long AnimalId, string AnimalName, string Species, string? SpeciesLabel,
+public sealed record ClinicalHistoryAnimalSummaryResponse(Guid AnimalId, string AnimalName, string Species, string? SpeciesLabel,
     string? Breed, AnimalSex? Sex, string? OwnerName, string? OwnerPhone, string? OwnerEmail, string? Microchip, DateOnly BirthDate, string Age,
     bool Active, DateTime? LastVisitDate, string? LastVisitService, string? LastVeterinarian, long TotalConsultations, long TotalLabRequests,
     long TotalProcedures, double? LastRecordedWeightKg);
 
-public sealed record HistoryOwnerInfo(long Id, string Name, string? Email, string? PhoneNumber, string? Address, string? DocumentType, string DocumentNumber);
+public sealed record HistoryOwnerInfo(Guid Id, string Name, string? Email, string? PhoneNumber, string? Address, string? DocumentType, string DocumentNumber);
 
-public sealed record HistoryPatientInfo(long AnimalId, string Name, string? PhotoUrl, string Species, string? SpeciesLabel, string? Breed,
+public sealed record HistoryPatientInfo(Guid AnimalId, string Name, string? PhotoUrl, string Species, string? SpeciesLabel, string? Breed,
     AnimalSex? Sex, string? SexLabel, DateOnly BirthDate, string Age, string? Microchip, bool Active, IReadOnlyCollection<string> Allergies,
     IReadOnlyCollection<string> ChronicConditions, HistoryOwnerInfo? Owner, DateTime? LastVisitDate, string? LastVisitService, string? LastVeterinarian);
 
 public sealed record HistoryVitals(double? WeightKg, double? TemperatureCelsius, int? HeartRate, int? RespiratoryRate);
 
-public sealed record HistoryMedication(long Id, string? ProductName, decimal? DoseAmount, string? DoseUnit, string? Route, int? FrequencyValue,
+public sealed record HistoryMedication(Guid Id, string? ProductName, decimal? DoseAmount, string? DoseUnit, string? Route, int? FrequencyValue,
     string? FrequencyUnit, DateTime AdministeredAt, string? AdministeredBy, string? Notes);
 
-public sealed record HistoryServiceItem(long Id, string? ClinicalServiceName, ClinicalServiceCategory? Category, decimal Quantity, decimal Subtotal, string? Notes);
+public sealed record HistoryServiceItem(Guid Id, string? ClinicalServiceName, ClinicalServiceCategory? Category, decimal Quantity, decimal Subtotal, string? Notes);
 
-public sealed record HistoryConsultation(long Id, DateTime VisitDate, ClinicalServiceCategory? ServiceCategory, string? ClinicalServiceName,
+public sealed record HistoryConsultation(Guid Id, DateTime VisitDate, ClinicalServiceCategory? ServiceCategory, string? ClinicalServiceName,
     string? Veterinarian, string? BranchName, string? ReasonForVisit, HistoryVitals Vitals, string? Subjective, string? Objective,
     string? Diagnosis, string? Treatment, string? Notes, IReadOnlyList<HistoryMedication> Medications, IReadOnlyList<HistoryServiceItem> AdditionalServices);
 
 public enum ProcedureType { SURGERY, HOSPITALIZATION }
 
-public sealed record HistoryProcedure(long Id, ProcedureType Type, string Title, DateTime? StartedAt, DateTime? EndedAt, string? ProfessionalInCharge,
+public sealed record HistoryProcedure(Guid Id, ProcedureType Type, string Title, DateTime? StartedAt, DateTime? EndedAt, string? ProfessionalInCharge,
     string? Notes, string? Status);
 
-public sealed record HistoryPreventiveEvent(long ServiceItemId, string ServiceName, ClinicalServiceCategory Category, DateTime PerformedAt,
+public sealed record HistoryPreventiveEvent(Guid ServiceItemId, string ServiceName, ClinicalServiceCategory Category, DateTime PerformedAt,
     DateOnly? NextDueDate, string? Veterinarian, string? Notes);
 
-public sealed record HistoryGroomingEntry(long Id, string ServiceName, GroomingStatus Status, DateTime? StartedAt, DateTime? FinishedAt,
+public sealed record HistoryGroomingEntry(Guid Id, string ServiceName, GroomingStatus Status, DateTime? StartedAt, DateTime? FinishedAt,
     string? AssignedProfessional, string? BehaviorNotes, string? ClinicalObservations);
 
 public sealed record HistoryPreventiveCare(IReadOnlyList<HistoryPreventiveEvent> Vaccines, IReadOnlyList<HistoryPreventiveEvent> Deworming,
@@ -288,19 +288,19 @@ public sealed record HistoryPreventiveCare(IReadOnlyList<HistoryPreventiveEvent>
 
 public sealed record HistoryLabParameter(string? Name, string? Value, string? Unit, string? ReferenceRange, string? Flag, string? Comment);
 
-public sealed record HistoryLabResult(long RequestId, string? LaboratoryName, string? RequestingVeterinarian, DateTime RequestedAt, DateTime? ReportedAt,
+public sealed record HistoryLabResult(Guid RequestId, string? LaboratoryName, string? RequestingVeterinarian, DateTime RequestedAt, DateTime? ReportedAt,
     LabRequestStatus Status, string? TestName, string? ClinicalNotes, IReadOnlyList<HistoryLabParameter> Parameters);
 
-public sealed record HistoryWeightEntry(DateTime RecordedAt, double WeightKg, long SourceClinicalAttentionId);
+public sealed record HistoryWeightEntry(DateTime RecordedAt, double WeightKg, Guid SourceClinicalAttentionId);
 
-public sealed record HistoryTreatmentProductUsage(long Id, long ProductId, string? ProductName, decimal Quantity, ProductUnitType Unit);
+public sealed record HistoryTreatmentProductUsage(Guid Id, Guid ProductId, string? ProductName, decimal Quantity, ProductUnitType Unit);
 
-public sealed record HistoryTreatmentSchedule(long Id, string TreatmentName, DateTime ScheduledTime, bool Completed, DateTime? CompletedAt,
+public sealed record HistoryTreatmentSchedule(Guid Id, string TreatmentName, DateTime ScheduledTime, bool Completed, DateTime? CompletedAt,
     string? CompletedBy, string? Notes, IReadOnlyList<HistoryTreatmentProductUsage> Products);
 
-public sealed record HistoryEvolutionNote(long Id, DateTime Timestamp, string? Author, string Note);
+public sealed record HistoryEvolutionNote(Guid Id, DateTime Timestamp, string? Author, string Note);
 
-public sealed record HistoryHospitalization(long Id, DateTime AdmissionDate, DateTime? DischargeDate, HospitalizationStatus Status,
+public sealed record HistoryHospitalization(Guid Id, DateTime AdmissionDate, DateTime? DischargeDate, HospitalizationStatus Status,
     HospitalizationCause? Cause, string? ClinicalServiceName, string? AttendingEmployee, string? AdmissionNotes,
     IReadOnlyList<HistoryTreatmentSchedule> TreatmentSchedules, IReadOnlyList<HistoryEvolutionNote> EvolutionNotes);
 
@@ -312,7 +312,7 @@ public interface IClinicalHistoryService
 {
     Task<PaginatedResponse<ClinicalHistoryAnimalSummaryResponse>> SearchAnimalsAsync(string? query, IReadOnlyCollection<string>? species,
         bool? active, int page, int size, CancellationToken ct = default);
-    Task<ClinicalHistoryDetailResponse> GetAnimalHistoryAsync(long animalId, DateOnly? from, DateOnly? to, CancellationToken ct = default);
+    Task<ClinicalHistoryDetailResponse> GetAnimalHistoryAsync(Guid animalId, DateOnly? from, DateOnly? to, CancellationToken ct = default);
 }
 
 public sealed class ClinicalHistoryService : IClinicalHistoryService
@@ -372,13 +372,13 @@ public sealed class ClinicalHistoryService : IClinicalHistoryService
         });
     }
 
-    public async Task<ClinicalHistoryDetailResponse> GetAnimalHistoryAsync(long animalId, DateOnly? from, DateOnly? to, CancellationToken ct = default)
+    public async Task<ClinicalHistoryDetailResponse> GetAnimalHistoryAsync(Guid animalId, DateOnly? from, DateOnly? to, CancellationToken ct = default)
     {
         Animal animal = await _db.Animals.AsNoTracking().Include(a => a.Owner).ThenInclude(o => o.DocumentType)
                             .FirstOrDefaultAsync(a => a.Id == animalId, ct)
                         ?? throw new NotFoundException("No se encontró el paciente con id " + animalId);
-        DateTime? fromDt = from?.ToDateTime(TimeOnly.MinValue);
-        DateTime? toDt = to?.ToDateTime(TimeOnly.MaxValue);
+        DateTime? fromDt = from is { } f0 ? _clock.DayStartUtc(f0, _clock.CurrentBranchId) : null;
+        DateTime? toDt = to is { } t0 ? _clock.DayStartUtc(t0.AddDays(1), _clock.CurrentBranchId) : null;
 
         IQueryable<ClinicalAttention> cq = _db.ClinicalAttentions.AsNoTracking()
             .Include(c => c.Attention).ThenInclude(a => a.Service)
@@ -390,7 +390,7 @@ public sealed class ClinicalHistoryService : IClinicalHistoryService
             .Include(c => c.ServiceItems).ThenInclude(i => i.ClinicalService)
             .Where(c => c.Attention.AnimalId == animalId).AsSplitQuery();
         if (fromDt is not null) cq = cq.Where(c => c.VisitDate >= fromDt);
-        if (toDt is not null) cq = cq.Where(c => c.VisitDate <= toDt);
+        if (toDt is not null) cq = cq.Where(c => c.VisitDate < toDt);
         List<ClinicalAttention> consultations = await cq.OrderByDescending(c => c.VisitDate).ToListAsync(ct);
 
         IQueryable<LaboratoryRequest> lq = _db.LaboratoryRequests.AsNoTracking()
@@ -399,21 +399,21 @@ public sealed class ClinicalHistoryService : IClinicalHistoryService
             .Include(r => r.Items).ThenInclude(i => i.Results).ThenInclude(v => v.Parameter)
             .Where(r => r.AnimalId == animalId).AsSplitQuery();
         if (fromDt is not null) lq = lq.Where(r => r.CreatedAt >= fromDt);
-        if (toDt is not null) lq = lq.Where(r => r.CreatedAt <= toDt);
+        if (toDt is not null) lq = lq.Where(r => r.CreatedAt < toDt);
         List<LaboratoryRequest> labs = await lq.ToListAsync(ct);
 
         IQueryable<SurgicalReport> sq = _db.SurgicalReports.AsNoTracking()
             .Include(r => r.Attention).ThenInclude(a => a.Service).Include(r => r.Surgeon)
             .Where(r => r.Attention.AnimalId == animalId);
         if (fromDt is not null) sq = sq.Where(r => r.SurgeryStartAt >= fromDt);
-        if (toDt is not null) sq = sq.Where(r => r.SurgeryStartAt <= toDt);
+        if (toDt is not null) sq = sq.Where(r => r.SurgeryStartAt < toDt);
         List<SurgicalReport> surgeries = await sq.ToListAsync(ct);
 
         IQueryable<GroomingSession> gq = _db.GroomingSessions.AsNoTracking()
             .Include(s => s.Attention).ThenInclude(a => a.Service).Include(s => s.AssignedProfessional)
             .Where(s => s.Attention.AnimalId == animalId);
         if (fromDt is not null) gq = gq.Where(s => s.StartedAt >= fromDt);
-        if (toDt is not null) gq = gq.Where(s => (s.FinishedAt != null && s.FinishedAt <= toDt) || s.StartedAt <= toDt);
+        if (toDt is not null) gq = gq.Where(s => (s.FinishedAt != null && s.FinishedAt < toDt) || s.StartedAt < toDt);
         List<GroomingSession> groomings = await gq.ToListAsync(ct);
 
         IQueryable<Hospitalization> hq = _db.Hospitalizations.AsNoTracking()
@@ -424,7 +424,7 @@ public sealed class ClinicalHistoryService : IClinicalHistoryService
             .Include(h => h.TreatmentSchedules).ThenInclude(t => t.ProductUsages).ThenInclude(u => u.Product)
             .Where(h => h.AnimalId == animalId).AsSplitQuery();
         if (fromDt is not null) hq = hq.Where(h => h.DischargeDate == null || h.DischargeDate >= fromDt);
-        if (toDt is not null) hq = hq.Where(h => h.AdmissionDate <= toDt);
+        if (toDt is not null) hq = hq.Where(h => h.AdmissionDate < toDt);
         List<Hospitalization> hospitalizations = await hq.OrderByDescending(h => h.AdmissionDate).ToListAsync(ct);
 
         List<HistoryConsultation> consultationDtos = consultations.Select(ToConsultation).ToList();
@@ -445,7 +445,7 @@ public sealed class ClinicalHistoryService : IClinicalHistoryService
             ClinicalService service = item.ClinicalService;
             if (service.ClinicalServiceCategory is not (ClinicalServiceCategory.VACCINATION or ClinicalServiceCategory.DEWORMING)) continue;
             DateOnly? next = service.ReminderPeriod is > 0 && service.ReminderPeriodUnit is not null
-                ? ClinicFormat.AddPeriod(DateOnly.FromDateTime(c.VisitDate), service.ReminderPeriod.Value, service.ReminderPeriodUnit.Value)
+                ? ClinicFormat.AddPeriod(_clock.DayOf(c.VisitDate, c.Attention.BranchId), service.ReminderPeriod.Value, service.ReminderPeriodUnit.Value)
                 : null;
             var ev = new HistoryPreventiveEvent(item.Id, service.Name, service.ClinicalServiceCategory, c.VisitDate, next,
                 c.Attention.AttendingEmployee?.FullName, item.Notes);

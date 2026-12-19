@@ -10,7 +10,7 @@ using FluentValidation;
 
 namespace VetSaas.Modules.Catalogs;
 
-public sealed record CatalogItemResponse(long Id, string Code, string Label, string? PluralLabel, string? Abbreviation, int SortOrder, bool Active);
+public sealed record CatalogItemResponse(Guid Id, string Code, string Label, string? PluralLabel, string? Abbreviation, int SortOrder, bool Active);
 
 public sealed record CatalogSummaryResponse(string Key, string Title, string Description, string Group, bool UsesAbbreviation,
     string? AbbreviationLabel, bool UsesPlural, int ActiveItems, int TotalItems);
@@ -27,7 +27,7 @@ public sealed class CatalogItemValidator : AbstractValidator<CatalogItemRequest>
     }
 }
 
-public sealed record CatalogOrderRequest(List<long>? Ids);
+public sealed record CatalogOrderRequest(List<Guid>? Ids);
 
 public interface ICatalogService
 {
@@ -38,9 +38,9 @@ public interface ICatalogService
     /// <summary>Texto de cada código del catálogo (incluye inactivos); el código si no existe.</summary>
     Task<IReadOnlyDictionary<string, string>> LabelsAsync(string key, CancellationToken ct = default);
     Task<CatalogItemResponse> CreateAsync(string key, CatalogItemRequest r, CancellationToken ct = default);
-    Task<CatalogItemResponse> UpdateAsync(string key, long id, CatalogItemRequest r, CancellationToken ct = default);
-    Task DeleteAsync(string key, long id, CancellationToken ct = default);
-    Task<IReadOnlyList<CatalogItemResponse>> ReorderAsync(string key, IReadOnlyList<long> ids, CancellationToken ct = default);
+    Task<CatalogItemResponse> UpdateAsync(string key, Guid id, CatalogItemRequest r, CancellationToken ct = default);
+    Task DeleteAsync(string key, Guid id, CancellationToken ct = default);
+    Task<IReadOnlyList<CatalogItemResponse>> ReorderAsync(string key, IReadOnlyList<Guid> ids, CancellationToken ct = default);
 }
 
 public sealed class CatalogService : ICatalogService
@@ -112,7 +112,7 @@ public sealed class CatalogService : ICatalogService
 
     private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 
-    private async Task EnsureUniqueLabelAsync(string key, string label, long? exceptId, CancellationToken ct)
+    private async Task EnsureUniqueLabelAsync(string key, string label, Guid? exceptId, CancellationToken ct)
     {
         string lower = label.ToLower();
         if (await _db.CatalogItems.AnyAsync(i => i.Catalog == key && i.Label.ToLower() == lower && i.Id != exceptId, ct))
@@ -131,14 +131,14 @@ public sealed class CatalogService : ICatalogService
             Catalog = key, Code = await NewCodeAsync(key, label, ct), Label = label,
             PluralLabel = def.UsesPlural ? Clean(r.PluralLabel) : null,
             Abbreviation = def.UsesAbbreviation ? Clean(r.Abbreviation) : null,
-            SortOrder = nextOrder, Active = r.Active ?? true, CreatedAt = _clock.Now, UpdatedAt = _clock.Now,
+            SortOrder = nextOrder, Active = r.Active ?? true, CreatedAt = _clock.UtcNow, UpdatedAt = _clock.UtcNow,
         };
         _db.CatalogItems.Add(item);
         await _db.SaveChangesAsync(ct);
         return ToResponse(item);
     }
 
-    public async Task<CatalogItemResponse> UpdateAsync(string key, long id, CatalogItemRequest r, CancellationToken ct = default)
+    public async Task<CatalogItemResponse> UpdateAsync(string key, Guid id, CatalogItemRequest r, CancellationToken ct = default)
     {
         CatalogDefinition def = Definition(key);
         CatalogItem item = await _db.CatalogItems.FirstOrDefaultAsync(i => i.Id == id && i.Catalog == key, ct)
@@ -149,13 +149,13 @@ public sealed class CatalogService : ICatalogService
         item.PluralLabel = def.UsesPlural ? Clean(r.PluralLabel) : null;
         item.Abbreviation = def.UsesAbbreviation ? Clean(r.Abbreviation) : null;
         if (r.Active is not null) item.Active = r.Active.Value;
-        item.UpdatedAt = _clock.Now;
+        item.UpdatedAt = _clock.UtcNow;
         await _db.SaveChangesAsync(ct);
         return ToResponse(item);
     }
 
     /// <summary>Solo se elimina un valor que ningún registro usa; si está en uso, se sugiere desactivarlo.</summary>
-    public async Task DeleteAsync(string key, long id, CancellationToken ct = default)
+    public async Task DeleteAsync(string key, Guid id, CancellationToken ct = default)
     {
         Definition(key);
         CatalogItem item = await _db.CatalogItems.FirstOrDefaultAsync(i => i.Id == id && i.Catalog == key, ct)
@@ -166,7 +166,7 @@ public sealed class CatalogService : ICatalogService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<CatalogItemResponse>> ReorderAsync(string key, IReadOnlyList<long> ids, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CatalogItemResponse>> ReorderAsync(string key, IReadOnlyList<Guid> ids, CancellationToken ct = default)
     {
         Definition(key);
         var items = await _db.CatalogItems.Where(i => i.Catalog == key).ToListAsync(ct);
@@ -198,9 +198,9 @@ public static class CatalogEndpoints
         g.MapPost("/{key}", async (string key, CatalogItemRequest r, ICatalogService s, CancellationToken ct) =>
             Results.Json(await s.CreateAsync(key, r, ct), statusCode: StatusCodes.Status201Created))
             .Validate<CatalogItemRequest>();
-        g.MapPut("/{key}/{id:long}", async (string key, long id, CatalogItemRequest r, ICatalogService s, CancellationToken ct) =>
+        g.MapPut("/{key}/{id:guid}", async (string key, Guid id, CatalogItemRequest r, ICatalogService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(key, id, r, ct))).Validate<CatalogItemRequest>();
-        g.MapDelete("/{key}/{id:long}", async (string key, long id, ICatalogService s, CancellationToken ct) =>
+        g.MapDelete("/{key}/{id:guid}", async (string key, Guid id, ICatalogService s, CancellationToken ct) =>
         {
             await s.DeleteAsync(key, id, ct);
             return Results.NoContent();

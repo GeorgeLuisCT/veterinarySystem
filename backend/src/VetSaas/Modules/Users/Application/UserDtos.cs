@@ -24,7 +24,7 @@ public sealed record RefreshRequest(string? RefreshToken);
 
 public sealed record LogoutRequest(string? RefreshToken);
 
-public sealed record SelectBranchRequest(long? BranchId, string? RefreshToken);
+public sealed record SelectBranchRequest(Guid? BranchId, string? RefreshToken);
 
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? RefreshToken);
 
@@ -52,7 +52,7 @@ public sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPassw
 
 // ---- Gestión de usuarios ----
 
-public sealed record RegisterRequest(string? Email, string? Password, HashSet<string>? Roles, long? EmployeeId);
+public sealed record RegisterRequest(string? Email, string? Password, HashSet<string>? Roles, Guid? EmployeeId);
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
@@ -85,7 +85,7 @@ public sealed class UserStatusUpdateRequestValidator : AbstractValidator<UserSta
 }
 
 public sealed record UserSummaryResponse(
-    long UserId,
+    Guid UserId,
     string LoginEmail,
     int CantRoles,
     string FullName,
@@ -96,11 +96,11 @@ public sealed record UserSummaryResponse(
     bool Active);
 
 public sealed record UserDetailResponse(
-    long UserId,
+    Guid UserId,
     string LoginEmail,
     bool Active,
     IReadOnlyCollection<string> Roles,
-    long EmployeeId,
+    Guid EmployeeId,
     string FirstName,
     string LastName,
     string Email,
@@ -109,13 +109,13 @@ public sealed record UserDetailResponse(
     IReadOnlyCollection<BranchResponse> Branches);
 
 public sealed record UserInfoResponse(
-    long UserId,
+    Guid UserId,
     string LoginEmail,
     IReadOnlyCollection<string> Roles,
     /// <summary>Permisos efectivos (unión de los roles): el frontend oculta lo que no puede usar.</summary>
     IReadOnlyCollection<string> Permissions,
     BranchResponse SelectedBranch,
-    long EmployeeId,
+    Guid EmployeeId,
     string FirstName,
     string LastName,
     string Email,

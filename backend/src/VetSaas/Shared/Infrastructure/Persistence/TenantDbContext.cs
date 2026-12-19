@@ -37,6 +37,8 @@ public partial class TenantDbContext : DbContext
             if (((IConventionForeignKey)foreignKey).GetDeleteBehaviorConfigurationSource() != ConfigurationSource.Explicit)
                 foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
         }
+
+        UuidV7Keys.Apply(modelBuilder);
     }
 
     /// <summary>
@@ -57,8 +59,9 @@ public partial class TenantDbContext : DbContext
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // Fechas y horas «de pared» de la clínica (sin zona), igual que las ve el usuario.
-        configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
+        // Todo instante en UTC (ADR 0003 §5); el día y la hora de la sucursal se calculan con IBranchClock.
+        // Las fechas de calendario (nacimiento, vencimiento de un lote, ruta del día) son DateOnly → date.
+        configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp with time zone");
         configurationBuilder.Properties<decimal>().HavePrecision(19, 2);
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(60);
     }

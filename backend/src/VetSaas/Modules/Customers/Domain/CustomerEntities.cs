@@ -9,7 +9,7 @@ namespace VetSaas.Modules.Customers.Domain
     [Table("document_type")]
     public class DocumentType
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         public string Name { get; set; } = null!;
         public string? Abbreviation { get; set; }
     }
@@ -17,13 +17,13 @@ namespace VetSaas.Modules.Customers.Domain
     [Table("customer")]
     public class Customer
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         public string Name { get; set; } = null!;
         public string? Email { get; set; }
         public string? PhoneNumber { get; set; }
         public string? Address { get; set; }
         public bool IsActive { get; set; } = true;
-        public long DocumentTypeId { get; set; }
+        public Guid DocumentTypeId { get; set; }
         public DocumentType DocumentType { get; set; } = null!;
         public string DocumentNumber { get; set; } = null!;
     }
@@ -34,9 +34,9 @@ namespace VetSaas.Modules.Customers.Domain
     [Table("animal")]
     public class Animal
     {
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         /// <summary>Dueño del animal.</summary>
-        [Column("customer_id")] public long OwnerId { get; set; }
+        [Column("customer_id")] public Guid OwnerId { get; set; }
         public Customer Owner { get; set; } = null!;
         public string Name { get; set; } = null!;
         [MaxLength(2048)] public string? PhotoUrl { get; set; }

@@ -8,7 +8,7 @@ namespace VetSaas.Modules.Branches.Domain;
 [Table("companies")]
 public class Company
 {
-    public long Id { get; set; }
+    public Guid Id { get; set; }
     public string Name { get; set; } = null!;
     public string Industry { get; set; } = null!;
     public ICollection<Branch> Branches { get; set; } = new HashSet<Branch>();
@@ -17,12 +17,12 @@ public class Company
 [Table("branches")]
 public class Branch
 {
-    public long Id { get; set; }
+    public Guid Id { get; set; }
     public string Name { get; set; } = null!;
     public string Location { get; set; } = null!;
     /// <summary>Zona horaria IANA de la sucursal (ADR 0003 §5): define su «hoy» (agenda, caja, reportes, vencimientos).</summary>
     [MaxLength(60)] public string TimeZone { get; set; } = Shared.Infrastructure.Time.TimeZones.DefaultId;
-    public long CompanyId { get; set; }
+    public Guid CompanyId { get; set; }
     public Company Company { get; set; } = null!;
     public ICollection<EmployeeBranch> EmployeeBranches { get; set; } = new HashSet<EmployeeBranch>();
     public ICollection<OperatingRoom> OperatingRooms { get; set; } = new HashSet<OperatingRoom>();
@@ -31,9 +31,9 @@ public class Branch
 [Table("laboratories")]
 public class Laboratory
 {
-    public long Id { get; set; }
+    public Guid Id { get; set; }
     [MaxLength(120)] public string Name { get; set; } = null!;
-    public long BranchId { get; set; }
+    public Guid BranchId { get; set; }
     public Branch Branch { get; set; } = null!;
     [MaxLength(120)] public string? ContactName { get; set; }
     [MaxLength(120)] public string? ContactPhone { get; set; }
@@ -45,9 +45,9 @@ public class Laboratory
 [Table("operating_rooms")]
 public class OperatingRoom
 {
-    public long Id { get; set; }
+    public Guid Id { get; set; }
     public string Name { get; set; } = null!;
-    public long BranchId { get; set; }
+    public Guid BranchId { get; set; }
     public Branch Branch { get; set; } = null!;
     public string? Notes { get; set; }
 }

@@ -31,6 +31,15 @@ public sealed class ReportRow
     };
 }
 
+/// <summary>Fragmentos SQL comunes de los reportes.</summary>
+public static class ReportSql
+{
+    public const string ZoneParam = "reportTz";
+
+    /// <summary>Día (en la zona del reporte) de una columna <c>timestamptz</c>; nunca <c>DATE(col)</c>, que usaría UTC.</summary>
+    public static string Day(string column) => $"DATE({column} AT TIME ZONE @{ZoneParam})";
+}
+
 /// <summary>Cláusula WHERE con parámetros nombrados (equivalente a ReportSqlHelper).</summary>
 public sealed class SqlWhere
 {
@@ -45,16 +54,22 @@ public sealed class SqlWhere
         return this;
     }
 
+    /// <summary>
+    /// Columna <c>timestamptz</c> dentro de los días del filtro (en la zona del reporte): desde el inicio del primer día, en UTC,
+    /// hasta antes del inicio del día siguiente al último. Deja también <c>@reportTz</c> para agrupar por día con
+    /// <see cref="ReportSql.Day"/>.
+    /// </summary>
     public SqlWhere DateRange(string column, ReportFilters f, string fromParam, string toParam)
     {
         _sql.Append(" AND ").Append(column).Append(" >= @").Append(fromParam);
-        Params[fromParam] = f.From;
-        _sql.Append(" AND ").Append(column).Append(" <= @").Append(toParam);
-        Params[toParam] = f.To;
+        Params[fromParam] = f.FromUtc;
+        _sql.Append(" AND ").Append(column).Append(" < @").Append(toParam);
+        Params[toParam] = f.ToUtcExclusive;
+        Params[ReportSql.ZoneParam] = f.TimeZoneId;
         return this;
     }
 
-    public SqlWhere Ids(string column, long[] ids, string name)
+    public SqlWhere Ids(string column, Guid[] ids, string name)
     {
         if (ids.Length == 0) return this;
         _sql.Append(" AND ").Append(column).Append(" = ANY(@").Append(name).Append(')');
@@ -234,9 +249,9 @@ public sealed class SalesReportProvider : ReportProviderBase
         }).ToList();
 
         var timeline = (await Db.QueryAsync($"""
-            SELECT DATE(s.created_at) AS bucket_date, SUM(CASE WHEN s.status = 'COMPLETED' THEN s.grand_total ELSE 0 END) AS amount
+            SELECT {ReportSql.Day("s.created_at")} AS bucket_date, SUM(CASE WHEN s.status = 'COMPLETED' THEN s.grand_total ELSE 0 END) AS amount
             {From}{w}
-            GROUP BY DATE(s.created_at) ORDER BY bucket_date LIMIT 90
+            GROUP BY {ReportSql.Day("s.created_at")} ORDER BY bucket_date LIMIT 90
             """, w, ct)).Select(r => Point(r, "amount")).ToList();
 
         return new ReportCollection
@@ -303,9 +318,9 @@ public sealed class InventoryReportProvider : ReportProviderBase
         }).ToList();
 
         var timeline = (await Db.QueryAsync($"""
-            SELECT DATE(k.date) AS bucket_date, COALESCE(SUM(k.quantity), 0) AS net
+            SELECT {ReportSql.Day("k.date")} AS bucket_date, COALESCE(SUM(k.quantity), 0) AS net
             FROM kardex_movement k{w}
-            GROUP BY DATE(k.date) ORDER BY bucket_date LIMIT 90
+            GROUP BY {ReportSql.Day("k.date")} ORDER BY bucket_date LIMIT 90
             """, w, ct)).Select(r => Point(r, "net")).ToList();
 
         double moved = inbound + outbound;
@@ -386,9 +401,9 @@ public sealed class FinanceReportProvider : ReportProviderBase
 
         var tw = new SqlWhere().DateRange("m.movement_date", f, "finTimelineFrom", "finTimelineTo");
         var timeline = (await Db.QueryAsync($"""
-            SELECT DATE(m.movement_date) AS bucket_date, SUM(m.amount) AS net
+            SELECT {ReportSql.Day("m.movement_date")} AS bucket_date, SUM(m.amount) AS net
             FROM treasury_account_movements m{tw}
-            GROUP BY DATE(m.movement_date) ORDER BY bucket_date LIMIT 90
+            GROUP BY {ReportSql.Day("m.movement_date")} ORDER BY bucket_date LIMIT 90
             """, tw, ct)).Select(r => Point(r, "net")).ToList();
 
         return new ReportCollection
@@ -468,8 +483,8 @@ public sealed class ClinicReportProvider : ReportProviderBase
         var labItems = (await Db.QueryAsync($"SELECT lr.status, COUNT(*) AS qty{LabFrom}{lw2} GROUP BY lr.status", lw2, ct)).Select(r => CountItem(r, "status", ReportLabels.LabRequest)).ToList();
         var surgItems = (await Db.QueryAsync($"SELECT sr.status, COUNT(*) AS qty{SurgFrom}{sw} GROUP BY sr.status", sw, ct)).Select(r => CountItem(r, "status", ReportLabels.SurgicalReport)).ToList();
         var timeline = (await Db.QueryAsync($"""
-            SELECT DATE(ca.visit_date) AS bucket_date, COUNT(*) AS qty{AttFrom}{aw}
-            GROUP BY DATE(ca.visit_date) ORDER BY bucket_date LIMIT 90
+            SELECT {ReportSql.Day("ca.visit_date")} AS bucket_date, COUNT(*) AS qty{AttFrom}{aw}
+            GROUP BY {ReportSql.Day("ca.visit_date")} ORDER BY bucket_date LIMIT 90
             """, aw, ct)).Select(r => Point(r, "qty")).ToList();
 
         return new ReportCollection
@@ -533,8 +548,8 @@ public sealed class FieldworkReportProvider : ReportProviderBase
             GROUP BY vet_name ORDER BY qty DESC LIMIT 5
             """, w, ct)).Select(r => CountItem(r, "vet_name")).ToList();
         var timeline = (await Db.QueryAsync($"""
-            SELECT DATE(fv.scheduled_date_time) AS bucket_date, COUNT(*) AS qty FROM field_visits fv{Joins}{w}
-            GROUP BY DATE(fv.scheduled_date_time) ORDER BY bucket_date LIMIT 90
+            SELECT {ReportSql.Day("fv.scheduled_date_time")} AS bucket_date, COUNT(*) AS qty FROM field_visits fv{Joins}{w}
+            GROUP BY {ReportSql.Day("fv.scheduled_date_time")} ORDER BY bucket_date LIMIT 90
             """, w, ct)).Select(r => Point(r, "qty")).ToList();
 
         return new ReportCollection
@@ -608,9 +623,9 @@ public sealed class CashboxReportProvider : ReportProviderBase
         }).ToList();
 
         var timeline = (await Db.QueryAsync($"""
-            SELECT DATE(cs.opened_at) AS bucket_date, COALESCE(SUM(cs.calculated_closing_amount), 0) AS amount
+            SELECT {ReportSql.Day("cs.opened_at")} AS bucket_date, COALESCE(SUM(cs.calculated_closing_amount), 0) AS amount
             FROM cash_sessions cs{Cashier}{w}
-            GROUP BY DATE(cs.opened_at) ORDER BY bucket_date LIMIT 90
+            GROUP BY {ReportSql.Day("cs.opened_at")} ORDER BY bucket_date LIMIT 90
             """, w, ct)).Select(r => Point(r, "amount")).ToList();
 
         return new ReportCollection
@@ -896,8 +911,8 @@ public sealed class PublicPortalReportProvider : ReportProviderBase
         var status = (await Db.QueryAsync($"SELECT a.status, COUNT(*) AS qty FROM appointments a{w} GROUP BY a.status", w, ct))
             .Select(r => CountItem(r, "status", ReportLabels.Appointment)).ToList();
         var timeline = (await Db.QueryAsync($"""
-            SELECT DATE(a.start_date_time) AS bucket_date, COUNT(*) AS qty FROM appointments a{w}
-            GROUP BY DATE(a.start_date_time) ORDER BY bucket_date LIMIT 90
+            SELECT {ReportSql.Day("a.start_date_time")} AS bucket_date, COUNT(*) AS qty FROM appointments a{w}
+            GROUP BY {ReportSql.Day("a.start_date_time")} ORDER BY bucket_date LIMIT 90
             """, w, ct)).Select(r => Point(r, "qty")).ToList();
 
         return new ReportCollection

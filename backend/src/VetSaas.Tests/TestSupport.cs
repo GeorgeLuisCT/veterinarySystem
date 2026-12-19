@@ -21,16 +21,16 @@ public static class TestSupport
         return body;
     }
 
-    public static async Task<long> FirstBranchIdAsync(this ApiFixture api, string adminToken)
+    public static async Task<Guid> FirstBranchIdAsync(this ApiFixture api, string adminToken)
     {
         JsonElement branches = await api.GetAsync("/api/branches", adminToken);
-        return branches[0].GetProperty("id").GetInt64();
+        return branches[0].GetProperty("id").GetGuid();
     }
 
     /// <summary>Crea empleado + usuario con los roles dados (por código) y devuelve su correo; la contraseña es <see cref="UserPassword"/>.</summary>
     public static async Task<string> CreateUserAsync(this ApiFixture api, string adminToken, params string[] roles)
     {
-        long branchId = await api.FirstBranchIdAsync(adminToken);
+        Guid branchId = await api.FirstBranchIdAsync(adminToken);
         string suffix = Guid.NewGuid().ToString("N")[..8];
         string email = $"u{suffix}@clinica-a.pe";
         var (employeeResponse, employee) = await api.PostAsync("/api/employees/create", new
@@ -41,7 +41,7 @@ public static class TestSupport
         Assert.True(employeeResponse.StatusCode == HttpStatusCode.OK, $"crear empleado: {employee}");
         var (userResponse, user) = await api.PostAsync("/api/admin/register", new
         {
-            email, password = UserPassword, roles, employeeId = employee.GetProperty("id").GetInt64(),
+            email, password = UserPassword, roles, employeeId = employee.GetProperty("id").GetGuid(),
         }, bearer: adminToken);
         Assert.True(userResponse.StatusCode == HttpStatusCode.OK, $"crear usuario: {user}");
         return email;

@@ -11,7 +11,7 @@ namespace VetSaas.Modules.Customers.Application;
 public record BaseAnimalRequest
 {
     public string? Name { get; init; }
-    public long? OwnerId { get; init; }
+    public Guid? OwnerId { get; init; }
     public string? Species { get; init; }
     public string? Breed { get; init; }
     public DateOnly? BirthDate { get; init; }
@@ -21,7 +21,7 @@ public sealed record AnimalCreateRequest : BaseAnimalRequest;
 
 public sealed record AnimalUpdateRequest : BaseAnimalRequest
 {
-    public long? Id { get; init; }
+    public Guid? Id { get; init; }
 }
 
 public abstract class BaseAnimalValidator<T> : AbstractValidator<T> where T : BaseAnimalRequest
@@ -45,19 +45,19 @@ public sealed class AnimalUpdateRequestValidator : BaseAnimalValidator<AnimalUpd
         RuleFor(r => r.Id).NotNull().WithMessage("El ID del animal es obligatorio");
 }
 
-public sealed record AnimalBasicResponse(long AnimalId, string AnimalName, string? AnimalPhotoUrl,
+public sealed record AnimalBasicResponse(Guid AnimalId, string AnimalName, string? AnimalPhotoUrl,
     string AnimalSpecies, string? AnimalBreed, AnimalSex? Sex, string? MicrochipNumber)
 {
     public static AnimalBasicResponse From(Animal animal) => new(animal.Id, animal.Name, animal.PhotoUrl,
         animal.Species, animal.Breed, animal.Sex, animal.MicrochipNumber);
 }
 
-public sealed record AnimalQuickSearchResponse(long Id, string Name, DateOnly BirthDate, string OwnerName,
+public sealed record AnimalQuickSearchResponse(Guid Id, string Name, DateOnly BirthDate, string OwnerName,
     string Species, string? PhotoUrl, string? MicrochipNumber);
 
 /// <summary>Detalle del paciente; los campos sin valor no se envían.</summary>
 public sealed record AnimalResponse(
-    long Id,
+    Guid Id,
     string Name,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PhotoUrl,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CustomerResponse? Owner,
@@ -75,7 +75,7 @@ public sealed record AnimalResponse(
         animal.BirthDate, animal.Sex, animal.MicrochipNumber, animal.Allergies, animal.ChronicConditions, animal.IsActive);
 }
 
-public sealed record AnimalSummaryResponse(long Id, string Name, DateOnly BirthDate, string? Breed,
+public sealed record AnimalSummaryResponse(Guid Id, string Name, DateOnly BirthDate, string? Breed,
     string Species, string OwnerName, bool IsActive);
 
 /// <summary>Historial de compras del paciente agrupado por categoría (hoy siempre vacío, como en el backend anterior).</summary>
@@ -89,14 +89,14 @@ public sealed record ClinicalHistoryResponse(AnimalResponse Animal, SaleProducts
 public interface IAnimalService
 {
     Task<AnimalSummaryResponse> CreateAsync(AnimalCreateRequest request, CancellationToken ct = default);
-    Task<AnimalResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<AnimalResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<PaginatedResponse<AnimalSummaryResponse>> ListAsync(int page, int size, bool? active, string? query, CancellationToken ct = default);
     Task<List<AnimalQuickSearchResponse>> QuickSearchAsync(string? query, bool active, CancellationToken ct = default);
     Task<AnimalSummaryResponse> UpdateAsync(AnimalUpdateRequest request, CancellationToken ct = default);
-    Task SoftDeleteAsync(long id, CancellationToken ct = default);
-    Task HardDeleteAsync(long id, CancellationToken ct = default);
-    Task<AnimalSummaryResponse> RestoreAsync(long id, CancellationToken ct = default);
-    Task<ClinicalHistoryResponse> GetClinicalHistoryGroupedAsync(long animalId, CancellationToken ct = default);
+    Task SoftDeleteAsync(Guid id, CancellationToken ct = default);
+    Task HardDeleteAsync(Guid id, CancellationToken ct = default);
+    Task<AnimalSummaryResponse> RestoreAsync(Guid id, CancellationToken ct = default);
+    Task<ClinicalHistoryResponse> GetClinicalHistoryGroupedAsync(Guid animalId, CancellationToken ct = default);
 }
 
 public sealed class AnimalService : IAnimalService
@@ -112,7 +112,7 @@ public sealed class AnimalService : IAnimalService
 
     private static object Snapshot(Animal a) => new { a.Name, OwnerId = a.Owner?.Id ?? a.OwnerId, a.Species, a.Breed, a.BirthDate, a.IsActive };
 
-    private async Task<Animal> RequireAsync(long id, string message, CancellationToken ct) =>
+    private async Task<Animal> RequireAsync(Guid id, string message, CancellationToken ct) =>
         await _db.Animals.Include(a => a.Owner).ThenInclude(o => o.DocumentType).FirstOrDefaultAsync(a => a.Id == id, ct)
         ?? throw new NotFoundException(message);
 
@@ -154,7 +154,7 @@ public sealed class AnimalService : IAnimalService
         return Summary(animal);
     }
 
-    public async Task<AnimalResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<AnimalResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         AnimalResponse.From(await RequireAsync(id, "Animal no encontrado", ct));
 
     public async Task<PaginatedResponse<AnimalSummaryResponse>> ListAsync(int page, int size, bool? active, string? query,
@@ -192,7 +192,7 @@ public sealed class AnimalService : IAnimalService
         return Summary(animal);
     }
 
-    public async Task SoftDeleteAsync(long id, CancellationToken ct = default)
+    public async Task SoftDeleteAsync(Guid id, CancellationToken ct = default)
     {
         Animal animal = await RequireAsync(id, "Animal no encontrado", ct);
         if (animal.IsActive)
@@ -202,7 +202,7 @@ public sealed class AnimalService : IAnimalService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task HardDeleteAsync(long id, CancellationToken ct = default)
+    public async Task HardDeleteAsync(Guid id, CancellationToken ct = default)
     {
         Animal animal = await RequireAsync(id, "Animal no encontrado", ct);
         _db.Animals.Remove(animal);
@@ -211,7 +211,7 @@ public sealed class AnimalService : IAnimalService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<AnimalSummaryResponse> RestoreAsync(long id, CancellationToken ct = default)
+    public async Task<AnimalSummaryResponse> RestoreAsync(Guid id, CancellationToken ct = default)
     {
         Animal animal = await RequireAsync(id, "Animal no encontrado", ct);
         if (!animal.IsActive)
@@ -222,7 +222,7 @@ public sealed class AnimalService : IAnimalService
         return Summary(animal);
     }
 
-    public async Task<ClinicalHistoryResponse> GetClinicalHistoryGroupedAsync(long animalId, CancellationToken ct = default)
+    public async Task<ClinicalHistoryResponse> GetClinicalHistoryGroupedAsync(Guid animalId, CancellationToken ct = default)
     {
         Animal animal = await RequireAsync(animalId, "Animal not found", ct);
         return new ClinicalHistoryResponse(AnimalResponse.From(animal), SaleProductsGrouped.Empty());

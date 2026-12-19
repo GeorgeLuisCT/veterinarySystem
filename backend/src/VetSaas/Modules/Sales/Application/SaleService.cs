@@ -23,16 +23,16 @@ public sealed class BillableServiceRegistry
             ? adapter
             : throw new BadRequestException("Tipo de servicio facturable no soportado: " + type);
 
-    public Task<BillableServiceItem> FetchItemAsync(BillableServiceType type, long itemId, CancellationToken ct) =>
+    public Task<BillableServiceItem> FetchItemAsync(BillableServiceType type, Guid itemId, CancellationToken ct) =>
         Get(type).GetBillableItemAsync(itemId, ct);
 
-    public Task MarkAsBilledAsync(BillableServiceType type, long itemId, long saleDetailId, CancellationToken ct) =>
+    public Task MarkAsBilledAsync(BillableServiceType type, Guid itemId, Guid saleDetailId, CancellationToken ct) =>
         Get(type).MarkAsBilledAsync(itemId, saleDetailId, ct);
 
-    public Task MarkAsUnbilledAsync(BillableServiceType type, long itemId, CancellationToken ct) =>
+    public Task MarkAsUnbilledAsync(BillableServiceType type, Guid itemId, CancellationToken ct) =>
         Get(type).MarkAsUnbilledAsync(itemId, ct);
 
-    public async Task<List<BillableServiceItem>> ListPendingAsync(long? branchId, long? attentionId, long? patientId, string? query,
+    public async Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query,
         CancellationToken ct)
     {
         string? normalized = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
@@ -46,19 +46,19 @@ public sealed class BillableServiceRegistry
 public interface ISaleService
 {
     Task<SaleResponse> CreateAsync(CreateSaleRequest request, CancellationToken ct = default);
-    Task<SaleResponse> UpdateAsync(long id, UpdateSaleRequest request, CancellationToken ct = default);
-    Task<SaleResponse> GetAsync(long id, CancellationToken ct = default);
+    Task<SaleResponse> UpdateAsync(Guid id, UpdateSaleRequest request, CancellationToken ct = default);
+    Task<SaleResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<PaginatedResponse<SaleSummaryResponse>> ListAsync(SaleListFilter filter, CancellationToken ct = default);
-    Task<List<SaleSummaryResponse>> ListPendingAsync(long? branchId, CancellationToken ct = default);
-    Task<SaleResponse> VoidAsync(long id, VoidSaleRequest request, CancellationToken ct = default);
-    Task<List<BillableServiceItem>> ListBillableItemsAsync(long? branchId, long? attentionId, long? patientId, string? q, CancellationToken ct = default);
-    Task<SaleResponse> AddDetailAsync(long id, SaleItemRequest request, CancellationToken ct = default);
-    Task<SaleResponse> UpdateDetailAsync(long id, long detailId, SaleItemRequest request, CancellationToken ct = default);
-    Task DeleteDetailAsync(long id, long detailId, CancellationToken ct = default);
-    Task<SaleResponse> AddPaymentAsync(long id, SalePaymentRequest request, CancellationToken ct = default);
-    Task<SaleResponse> UpdatePaymentAsync(long id, long paymentId, SalePaymentRequest request, CancellationToken ct = default);
-    Task DeletePaymentAsync(long id, long paymentId, CancellationToken ct = default);
-    Task<SaleResponse> FinalizeAsync(long id, FinalizeSaleRequest request, CancellationToken ct = default);
+    Task<List<SaleSummaryResponse>> ListPendingAsync(Guid? branchId, CancellationToken ct = default);
+    Task<SaleResponse> VoidAsync(Guid id, VoidSaleRequest request, CancellationToken ct = default);
+    Task<List<BillableServiceItem>> ListBillableItemsAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? q, CancellationToken ct = default);
+    Task<SaleResponse> AddDetailAsync(Guid id, SaleItemRequest request, CancellationToken ct = default);
+    Task<SaleResponse> UpdateDetailAsync(Guid id, Guid detailId, SaleItemRequest request, CancellationToken ct = default);
+    Task DeleteDetailAsync(Guid id, Guid detailId, CancellationToken ct = default);
+    Task<SaleResponse> AddPaymentAsync(Guid id, SalePaymentRequest request, CancellationToken ct = default);
+    Task<SaleResponse> UpdatePaymentAsync(Guid id, Guid paymentId, SalePaymentRequest request, CancellationToken ct = default);
+    Task DeletePaymentAsync(Guid id, Guid paymentId, CancellationToken ct = default);
+    Task<SaleResponse> FinalizeAsync(Guid id, FinalizeSaleRequest request, CancellationToken ct = default);
 }
 
 public sealed class SaleService : ISaleService
@@ -100,13 +100,13 @@ public sealed class SaleService : ISaleService
         s.Details.OrderBy(d => d.Id).Select(SaleDetailResponse.From).ToList(),
         s.Payments.OrderBy(p => p.Id).Select(SalePaymentResponse.From).ToList());
 
-    private async Task<SaleResponse> ReloadAsync(long id, CancellationToken ct)
+    private async Task<SaleResponse> ReloadAsync(Guid id, CancellationToken ct)
     {
         _db.ChangeTracker.Clear();
         return ToResponse(await Full().AsNoTracking().FirstAsync(s => s.Id == id, ct));
     }
 
-    private async Task<Sale> GetDraftAsync(long id, CancellationToken ct)
+    private async Task<Sale> GetDraftAsync(Guid id, CancellationToken ct)
     {
         Sale sale = await Full().FirstOrDefaultAsync(s => s.Id == id, ct)
             ?? throw new NotFoundException("Venta no encontrada con ID: " + id);
@@ -115,7 +115,7 @@ public sealed class SaleService : ISaleService
         return sale;
     }
 
-    private void Touch(Sale sale) => sale.UpdatedAt = _clock.NowIn(sale.BranchId);
+    private void Touch(Sale sale) => sale.UpdatedAt = _clock.UtcNow;
 
     private static object Totals(Sale s) => new
     {
@@ -141,14 +141,14 @@ public sealed class SaleService : ISaleService
                 ? null
                 : await _db.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId, ct) ?? throw new NotFoundException("Cliente no encontrado");
 
-            DateTime now = _clock.NowIn(branch.Id);
+            DateTime now = _clock.UtcNow;
             var sale = new Sale
             {
                 Branch = branch, Seller = seller, Customer = customer, DocumentType = request.DocumentType,
                 DocumentNumber = request.DocumentNumber, Notes = request.Notes, CreatedAt = now, UpdatedAt = now,
             };
 
-            var reservedByBatch = new Dictionary<long, decimal>();
+            var reservedByBatch = new Dictionary<Guid, decimal>();
             foreach (SaleItemRequest item in request.Items!)
                 sale.Details.AddRange(await MapDetailsAsync(sale, branch.Id, item, reservedByBatch, ct));
             RecalculateTotals(sale);
@@ -173,7 +173,7 @@ public sealed class SaleService : ISaleService
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
-    public Task<SaleResponse> UpdateAsync(long id, UpdateSaleRequest request, CancellationToken ct = default) =>
+    public Task<SaleResponse> UpdateAsync(Guid id, UpdateSaleRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
@@ -211,15 +211,15 @@ public sealed class SaleService : ISaleService
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
-    public async Task<SaleResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<SaleResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         ToResponse(await Full().AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, ct) ?? throw new NotFoundException("Venta no encontrada"));
 
     public async Task<PaginatedResponse<SaleSummaryResponse>> ListAsync(SaleListFilter f, CancellationToken ct = default)
     {
         IQueryable<Sale> query = _db.Sales.AsNoTracking();
-        if (f.BranchId is > 0) query = query.Where(s => s.BranchId == f.BranchId);
-        if (f.CustomerId is > 0) query = query.Where(s => s.CustomerId == f.CustomerId);
-        if (f.SellerId is > 0) query = query.Where(s => s.SellerId == f.SellerId);
+        if (Ids.Has(f.BranchId)) query = query.Where(s => s.BranchId == f.BranchId);
+        if (Ids.Has(f.CustomerId)) query = query.Where(s => s.CustomerId == f.CustomerId);
+        if (Ids.Has(f.SellerId)) query = query.Where(s => s.SellerId == f.SellerId);
         if (f.Status is not null) query = query.Where(s => s.Status == f.Status);
         if (f.DocumentType is not null) query = query.Where(s => s.DocumentType == f.DocumentType);
         if (!string.IsNullOrWhiteSpace(f.DocumentNumber))
@@ -227,8 +227,16 @@ public sealed class SaleService : ISaleService
             string like = $"%{f.DocumentNumber.Trim()}%";
             query = query.Where(s => EF.Functions.ILike(s.DocumentNumber!, like));
         }
-        if (f.StartDate is not null) query = query.Where(s => s.CreatedAt >= f.StartDate);
-        if (f.EndDate is not null) query = query.Where(s => s.CreatedAt <= f.EndDate);
+        if (f.StartDate is { } start)
+        {
+            DateTime fromUtc = _clock.AsUtc(start);
+            query = query.Where(s => s.CreatedAt >= fromUtc);
+        }
+        if (f.EndDate is { } end)
+        {
+            DateTime toUtc = _clock.AsUtc(end);
+            query = query.Where(s => s.CreatedAt <= toUtc);
+        }
         if (!string.IsNullOrWhiteSpace(f.Q))
         {
             string like = $"%{f.Q.Trim()}%";
@@ -242,14 +250,14 @@ public sealed class SaleService : ISaleService
             .ToPageAsync(f.Page, f.Size, ct);
     }
 
-    public async Task<List<SaleSummaryResponse>> ListPendingAsync(long? branchId, CancellationToken ct = default)
+    public async Task<List<SaleSummaryResponse>> ListPendingAsync(Guid? branchId, CancellationToken ct = default)
     {
         IQueryable<Sale> query = _db.Sales.AsNoTracking().Include(s => s.Customer).Where(s => s.Status == SaleStatus.DRAFT);
-        if (branchId is > 0) query = query.Where(s => s.BranchId == branchId);
+        if (Ids.Has(branchId)) query = query.Where(s => s.BranchId == branchId);
         return (await query.OrderBy(s => s.Id).ToListAsync(ct)).Select(SaleSummaryResponse.From).ToList();
     }
 
-    public Task<SaleResponse> VoidAsync(long id, VoidSaleRequest request, CancellationToken ct = default) =>
+    public Task<SaleResponse> VoidAsync(Guid id, VoidSaleRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await Full().FirstOrDefaultAsync(s => s.Id == id, ct) ?? throw new NotFoundException("Venta no encontrada");
@@ -261,7 +269,7 @@ public sealed class SaleService : ISaleService
 
             object before = Totals(sale);
             sale.Status = SaleStatus.VOIDED;
-            sale.VoidedAt = _clock.NowIn(sale.BranchId);
+            sale.VoidedAt = _clock.UtcNow;
             sale.VoidReason = request.Reason;
             Touch(sale);
             await _db.SaveChangesAsync(ct);
@@ -278,23 +286,23 @@ public sealed class SaleService : ISaleService
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
-    public Task<List<BillableServiceItem>> ListBillableItemsAsync(long? branchId, long? attentionId, long? patientId, string? q,
+    public Task<List<BillableServiceItem>> ListBillableItemsAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? q,
         CancellationToken ct = default) => _billables.ListPendingAsync(branchId, attentionId, patientId, q, ct);
 
     // ---- Ítems y pagos de un borrador ----
 
-    public Task<SaleResponse> AddDetailAsync(long id, SaleItemRequest request, CancellationToken ct = default) =>
+    public Task<SaleResponse> AddDetailAsync(Guid id, SaleItemRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
-            sale.Details.AddRange(await MapDetailsAsync(sale, sale.BranchId, request, new Dictionary<long, decimal>(), ct));
+            sale.Details.AddRange(await MapDetailsAsync(sale, sale.BranchId, request, new Dictionary<Guid, decimal>(), ct));
             RecalculateTotals(sale);
             Touch(sale);
             await _db.SaveChangesAsync(ct);
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
-    public Task<SaleResponse> UpdateDetailAsync(long id, long detailId, SaleItemRequest request, CancellationToken ct = default) =>
+    public Task<SaleResponse> UpdateDetailAsync(Guid id, Guid detailId, SaleItemRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
@@ -302,14 +310,14 @@ public sealed class SaleService : ISaleService
                 ?? throw new NotFoundException("Detalle de venta no encontrado con ID: " + detailId);
             sale.Details.Remove(existing);
             _db.SaleDetails.Remove(existing);
-            sale.Details.AddRange(await MapDetailsAsync(sale, sale.BranchId, request, new Dictionary<long, decimal>(), ct));
+            sale.Details.AddRange(await MapDetailsAsync(sale, sale.BranchId, request, new Dictionary<Guid, decimal>(), ct));
             RecalculateTotals(sale);
             Touch(sale);
             await _db.SaveChangesAsync(ct);
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
-    public Task DeleteDetailAsync(long id, long detailId, CancellationToken ct = default) =>
+    public Task DeleteDetailAsync(Guid id, Guid detailId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
@@ -322,7 +330,7 @@ public sealed class SaleService : ISaleService
             await _db.SaveChangesAsync(ct);
         }, ct);
 
-    public Task<SaleResponse> AddPaymentAsync(long id, SalePaymentRequest request, CancellationToken ct = default) =>
+    public Task<SaleResponse> AddPaymentAsync(Guid id, SalePaymentRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
@@ -335,7 +343,7 @@ public sealed class SaleService : ISaleService
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
-    public Task<SaleResponse> UpdatePaymentAsync(long id, long paymentId, SalePaymentRequest request, CancellationToken ct = default) =>
+    public Task<SaleResponse> UpdatePaymentAsync(Guid id, Guid paymentId, SalePaymentRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
@@ -343,7 +351,7 @@ public sealed class SaleService : ISaleService
             object before = Totals(sale);
             payment.AmountPaid = Money(request.Amount!.Value);
             payment.PaymentMethod = request.Method!.Value;
-            payment.PaidAt = request.PaidAt ?? _clock.NowIn(sale.BranchId);
+            payment.PaidAt = request.PaidAt ?? _clock.UtcNow;
             payment.PaymentReference = request.Reference;
             payment.Notes = request.Notes;
             Touch(sale);
@@ -352,7 +360,7 @@ public sealed class SaleService : ISaleService
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
-    public Task DeletePaymentAsync(long id, long paymentId, CancellationToken ct = default) =>
+    public Task DeletePaymentAsync(Guid id, Guid paymentId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
@@ -366,7 +374,7 @@ public sealed class SaleService : ISaleService
                 $"Eliminó el cobro #{paymentId} ({payment.AmountPaid:0.00}) de la venta #{sale.Id}", before, ct);
         }, ct);
 
-    public Task<SaleResponse> FinalizeAsync(long id, FinalizeSaleRequest request, CancellationToken ct = default) =>
+    public Task<SaleResponse> FinalizeAsync(Guid id, FinalizeSaleRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Sale sale = await GetDraftAsync(id, ct);
@@ -380,7 +388,7 @@ public sealed class SaleService : ISaleService
                 throw new BadRequestException($"El total pagado ({paid}) es menor al total de la venta ({sale.GrandTotal})");
 
             // Revalida el stock de cada lote del borrador (pudo venderse en otra venta desde que se armó).
-            var reserved = new Dictionary<long, decimal>();
+            var reserved = new Dictionary<Guid, decimal>();
             foreach (SaleDetail detail in sale.Details.Where(d => d.ProductId is not null))
             {
                 decimal factor = (decimal)detail.SaleMode!.QuantityEquivalent;
@@ -453,7 +461,7 @@ public sealed class SaleService : ISaleService
         if (remaining > 0) throw new BadRequestException("No se pudo calcular el vuelto con los pagos en efectivo registrados");
     }
 
-    private async Task<SalePayment> MapPaymentAsync(Sale sale, long branchId, SalePaymentRequest request, CancellationToken ct)
+    private async Task<SalePayment> MapPaymentAsync(Sale sale, Guid branchId, SalePaymentRequest request, CancellationToken ct)
     {
         CashSession session = await _db.CashSessions
                                   .Where(c => c.BranchId == branchId && c.Status == CashSessionStatus.OPEN)
@@ -464,15 +472,15 @@ public sealed class SaleService : ISaleService
             Sale = sale,
             AmountPaid = Money(request.Amount!.Value),
             PaymentMethod = request.Method!.Value,
-            PaidAt = request.PaidAt ?? _clock.NowIn(branchId),
+            PaidAt = request.PaidAt ?? _clock.UtcNow,
             PaymentReference = request.Reference,
             Notes = request.Notes,
             CashSession = session,
         };
     }
 
-    private Task<List<SaleDetail>> MapDetailsAsync(Sale sale, long branchId, SaleItemRequest item,
-        Dictionary<long, decimal> reservedByBatch, CancellationToken ct) => item.Kind switch
+    private Task<List<SaleDetail>> MapDetailsAsync(Sale sale, Guid branchId, SaleItemRequest item,
+        Dictionary<Guid, decimal> reservedByBatch, CancellationToken ct) => item.Kind switch
     {
         SaleItemKind.SERVICE => MapServiceDetailAsync(sale, branchId, item, ct),
         SaleItemKind.PRODUCT => MapProductDetailsAsync(sale, branchId, item, reservedByBatch, ct),
@@ -480,8 +488,8 @@ public sealed class SaleService : ISaleService
     };
 
     /// <summary>Reparte la cantidad entre los lotes vigentes, del que vence antes al que vence después (FEFO): una línea por lote.</summary>
-    private async Task<List<SaleDetail>> MapProductDetailsAsync(Sale sale, long branchId, SaleItemRequest item,
-        Dictionary<long, decimal> reservedByBatch, CancellationToken ct)
+    private async Task<List<SaleDetail>> MapProductDetailsAsync(Sale sale, Guid branchId, SaleItemRequest item,
+        Dictionary<Guid, decimal> reservedByBatch, CancellationToken ct)
     {
         Product product = await _db.Products.FirstOrDefaultAsync(p => p.Id == item.ProductId, ct)
             ?? throw new NotFoundException("Producto no encontrado");
@@ -502,7 +510,7 @@ public sealed class SaleService : ISaleService
             .OrderBy(b => b.ExpirationDate).ToListAsync(ct);
         if (batches.Count == 0)
             throw new BadRequestException("No se encontraron lotes disponibles (no expirados) para el producto: " + product.Name);
-        Dictionary<long, decimal> stock = await _kardex.GetStockForProductByBatchAsync(product.Id, branchId, ct);
+        Dictionary<Guid, decimal> stock = await _kardex.GetStockForProductByBatchAsync(product.Id, branchId, ct);
 
         var details = new List<SaleDetail>();
         foreach (ProductBatch batch in batches)
@@ -544,7 +552,7 @@ public sealed class SaleService : ISaleService
         return details;
     }
 
-    private async Task<List<SaleDetail>> MapServiceDetailAsync(Sale sale, long branchId, SaleItemRequest item, CancellationToken ct)
+    private async Task<List<SaleDetail>> MapServiceDetailAsync(Sale sale, Guid branchId, SaleItemRequest item, CancellationToken ct)
     {
         if (item.ServiceType is null || item.ServiceItemId is null)
             throw new BadRequestException("Debe indicar el tipo e identificador del servicio facturable");

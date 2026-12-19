@@ -59,12 +59,12 @@ public sealed class JwtOptions
 public sealed record UserTokenClaims(
     string TenantSlug,
     string TenantSchema,
-    long UserId,
-    long EmployeeId,
+    Guid UserId,
+    Guid EmployeeId,
     string Email,
     IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<string> Permissions,
-    long? BranchId);
+    Guid? BranchId);
 
 /// <summary>Access token firmado y su vida en segundos.</summary>
 public sealed record SignedToken(string Token, int ExpiresIn);

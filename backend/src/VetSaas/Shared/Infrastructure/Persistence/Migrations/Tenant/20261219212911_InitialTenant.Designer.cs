@@ -13,27 +13,27 @@ using VetSaas.Shared.Infrastructure.Persistence;
 namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 {
     [DbContext(typeof(TenantDbContext))]
-    [Migration("20261118013456_Preferences")]
-    partial class Preferences
+    [Migration("20261219212911_InitialTenant")]
+    partial class InitialTenant
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("ClinicalServiceProduct", b =>
                 {
-                    b.Property<long>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
-                    b.Property<long>("RequiredProductsId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("RequiredProductsId")
+                        .HasColumnType("uuid")
                         .HasColumnName("required_products_id");
 
                     b.HasKey("ClinicalServiceId", "RequiredProductsId")
@@ -47,12 +47,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("RoleUser", b =>
                 {
-                    b.Property<long>("RolesId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("RolesId")
+                        .HasColumnType("uuid")
                         .HasColumnName("roles_id");
 
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
                     b.HasKey("RolesId", "UserId")
@@ -64,17 +64,104 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                     b.ToTable("user_roles", (string)null);
                 });
 
-            modelBuilder.Entity("VetSaas.Modules.Branches.Domain.Branch", b =>
+            modelBuilder.Entity("VetSaas.Modules.Audit.AuditLog", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                    b.Property<string>("ActorEmail")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("actor_email");
 
-                    b.Property<long>("CompanyId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<string>("After")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("after");
+
+                    b.Property<string>("Before")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("before");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("EntityId")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("entity_type");
+
+                    b.Property<string>("Event")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("event");
+
+                    b.Property<string>("ImpersonatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("impersonated_by");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ip");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("summary");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_logs");
+
+                    b.HasIndex("ActorUserId")
+                        .HasDatabaseName("ix_audit_logs_actor_user_id");
+
+                    b.HasIndex("Event")
+                        .HasDatabaseName("ix_audit_logs_event");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("ix_audit_logs_occurred_at");
+
+                    b.HasIndex("EntityType", "EntityId")
+                        .HasDatabaseName("ix_audit_logs_entity_type_entity_id");
+
+                    b.ToTable("audit_logs", (string)null);
+                });
+
+            modelBuilder.Entity("VetSaas.Modules.Branches.Domain.Branch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
                         .HasColumnName("company_id");
 
                     b.Property<string>("Location")
@@ -86,6 +173,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("name");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("time_zone");
 
                     b.HasKey("Id")
                         .HasName("pk_branches");
@@ -102,12 +195,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Branches.Domain.Company", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Industry")
                         .IsRequired()
@@ -131,15 +222,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Branches.Domain.Laboratory", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("ContactEmail")
@@ -182,15 +271,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Branches.Domain.OperatingRoom", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("Name")
@@ -211,14 +298,73 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                     b.ToTable("operating_rooms", (string)null);
                 });
 
-            modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.AnestheticDrug", b =>
+            modelBuilder.Entity("VetSaas.Modules.Catalogs.CatalogItem", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                    b.Property<string>("Abbreviation")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("abbreviation");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<string>("Catalog")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("catalog");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label");
+
+                    b.Property<string>("PluralLabel")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("plural_label");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_items");
+
+                    b.HasIndex("Catalog", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_catalog_items_catalog_code");
+
+                    b.ToTable("catalog_items", (string)null);
+                });
+
+            modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.AnestheticDrug", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<decimal>("DoseAmount")
                         .HasPrecision(19, 2)
@@ -237,8 +383,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("phase");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<string>("Route")
@@ -246,8 +392,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("route");
 
-                    b.Property<long>("SurgicalReportId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("SurgicalReportId")
+                        .HasColumnType("uuid")
                         .HasColumnName("surgical_report_id");
 
                     b.HasKey("Id")
@@ -264,23 +410,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.Appointment", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
-                    b.Property<long?>("AssignedEmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AssignedEmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<int?>("EstimatedDurationMinutes")
@@ -307,7 +451,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("requester_phone");
 
                     b.Property<DateTime>("StartDateTime")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_date_time");
 
                     b.Property<string>("Status")
@@ -339,39 +483,37 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.Attentions", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
-                    b.Property<long?>("AppointmentId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uuid")
                         .HasColumnName("appointment_id");
 
-                    b.Property<long>("AttendingEmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AttendingEmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("attending_employee_id");
 
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CheckInTime")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("check_in_time");
 
                     b.Property<bool>("IsEmergency")
                         .HasColumnType("boolean")
                         .HasColumnName("is_emergency");
 
-                    b.Property<long?>("ServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
                     b.Property<string>("Status")
@@ -380,8 +522,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
-                    b.Property<long?>("SurgicalOrderId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SurgicalOrderId")
+                        .HasColumnType("uuid")
                         .HasColumnName("surgical_order_id");
 
                     b.Property<string>("Type")
@@ -416,19 +558,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.BranchClinicalService", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
-                    b.Property<long>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
                     b.Property<bool>("IsActive")
@@ -450,15 +590,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.Cage", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<bool>("IsOccupied")
@@ -491,24 +629,24 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.ClinicalAppointmentDetail", b =>
                 {
-                    b.Property<long>("AppointmentId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uuid")
                         .HasColumnName("appointment_id");
 
                     b.Property<string>("ClinicalNotes")
                         .HasColumnType("text")
                         .HasColumnName("clinical_notes");
 
-                    b.Property<long>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
                     b.Property<string>("ConsultationReason")
                         .HasColumnType("text")
                         .HasColumnName("consultation_reason");
 
-                    b.Property<long>("VeterinarianId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("VeterinarianId")
+                        .HasColumnType("uuid")
                         .HasColumnName("veterinarian_id");
 
                     b.HasKey("AppointmentId")
@@ -525,19 +663,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.ClinicalAttention", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Assessment")
                         .HasColumnType("text")
                         .HasColumnName("assessment");
 
-                    b.Property<long>("AttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("attention_id");
 
                     b.Property<int?>("HeartRate")
@@ -577,7 +713,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("xmin");
 
                     b.Property<DateTime>("VisitDate")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("visit_date");
 
                     b.Property<double?>("WeightKg")
@@ -596,12 +732,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.ClinicalService", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("ClinicalServiceCategory")
                         .IsRequired()
@@ -632,7 +766,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("reminder_period_unit");
 
-                    b.Property<List<string>>("RequiredSampleTypes")
+                    b.PrimitiveCollection<List<string>>("RequiredSampleTypes")
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("required_sample_types");
@@ -649,19 +783,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.ClinicalServiceItem", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("ClinicalAttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ClinicalAttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_attention_id");
 
-                    b.Property<long>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
                     b.Property<string>("Notes")
@@ -673,8 +805,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("quantity");
 
-                    b.Property<long?>("SaleDetailId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SaleDetailId")
+                        .HasColumnType("uuid")
                         .HasColumnName("sale_detail_id");
 
                     b.Property<decimal>("Subtotal")
@@ -701,20 +833,18 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.ClinicalServiceProduct", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AdministrationRoute")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("administration_route");
 
-                    b.Property<long?>("ClinicalServiceItemId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ClinicalServiceItemId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_item_id");
 
                     b.Property<decimal?>("Dose")
@@ -722,8 +852,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("dose");
 
-                    b.Property<long?>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<string>("Unit")
@@ -745,19 +875,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.EvolutionNote", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AuthorId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
                         .HasColumnName("author_employee_id");
 
-                    b.Property<long>("HospitalizationId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("HospitalizationId")
+                        .HasColumnType("uuid")
                         .HasColumnName("hospitalization_id");
 
                     b.Property<string>("Note")
@@ -766,7 +894,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("note");
 
                     b.Property<DateTime>("Timestamp")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("timestamp");
 
                     b.HasKey("Id")
@@ -783,20 +911,20 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.GroomingAppointmentDetail", b =>
                 {
-                    b.Property<long>("AppointmentId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uuid")
                         .HasColumnName("appointment_id");
 
-                    b.Property<long>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
                     b.Property<string>("OwnerSpecialNotes")
                         .HasColumnType("text")
                         .HasColumnName("owner_special_notes");
 
-                    b.Property<long>("StylistId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("StylistId")
+                        .HasColumnType("uuid")
                         .HasColumnName("stylist_id");
 
                     b.HasKey("AppointmentId")
@@ -813,19 +941,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.GroomingMaterialUsed", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("GroomingSessionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("GroomingSessionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("grooming_session_id");
 
-                    b.Property<long?>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("Quantity")
@@ -868,19 +994,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.GroomingSession", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long?>("AssignedProfessionalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AssignedProfessionalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("assigned_professional_id");
 
-                    b.Property<long>("AttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("attention_id");
 
                     b.Property<string>("BehaviorNotes")
@@ -897,20 +1021,20 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("clinical_observations");
 
                     b.Property<DateTime?>("FinishedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
 
-                    b.Property<List<string>>("PhotoUrls")
+                    b.PrimitiveCollection<List<string>>("PhotoUrls")
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("photo_urls");
 
-                    b.Property<long?>("SaleDetailId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SaleDetailId")
+                        .HasColumnType("uuid")
                         .HasColumnName("sale_detail_id");
 
                     b.Property<DateTime?>("StartedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
 
                     b.Property<string>("Status")
@@ -943,12 +1067,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.HealthPlan", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Description")
                         .HasColumnType("text")
@@ -980,19 +1102,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.HealthPlanServiceItem", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
-                    b.Property<long>("HealthPlanId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("HealthPlanId")
+                        .HasColumnType("uuid")
                         .HasColumnName("health_plan_id");
 
                     b.Property<string>("Notes")
@@ -1017,15 +1137,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.Hospitalization", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
                     b.Property<DateTime>("AdmissionDate")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("admission_date");
 
                     b.Property<string>("AdmissionNotes")
@@ -1038,16 +1156,16 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("admission_timing");
 
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
-                    b.Property<long?>("AttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("attention_id");
 
-                    b.Property<long>("CageId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("CageId")
+                        .HasColumnType("uuid")
                         .HasColumnName("cage_id");
 
                     b.Property<string>("Cause")
@@ -1055,12 +1173,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("cause");
 
-                    b.Property<long?>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
                     b.Property<DateTime?>("DischargeDate")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("discharge_date");
 
                     b.Property<string>("Status")
@@ -1095,27 +1213,25 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.HospitalizationVitalSign", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<int?>("HeartRate")
                         .HasColumnType("integer")
                         .HasColumnName("heart_rate");
 
-                    b.Property<long>("HospitalizationId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("HospitalizationId")
+                        .HasColumnType("uuid")
                         .HasColumnName("hospitalization_id");
 
                     b.Property<DateTime>("RecordedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("recorded_at");
 
-                    b.Property<long>("RecordedById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("RecordedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("recorded_by_employee_id");
 
                     b.Property<int?>("RespiratoryRate")
@@ -1144,19 +1260,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.LaboratoryRequest", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
-                    b.Property<long?>("ClinicalAttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ClinicalAttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_attention_id");
 
                     b.Property<string>("ClinicalNotes")
@@ -1164,15 +1278,15 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("clinical_notes");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<long>("LaboratoryId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("LaboratoryId")
+                        .HasColumnType("uuid")
                         .HasColumnName("laboratory_id");
 
-                    b.Property<long?>("RequestingEmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("RequestingEmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("requesting_employee_id");
 
                     b.Property<string>("Status")
@@ -1201,15 +1315,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.LaboratoryRequestItem", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("LaboratoryRequestId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("LaboratoryRequestId")
+                        .HasColumnType("uuid")
                         .HasColumnName("laboratory_request_id");
 
                     b.Property<string>("Notes")
@@ -1217,7 +1329,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("notes");
 
                     b.Property<DateTime?>("ProcessedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("processed_at");
 
                     b.Property<decimal>("Quantity")
@@ -1226,15 +1338,15 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("quantity");
 
                     b.Property<DateTime?>("ReportedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("reported_at");
 
                     b.Property<DateTime?>("RequestedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("requested_at");
 
-                    b.Property<long?>("SaleDetailId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SaleDetailId")
+                        .HasColumnType("uuid")
                         .HasColumnName("sale_detail_id");
 
                     b.Property<string>("Status")
@@ -1248,8 +1360,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("subtotal");
 
-                    b.Property<long>("TestId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("TestId")
+                        .HasColumnType("uuid")
                         .HasColumnName("test_id");
 
                     b.Property<decimal>("UnitPrice")
@@ -1258,7 +1370,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("unit_price");
 
                     b.Property<DateTime?>("VerifiedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("verified_at");
 
                     b.HasKey("Id")
@@ -1275,12 +1387,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.LaboratoryResultValue", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool?>("BooleanValue")
                         .HasColumnType("boolean")
@@ -1303,12 +1413,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("boolean")
                         .HasColumnName("out_of_range");
 
-                    b.Property<long>("ParameterId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ParameterId")
+                        .HasColumnType("uuid")
                         .HasColumnName("parameter_id");
 
-                    b.Property<long>("RequestItemId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("RequestItemId")
+                        .HasColumnType("uuid")
                         .HasColumnName("request_item_id");
 
                     b.Property<string>("TextValue")
@@ -1336,12 +1446,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.LaboratoryTest", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("Active")
                         .HasColumnType("boolean")
@@ -1380,23 +1488,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.LaboratoryTestLaboratory", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
-                    b.Property<long>("LaboratoryId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("LaboratoryId")
+                        .HasColumnType("uuid")
                         .HasColumnName("laboratory_id");
 
-                    b.Property<long>("LaboratoryTestId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("LaboratoryTestId")
+                        .HasColumnType("uuid")
                         .HasColumnName("laboratory_test_id");
 
                     b.HasKey("Id")
@@ -1414,12 +1520,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.LaboratoryTestParameter", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<int?>("AgeMaxMonths")
                         .HasColumnType("integer")
@@ -1467,8 +1571,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("species");
 
-                    b.Property<long>("TestId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("TestId")
+                        .HasColumnType("uuid")
                         .HasColumnName("test_id");
 
                     b.Property<string>("Unit")
@@ -1494,19 +1598,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.MedicalRecordEntry", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
-                    b.Property<long?>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("Category")
@@ -1515,12 +1617,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("category");
 
-                    b.Property<long?>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
-                    b.Property<long?>("CreatedById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("created_by_employee_id");
 
                     b.Property<string>("Notes")
@@ -1528,11 +1630,11 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("notes");
 
                     b.Property<DateTime>("OccurredAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at");
 
-                    b.Property<long?>("SourceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("source_id");
 
                     b.Property<string>("Title")
@@ -1566,27 +1668,25 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.MedicationAdministration", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
                     b.Property<DateTime>("AdministeredAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("administered_at");
 
-                    b.Property<long?>("AdministeredById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AdministeredById")
+                        .HasColumnType("uuid")
                         .HasColumnName("administered_by_employee_id");
 
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
-                    b.Property<long?>("ClinicalAttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ClinicalAttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_attention_id");
 
                     b.Property<decimal?>("DoseAmount")
@@ -1612,8 +1712,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<string>("Route")
@@ -1641,12 +1741,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.PostOperativeIndication", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<decimal?>("DoseAmount")
                         .HasPrecision(19, 2)
@@ -1671,8 +1769,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("non_drug_instruction");
 
-                    b.Property<long?>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<string>("Route")
@@ -1680,8 +1778,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("route");
 
-                    b.Property<long>("SurgicalReportId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("SurgicalReportId")
+                        .HasColumnType("uuid")
                         .HasColumnName("surgical_report_id");
 
                     b.HasKey("Id")
@@ -1698,12 +1796,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.PrescriptionTemplate", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1731,12 +1827,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.PrescriptionTemplateMedication", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("CustomMedicationName")
                         .HasColumnType("text")
@@ -1776,12 +1870,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("instructions");
 
-                    b.Property<long>("PrescriptionTemplateId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("PrescriptionTemplateId")
+                        .HasColumnType("uuid")
                         .HasColumnName("prescription_template_id");
 
-                    b.Property<long?>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.HasKey("Id")
@@ -1798,15 +1892,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.Reminder", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
                     b.Property<DateOnly>("DueDate")
@@ -1836,32 +1928,32 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.SurgicalAppointmentDetail", b =>
                 {
-                    b.Property<long>("AppointmentId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uuid")
                         .HasColumnName("appointment_id");
 
-                    b.Property<long?>("AnesthetistId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AnesthetistId")
+                        .HasColumnType("uuid")
                         .HasColumnName("anesthetist_id");
 
-                    b.Property<long>("FinalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FinalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("final_service_id");
 
-                    b.Property<long?>("OperatingRoomId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("OperatingRoomId")
+                        .HasColumnType("uuid")
                         .HasColumnName("operating_room_id");
 
-                    b.Property<long?>("OrderId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid")
                         .HasColumnName("order_id");
 
                     b.Property<string>("PrepInstructions")
                         .HasColumnType("text")
                         .HasColumnName("prep_instructions");
 
-                    b.Property<long>("SurgeonId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("SurgeonId")
+                        .HasColumnType("uuid")
                         .HasColumnName("surgeon_id");
 
                     b.HasKey("AppointmentId")
@@ -1888,23 +1980,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.SurgicalMaterial", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long?>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
 
-                    b.Property<long>("SurgicalReportId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("SurgicalReportId")
+                        .HasColumnType("uuid")
                         .HasColumnName("surgical_report_id");
 
                     b.Property<string>("UnitType")
@@ -1932,39 +2022,37 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.SurgicalOrder", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
-                    b.Property<long?>("ClinicalAttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ClinicalAttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_attention_id");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Notes")
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
-                    b.Property<long?>("OperatingRoomId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("OperatingRoomId")
+                        .HasColumnType("uuid")
                         .HasColumnName("operating_room_id");
 
-                    b.Property<long>("RecommendedServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("RecommendedServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("recommended_service_id");
 
-                    b.Property<long>("RequestedById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("RequestedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("requested_by_id");
 
                     b.Property<string>("Status")
@@ -1974,7 +2062,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("status");
 
                     b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -2000,23 +2088,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.SurgicalReport", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long?>("AnesthesiologistId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AnesthesiologistId")
+                        .HasColumnType("uuid")
                         .HasColumnName("anesthesiologist_id");
 
-                    b.Property<long?>("AssistantId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AssistantId")
+                        .HasColumnType("uuid")
                         .HasColumnName("assistant_id");
 
-                    b.Property<long>("AttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("attention_id");
 
                     b.Property<string>("Findings")
@@ -2027,8 +2113,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("monitoring");
 
-                    b.Property<long?>("OperatingRoomId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("OperatingRoomId")
+                        .HasColumnType("uuid")
                         .HasColumnName("operating_room_id");
 
                     b.Property<string>("Status")
@@ -2037,16 +2123,16 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("status");
 
-                    b.Property<long?>("SurgeonId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SurgeonId")
+                        .HasColumnType("uuid")
                         .HasColumnName("surgeon_id");
 
                     b.Property<DateTime?>("SurgeryEndAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("surgery_end_at");
 
                     b.Property<DateTime?>("SurgeryStartAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("surgery_start_at");
 
                     b.Property<string>("SurgicalTechniqueDescription")
@@ -2083,23 +2169,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.TreatmentSchedule", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
                     b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
 
-                    b.Property<long?>("CompletedById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("CompletedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("completed_by_employee_id");
 
-                    b.Property<long>("HospitalizationId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("HospitalizationId")
+                        .HasColumnType("uuid")
                         .HasColumnName("hospitalization_id");
 
                     b.Property<bool>("IsCompleted")
@@ -2111,7 +2195,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("notes");
 
                     b.Property<DateTime>("ScheduledTime")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("scheduled_time");
 
                     b.Property<string>("TreatmentName")
@@ -2133,15 +2217,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Clinic.Domain.TreatmentScheduleProductUsage", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("Quantity")
@@ -2149,8 +2231,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(19,4)")
                         .HasColumnName("quantity");
 
-                    b.Property<long>("TreatmentScheduleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("TreatmentScheduleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("treatment_schedule_id");
 
                     b.Property<string>("Unit")
@@ -2173,14 +2255,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Customers.Domain.Animal", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<List<string>>("Allergies")
+                    b.PrimitiveCollection<List<string>>("Allergies")
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("allergies");
@@ -2193,7 +2273,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("breed");
 
-                    b.Property<List<string>>("ChronicConditions")
+                    b.PrimitiveCollection<List<string>>("ChronicConditions")
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("chronic_conditions");
@@ -2211,8 +2291,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("name");
 
-                    b.Property<long>("OwnerId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
                         .HasColumnName("customer_id");
 
                     b.Property<string>("PhotoUrl")
@@ -2246,12 +2326,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Customers.Domain.Customer", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Address")
                         .HasColumnType("text")
@@ -2262,8 +2340,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("document_number");
 
-                    b.Property<long>("DocumentTypeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("DocumentTypeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("document_type_id");
 
                     b.Property<string>("Email")
@@ -2306,12 +2384,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Customers.Domain.DocumentType", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Abbreviation")
                         .HasColumnType("text")
@@ -2334,12 +2410,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Employees.Domain.Employee", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Burden")
                         .IsRequired()
@@ -2385,23 +2459,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Employees.Domain.EmployeeBranch", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("Active")
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
                     b.HasKey("Id")
@@ -2418,19 +2490,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.Farm", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AddressLabel")
                         .HasColumnType("text")
                         .HasColumnName("address_label");
 
-                    b.Property<long>("CustomerId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
                         .HasColumnName("customer_id");
 
                     b.Property<string>("GpsCoordinates")
@@ -2446,8 +2516,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("name");
 
-                    b.Property<long?>("ZoneId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ZoneId")
+                        .HasColumnType("uuid")
                         .HasColumnName("zone_id");
 
                     b.HasKey("Id")
@@ -2464,23 +2534,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldRouteDay", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
                     b.Property<DateOnly>("RouteDate")
                         .HasColumnType("date")
                         .HasColumnName("route_date");
 
-                    b.Property<long?>("VehicleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("vehicle_id");
 
                     b.HasKey("Id")
@@ -2498,27 +2566,25 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldRouteStop", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<TimeOnly?>("Eta")
                         .HasColumnType("time without time zone")
                         .HasColumnName("eta");
 
-                    b.Property<long>("FieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_visit_id");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
-                    b.Property<long>("RouteDayId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("RouteDayId")
+                        .HasColumnType("uuid")
                         .HasColumnName("route_day_id");
 
                     b.HasKey("Id")
@@ -2535,27 +2601,25 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldTask", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long?>("AssignedToId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AssignedToId")
+                        .HasColumnType("uuid")
                         .HasColumnName("assigned_to");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<long?>("CreatedById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<long?>("CreatedFieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("CreatedFieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("created_field_visit_id");
 
                     b.Property<string>("Description")
@@ -2563,11 +2627,11 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("description");
 
                     b.Property<DateTime?>("DueAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("due_at");
 
-                    b.Property<long>("FarmId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FarmId")
+                        .HasColumnType("uuid")
                         .HasColumnName("farm_id");
 
                     b.Property<string>("Priority")
@@ -2587,8 +2651,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("title");
 
-                    b.Property<long?>("ZoneId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ZoneId")
+                        .HasColumnType("uuid")
                         .HasColumnName("zone_id");
 
                     b.HasKey("Id")
@@ -2621,19 +2685,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldTeamStatusEntity", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long?>("CurrentVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("CurrentVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("current_visit_id");
 
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
                     b.Property<string>("GpsCoordinates")
@@ -2641,7 +2703,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("gps_coordinates");
 
                     b.Property<DateTime?>("LastPingAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_ping_at");
 
                     b.Property<string>("LocationText")
@@ -2669,23 +2731,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisit", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
                     b.Property<DateTime?>("EndDateTime")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("end_date_time");
 
-                    b.Property<long?>("FarmId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("FarmId")
+                        .HasColumnType("uuid")
                         .HasColumnName("farm_id");
 
-                    b.Property<long>("FieldVetId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FieldVetId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_vet_employee_id");
 
                     b.Property<string>("Objective")
@@ -2701,11 +2761,11 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("route_order");
 
                     b.Property<DateTime>("ScheduledDateTime")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("scheduled_date_time");
 
                     b.Property<DateTime?>("StartDateTime")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_date_time");
 
                     b.Property<string>("Status")
@@ -2714,12 +2774,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("status");
 
-                    b.Property<long?>("VehicleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("vehicle_id");
 
-                    b.Property<long?>("ZoneId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ZoneId")
+                        .HasColumnType("uuid")
                         .HasColumnName("zone_id");
 
                     b.HasKey("Id")
@@ -2748,15 +2808,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitAttachment", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("FieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_visit_id");
 
                     b.Property<string>("FileName")
@@ -2785,15 +2843,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitBiosecurity", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("FieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_visit_id");
 
                     b.Property<bool>("HandHygiene")
@@ -2824,19 +2880,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitCompanion", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
-                    b.Property<long>("FieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_visit_id");
 
                     b.HasKey("Id")
@@ -2854,31 +2908,29 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitProductUsage", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("FieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_visit_id");
 
                     b.Property<string>("Notes")
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<int>("QuantityUsed")
                         .HasColumnType("integer")
                         .HasColumnName("quantity_used");
 
-                    b.Property<long?>("SourceVehicleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SourceVehicleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("vehicle_id");
 
                     b.Property<decimal?>("Subtotal")
@@ -2914,19 +2966,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitReport", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Diagnoses")
                         .HasColumnType("text")
                         .HasColumnName("diagnoses");
 
-                    b.Property<long>("FieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_visit_id");
 
                     b.Property<string>("Findings")
@@ -2938,7 +2988,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("recommendations");
 
                     b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.Property<uint>("Version")
@@ -2959,19 +3009,17 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitServiceAnimal", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AnimalId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AnimalId")
+                        .HasColumnType("uuid")
                         .HasColumnName("animal_id");
 
-                    b.Property<long>("ServiceItemId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ServiceItemId")
+                        .HasColumnType("uuid")
                         .HasColumnName("service_item_id");
 
                     b.HasKey("Id")
@@ -2988,12 +3036,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitServiceGroup", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Breed")
                         .HasColumnType("text")
@@ -3007,8 +3053,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
 
-                    b.Property<long>("ServiceItemId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ServiceItemId")
+                        .HasColumnType("uuid")
                         .HasColumnName("service_item_id");
 
                     b.Property<string>("Species")
@@ -3027,27 +3073,25 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitServiceItem", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("ClinicalServiceId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ClinicalServiceId")
+                        .HasColumnType("uuid")
                         .HasColumnName("clinical_service_id");
 
-                    b.Property<long>("FieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("FieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_visit_id");
 
                     b.Property<string>("Notes")
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
-                    b.Property<long?>("PerformedById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("PerformedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("performed_by");
 
                     b.Property<int>("Quantity")
@@ -3076,12 +3120,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.FieldVisitServiceProduct", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AdministrationRoute")
                         .IsRequired()
@@ -3094,12 +3136,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("dose");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
-                    b.Property<long>("ServiceItemId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ServiceItemId")
+                        .HasColumnType("uuid")
                         .HasColumnName("service_item_id");
 
                     b.Property<string>("Unit")
@@ -3122,12 +3164,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.GeoZone", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("Active")
                         .HasColumnType("boolean")
@@ -3142,8 +3182,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("name");
 
-                    b.Property<long?>("ParentId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
                         .HasColumnName("parent_id");
 
                     b.Property<string>("Type")
@@ -3167,27 +3207,25 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.ProductStockMovement", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long?>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<long?>("CreatedById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<long?>("FieldVisitId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("FieldVisitId")
+                        .HasColumnType("uuid")
                         .HasColumnName("field_visit_id");
 
                     b.Property<string>("FromType")
@@ -3206,8 +3244,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<int>("QuantityDelta")
@@ -3225,8 +3263,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("unit");
 
-                    b.Property<long?>("VehicleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("vehicle_id");
 
                     b.HasKey("Id")
@@ -3258,15 +3296,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.ProductVehicleStock", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<int>("Quantity")
@@ -3279,8 +3315,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("unit");
 
-                    b.Property<long>("VehicleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("vehicle_id");
 
                     b.HasKey("Id")
@@ -3298,23 +3334,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.Vehicle", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("Active")
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
-                    b.Property<long?>("AssignedVetId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("AssignedVetId")
+                        .HasColumnType("uuid")
                         .HasColumnName("assigned_vet_employee_id");
 
-                    b.Property<long?>("HomeBranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("HomeBranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("home_branch_id");
 
                     b.Property<string>("LicensePlate")
@@ -3348,15 +3382,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Fieldwork.Domain.VehicleLocationPing", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long?>("EmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("EmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
                     b.Property<double>("Latitude")
@@ -3376,11 +3408,11 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("speed_kmh");
 
                     b.Property<DateTime>("Timestamp")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("timestamp");
 
-                    b.Property<long>("VehicleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("vehicle_id");
 
                     b.HasKey("Id")
@@ -3400,12 +3432,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Finance.Domain.AccountMovement", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("Amount")
                         .HasPrecision(19, 2)
@@ -3418,7 +3448,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("description");
 
                     b.Property<DateTime>("MovementDate")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("movement_date");
 
                     b.Property<string>("MovementType")
@@ -3432,8 +3462,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(100)")
                         .HasColumnName("reference");
 
-                    b.Property<long>("TreasuryAccountId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("TreasuryAccountId")
+                        .HasColumnType("uuid")
                         .HasColumnName("treasury_account_id");
 
                     b.HasKey("Id")
@@ -3447,12 +3477,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Finance.Domain.AccountPayable", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AmountPaid")
                         .HasPrecision(19, 2)
@@ -3460,7 +3488,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("amount_paid");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Description")
@@ -3470,7 +3498,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("description");
 
                     b.Property<DateTime>("IssueDateTime")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("issue_date");
 
                     b.Property<string>("Status")
@@ -3479,8 +3507,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("status");
 
-                    b.Property<long?>("SupplierId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SupplierId")
+                        .HasColumnType("uuid")
                         .HasColumnName("supplier_id");
 
                     b.Property<decimal>("TotalAmount")
@@ -3499,15 +3527,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Finance.Domain.AccountPayablePayment", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("AccountPayableId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("AccountPayableId")
+                        .HasColumnType("uuid")
                         .HasColumnName("account_payable_id");
 
                     b.Property<decimal>("Amount")
@@ -3516,7 +3542,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("amount");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Notes")
@@ -3525,11 +3551,11 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("notes");
 
                     b.Property<DateTime>("PaymentDateTime")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("payment_date");
 
-                    b.Property<long>("TreasuryAccountId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("TreasuryAccountId")
+                        .HasColumnType("uuid")
                         .HasColumnName("treasury_account_id");
 
                     b.HasKey("Id")
@@ -3546,12 +3572,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Finance.Domain.TreasuryAccount", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("Active")
                         .HasColumnType("boolean")
@@ -3586,12 +3610,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.CategoryProduct", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
@@ -3615,35 +3637,33 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.InventoryMovement", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
                     b.Property<DateTime>("Date")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("date");
 
                     b.Property<string>("Description")
                         .HasColumnType("text")
                         .HasColumnName("description");
 
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
-                    b.Property<long>("SourceBranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("SourceBranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
-                    b.Property<long?>("SupplierId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SupplierId")
+                        .HasColumnType("uuid")
                         .HasColumnName("supplier_id");
 
-                    b.Property<long?>("TargetBranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("TargetBranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("target_branch_id");
 
                     b.Property<string>("Type")
@@ -3675,23 +3695,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.InventoryMovementProduct", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("MovementId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("MovementId")
+                        .HasColumnType("uuid")
                         .HasColumnName("movement_id");
 
-                    b.Property<long?>("ProductBatchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ProductBatchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_batch_id");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<double>("Quantity")
@@ -3726,27 +3744,25 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.KardexMovement", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("BatchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("batch_id");
 
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("Date")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("date");
 
-                    b.Property<long>("OriginId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("OriginId")
+                        .HasColumnType("uuid")
                         .HasColumnName("origin_id");
 
                     b.Property<string>("OriginType")
@@ -3755,8 +3771,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(50)")
                         .HasColumnName("origin_type");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("Quantity")
@@ -3795,15 +3811,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.Product", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("CategoryId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
                     b.Property<double>("ContentTotal")
@@ -3858,8 +3872,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.ProductAdministrationRoute", b =>
                 {
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<string>("Route")
@@ -3875,12 +3889,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.ProductBatch", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("BatchNumber")
                         .IsRequired()
@@ -3891,8 +3903,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("date")
                         .HasColumnName("expiration_date");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.HasKey("Id")
@@ -3907,23 +3919,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.ProductBranch", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.HasKey("Id")
@@ -3941,12 +3951,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.ProductSaleMode", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("IsBaseMode")
                         .HasColumnType("boolean")
@@ -3957,8 +3965,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("price");
 
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<double>("QuantityEquivalent")
@@ -3984,12 +3992,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Inventory.Domain.Supplier", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("Active")
                         .HasColumnType("boolean")
@@ -4045,12 +4051,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Preferences.PreferenceValue", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Key")
                         .IsRequired()
@@ -4064,16 +4068,16 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(60)")
                         .HasColumnName("owner");
 
-                    b.Property<long>("OwnerId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
                         .HasColumnName("owner_id");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<long?>("UpdatedBy")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
                     b.Property<string>("Value")
@@ -4094,15 +4098,13 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Sales.Domain.CashSession", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<decimal?>("CalculatedClosingAmount")
@@ -4110,12 +4112,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("calculated_closing_amount");
 
-                    b.Property<long>("CashierId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("CashierId")
+                        .HasColumnType("uuid")
                         .HasColumnName("cashier_id");
 
                     b.Property<DateTime?>("ClosedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("closed_at");
 
                     b.Property<string>("ClosingNotes")
@@ -4133,7 +4135,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("difference_amount");
 
                     b.Property<DateTime>("OpenedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("opened_at");
 
                     b.Property<decimal>("OpeningAmount")
@@ -4166,20 +4168,18 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Sales.Domain.CashSessionMovement", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("Amount")
                         .HasPrecision(19, 2)
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("amount");
 
-                    b.Property<long>("CashSessionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("CashSessionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("cash_session_id");
 
                     b.Property<string>("MovementType")
@@ -4200,11 +4200,11 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("reference");
 
                     b.Property<DateTime>("RegisteredAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("registered_at");
 
-                    b.Property<long>("RegisteredById")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("RegisteredById")
+                        .HasColumnType("uuid")
                         .HasColumnName("registered_by_id");
 
                     b.HasKey("Id")
@@ -4221,23 +4221,21 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Sales.Domain.Sale", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<long?>("CustomerId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
                         .HasColumnName("customer_id");
 
                     b.Property<string>("DocumentNumber")
@@ -4259,12 +4257,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
-                    b.Property<long>("SellerId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uuid")
                         .HasColumnName("seller_id");
 
-                    b.Property<long?>("SourceAttentionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SourceAttentionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("source_attention_id");
 
                     b.Property<string>("Status")
@@ -4284,7 +4282,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("tax_total");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.Property<string>("VoidReason")
@@ -4293,7 +4291,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("void_reason");
 
                     b.Property<DateTime?>("VoidedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("voided_at");
 
                     b.HasKey("Id")
@@ -4316,12 +4314,10 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Sales.Domain.SaleDetail", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("ItemDescription")
                         .IsRequired()
@@ -4338,12 +4334,12 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("metadata_json");
 
-                    b.Property<long?>("ProductBatchId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ProductBatchId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_batch_id");
 
-                    b.Property<long?>("ProductId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("Quantity")
@@ -4351,16 +4347,16 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(14,3)")
                         .HasColumnName("quantity");
 
-                    b.Property<long>("SaleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("SaleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("sale_id");
 
-                    b.Property<long?>("SaleModeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("SaleModeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("sale_mode_id");
 
-                    b.Property<long?>("ServiceItemId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid?>("ServiceItemId")
+                        .HasColumnType("uuid")
                         .HasColumnName("service_item_id");
 
                     b.Property<string>("ServiceType")
@@ -4411,20 +4407,18 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Sales.Domain.SalePayment", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AmountPaid")
                         .HasPrecision(19, 2)
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("amount_paid");
 
-                    b.Property<long>("CashSessionId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("CashSessionId")
+                        .HasColumnType("uuid")
                         .HasColumnName("cash_session_id");
 
                     b.Property<string>("Notes")
@@ -4432,7 +4426,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnName("notes");
 
                     b.Property<DateTime>("PaidAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_at");
 
                     b.Property<string>("PaymentMethod")
@@ -4446,8 +4440,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("character varying(100)")
                         .HasColumnName("payment_reference");
 
-                    b.Property<long>("SaleId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("SaleId")
+                        .HasColumnType("uuid")
                         .HasColumnName("sale_id");
 
                     b.HasKey("Id")
@@ -4462,23 +4456,158 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                     b.ToTable("sale_payments", (string)null);
                 });
 
-            modelBuilder.Entity("VetSaas.Modules.Users.Domain.Role", b =>
+            modelBuilder.Entity("VetSaas.Modules.Users.Domain.PasswordResetToken", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
-                    b.Property<string>("Name")
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTime?>("InvalidatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invalidated_at");
+
+                    b.Property<string>("RequestedIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("requested_ip");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_password_reset_tokens");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_password_reset_tokens_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_password_reset_tokens_user_id");
+
+                    b.ToTable("password_reset_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("VetSaas.Modules.Users.Domain.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("created_by_ip");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("RevokedReason")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("revoked_reason");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refresh_tokens");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_refresh_tokens_family_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_refresh_tokens_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_refresh_tokens_user_id");
+
+                    b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("VetSaas.Modules.Users.Domain.Role", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_system");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
                         .HasColumnName("name");
+
+                    b.PrimitiveCollection<List<string>>("Permissions")
+                        .HasColumnType("text[]")
+                        .HasColumnName("permissions");
 
                     b.HasKey("Id")
                         .HasName("pk_roles");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_roles_code");
 
                     b.HasIndex("Name")
                         .IsUnique()
@@ -4489,15 +4618,19 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("VetSaas.Modules.Users.Domain.User", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                        .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("email");
 
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint")
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
                     b.Property<bool>("IsActive")
@@ -4509,21 +4642,20 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("password");
 
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("username");
+                    b.Property<DateTime?>("PasswordChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("password_changed_at");
 
                     b.HasKey("Id")
                         .HasName("pk_users");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_email");
+
                     b.HasIndex("EmployeeId")
                         .IsUnique()
                         .HasDatabaseName("ix_users_employee_id");
-
-                    b.HasIndex("Username")
-                        .IsUnique()
-                        .HasDatabaseName("ix_users_username");
 
                     b.ToTable("users", (string)null);
                 });
@@ -6252,6 +6384,30 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Tenant
                     b.Navigation("CashSession");
 
                     b.Navigation("Sale");
+                });
+
+            modelBuilder.Entity("VetSaas.Modules.Users.Domain.PasswordResetToken", b =>
+                {
+                    b.HasOne("VetSaas.Modules.Users.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_password_reset_tokens_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("VetSaas.Modules.Users.Domain.RefreshToken", b =>
+                {
+                    b.HasOne("VetSaas.Modules.Users.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_refresh_tokens_users_user_id");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("VetSaas.Modules.Users.Domain.User", b =>

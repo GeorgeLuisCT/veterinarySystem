@@ -10,7 +10,7 @@ using VetSaas.Shared.Infrastructure.Time;
 
 namespace VetSaas.Modules.Sales.Application;
 
-public sealed record OpenCashSessionRequest(long? BranchId, long? CashierId, decimal? OpeningAmount);
+public sealed record OpenCashSessionRequest(Guid? BranchId, Guid? CashierId, decimal? OpeningAmount);
 
 public sealed class OpenCashSessionRequestValidator : AbstractValidator<OpenCashSessionRequest>
 {
@@ -23,7 +23,7 @@ public sealed class OpenCashSessionRequestValidator : AbstractValidator<OpenCash
     }
 }
 
-public sealed record RegisterCashMovementRequest(CashMovementType? MovementType, decimal? Amount, string? Reason, long? RegisteredById,
+public sealed record RegisterCashMovementRequest(CashMovementType? MovementType, decimal? Amount, string? Reason, Guid? RegisteredById,
     string? Reference);
 
 public sealed class RegisterCashMovementRequestValidator : AbstractValidator<RegisterCashMovementRequest>
@@ -37,7 +37,7 @@ public sealed class RegisterCashMovementRequestValidator : AbstractValidator<Reg
     }
 }
 
-public sealed record PaymentTransferAllocation(PaymentMethod? PaymentMethod, long? TreasuryAccountId);
+public sealed record PaymentTransferAllocation(PaymentMethod? PaymentMethod, Guid? TreasuryAccountId);
 
 public sealed record CloseCashSessionRequest(decimal? CountedClosingAmount, string? Notes, List<PaymentTransferAllocation>? PaymentTransfers);
 
@@ -54,33 +54,33 @@ public sealed class CloseCashSessionRequestValidator : AbstractValidator<CloseCa
 
 public sealed record CashboxPaymentBreakdownResponse(PaymentMethod PaymentMethod, string Label, decimal Amount);
 
-public sealed record CashMovementResponse(long Id, CashMovementType MovementType, decimal Amount, string Reason, long RegisteredById,
+public sealed record CashMovementResponse(Guid Id, CashMovementType MovementType, decimal Amount, string Reason, Guid RegisteredById,
     string? RegisteredByName, DateTime RegisteredAt, string? Reference);
 
-public sealed record CashSessionSummaryResponse(long Id, long BranchId, string? BranchName, long CashierId, string? CashierName,
+public sealed record CashSessionSummaryResponse(Guid Id, Guid BranchId, string? BranchName, Guid CashierId, string? CashierName,
     CashSessionStatus Status, DateTime OpenedAt, DateTime? ClosedAt, decimal OpeningAmount, decimal TotalSales, decimal TotalCashSales,
     decimal TotalIncomeMovements, decimal TotalExpenseMovements, decimal CalculatedClosingAmount, decimal? CountedClosingAmount,
     decimal? DifferenceAmount, string? Notes);
 
-public sealed record CashSessionSalePaymentResponse(long PaymentId, long SaleId, DateTime PaidAt, PaymentMethod PaymentMethod,
+public sealed record CashSessionSalePaymentResponse(Guid PaymentId, Guid SaleId, DateTime PaidAt, PaymentMethod PaymentMethod,
     decimal AmountPaid, string CustomerName, string SaleDocumentNumber, decimal SaleGrandTotal);
 
 public sealed record CashSessionDetailResponse(bool Open, CashSessionSummaryResponse? Session,
     IReadOnlyList<CashMovementResponse> Movements, IReadOnlyList<CashboxPaymentBreakdownResponse> PaymentBreakdown,
     IReadOnlyList<CashSessionSalePaymentResponse> SalePayments);
 
-public sealed record CashSessionHistoryResponse(long Id, long BranchId, string? BranchName, long CashierId, string? CashierName,
+public sealed record CashSessionHistoryResponse(Guid Id, Guid BranchId, string? BranchName, Guid CashierId, string? CashierName,
     DateTime OpenedAt, DateTime? ClosedAt, decimal OpeningAmount, decimal CalculatedClosingAmount, decimal? CountedClosingAmount,
     decimal? DifferenceAmount, string? Notes);
 
 public interface ICashSessionService
 {
     Task<CashSessionSummaryResponse> OpenAsync(OpenCashSessionRequest request, CancellationToken ct = default);
-    Task<CashSessionDetailResponse> GetActiveAsync(long branchId, CancellationToken ct = default);
-    Task<CashSessionDetailResponse> GetDetailAsync(long id, CancellationToken ct = default);
-    Task<CashSessionDetailResponse> RegisterMovementAsync(long id, RegisterCashMovementRequest request, CancellationToken ct = default);
-    Task<CashSessionSummaryResponse> CloseAsync(long id, CloseCashSessionRequest request, CancellationToken ct = default);
-    Task<PaginatedResponse<CashSessionHistoryResponse>> HistoryAsync(long? branchId, long? cashierId, DateTime? startDate,
+    Task<CashSessionDetailResponse> GetActiveAsync(Guid branchId, CancellationToken ct = default);
+    Task<CashSessionDetailResponse> GetDetailAsync(Guid id, CancellationToken ct = default);
+    Task<CashSessionDetailResponse> RegisterMovementAsync(Guid id, RegisterCashMovementRequest request, CancellationToken ct = default);
+    Task<CashSessionSummaryResponse> CloseAsync(Guid id, CloseCashSessionRequest request, CancellationToken ct = default);
+    Task<PaginatedResponse<CashSessionHistoryResponse>> HistoryAsync(Guid? branchId, Guid? cashierId, DateTime? startDate,
         DateTime? endDate, int page, int size, CancellationToken ct = default);
 }
 
@@ -105,7 +105,7 @@ public sealed class CashSessionService : ICashSessionService
         .Include(s => s.Branch).Include(s => s.Cashier).ThenInclude(u => u.Employee);
 
     /// <summary>Bloquea la fila de la caja hasta el fin de la transacción (registrar movimiento o cerrar, uno a la vez).</summary>
-    private async Task<CashSession> LockAsync(long id, CancellationToken ct)
+    private async Task<CashSession> LockAsync(Guid id, CancellationToken ct)
     {
         CashSession? session = (await _db.CashSessions.FromSqlInterpolated($"SELECT * FROM cash_sessions WHERE id = {id} FOR UPDATE")
             .ToListAsync(ct)).FirstOrDefault();
@@ -134,7 +134,7 @@ public sealed class CashSessionService : ICashSessionService
                 Cashier = cashier,
                 OpeningAmount = Money(request.OpeningAmount!.Value),
                 Status = CashSessionStatus.OPEN,
-                OpenedAt = _clock.NowIn(branch.Id),
+                OpenedAt = _clock.UtcNow,
             };
             _db.CashSessions.Add(session);
             await _db.SaveChangesAsync(ct);
@@ -144,7 +144,7 @@ public sealed class CashSessionService : ICashSessionService
             return await SummaryAsync(session, ct);
         }, ct);
 
-    public async Task<CashSessionDetailResponse> GetActiveAsync(long branchId, CancellationToken ct = default)
+    public async Task<CashSessionDetailResponse> GetActiveAsync(Guid branchId, CancellationToken ct = default)
     {
         CashSession? session = await WithNames().AsNoTracking()
             .Where(s => s.BranchId == branchId && s.Status == CashSessionStatus.OPEN)
@@ -155,11 +155,11 @@ public sealed class CashSessionService : ICashSessionService
             : await DetailAsync(session, ct);
     }
 
-    public async Task<CashSessionDetailResponse> GetDetailAsync(long id, CancellationToken ct = default) =>
+    public async Task<CashSessionDetailResponse> GetDetailAsync(Guid id, CancellationToken ct = default) =>
         await DetailAsync(await WithNames().AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, ct)
                           ?? throw new NotFoundException("Sesión de caja no encontrada"), ct);
 
-    public Task<CashSessionDetailResponse> RegisterMovementAsync(long id, RegisterCashMovementRequest request,
+    public Task<CashSessionDetailResponse> RegisterMovementAsync(Guid id, RegisterCashMovementRequest request,
         CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
@@ -182,7 +182,7 @@ public sealed class CashSessionService : ICashSessionService
                 Amount = Money(request.Amount!.Value),
                 Reason = request.Reason!,
                 RegisteredBy = registeredBy,
-                RegisteredAt = _clock.NowIn(session.BranchId),
+                RegisteredAt = _clock.UtcNow,
                 Reference = request.Reference,
             });
             _audit.Stage(AuditEvents.CashMovement, "cash_session", session.Id.ToString(),
@@ -193,7 +193,7 @@ public sealed class CashSessionService : ICashSessionService
             return await DetailAsync(session, ct);
         }, ct);
 
-    public Task<CashSessionSummaryResponse> CloseAsync(long id, CloseCashSessionRequest request, CancellationToken ct = default) =>
+    public Task<CashSessionSummaryResponse> CloseAsync(Guid id, CloseCashSessionRequest request, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             CashSession session = await LockAsync(id, ct);
@@ -204,20 +204,20 @@ public sealed class CashSessionService : ICashSessionService
             decimal calculated = (await SummaryAsync(session, ct)).CalculatedClosingAmount;
 
             // Lo cobrado por cada método pasa a la cuenta de tesorería elegida; sin cuenta para un método con monto, no se cierra.
-            var targets = new Dictionary<PaymentMethod, long?>();
+            var targets = new Dictionary<PaymentMethod, Guid?>();
             foreach (PaymentTransferAllocation allocation in request.PaymentTransfers ?? new())
                 if (allocation.PaymentMethod is not null) targets[allocation.PaymentMethod.Value] = allocation.TreasuryAccountId;
             foreach ((PaymentMethod method, decimal amount) in await PaymentTotalsAsync(session.Id, ct))
             {
                 if (amount <= 0) continue;
-                if (targets.GetValueOrDefault(method) is not long accountId)
+                if (targets.GetValueOrDefault(method) is not Guid accountId)
                     throw new BadRequestException("Selecciona una cuenta para " + method.Label());
                 await _accountMovements.RegisterMovementAsync(accountId, amount, AccountMovementType.CASHBOX_CLOSING,
-                    $"Cierre caja #{session.Id} - {method.Label()}", _clock.NowIn(session.BranchId), null, ct);
+                    $"Cierre caja #{session.Id} - {method.Label()}", _clock.UtcNow, null, ct);
             }
 
             session.Status = CashSessionStatus.CLOSED;
-            session.ClosedAt = _clock.NowIn(session.BranchId);
+            session.ClosedAt = _clock.UtcNow;
             session.CountedClosingAmount = counted;
             session.CalculatedClosingAmount = calculated;
             session.DifferenceAmount = Money(counted - calculated);
@@ -229,14 +229,22 @@ public sealed class CashSessionService : ICashSessionService
             return await SummaryAsync(session, ct);
         }, ct);
 
-    public async Task<PaginatedResponse<CashSessionHistoryResponse>> HistoryAsync(long? branchId, long? cashierId, DateTime? startDate,
+    public async Task<PaginatedResponse<CashSessionHistoryResponse>> HistoryAsync(Guid? branchId, Guid? cashierId, DateTime? startDate,
         DateTime? endDate, int page, int size, CancellationToken ct = default)
     {
         IQueryable<CashSession> query = WithNames().AsNoTracking().Where(s => s.Status == CashSessionStatus.CLOSED);
-        if (branchId is > 0) query = query.Where(s => s.BranchId == branchId);
-        if (cashierId is > 0) query = query.Where(s => s.CashierId == cashierId);
-        if (startDate is not null) query = query.Where(s => s.OpenedAt >= startDate);
-        if (endDate is not null) query = query.Where(s => s.OpenedAt <= endDate);
+        if (Ids.Has(branchId)) query = query.Where(s => s.BranchId == branchId);
+        if (Ids.Has(cashierId)) query = query.Where(s => s.CashierId == cashierId);
+        if (startDate is { } start)
+        {
+            DateTime fromUtc = _clock.AsUtc(start);
+            query = query.Where(s => s.OpenedAt >= fromUtc);
+        }
+        if (endDate is { } end)
+        {
+            DateTime toUtc = _clock.AsUtc(end);
+            query = query.Where(s => s.OpenedAt <= toUtc);
+        }
 
         page = Math.Max(page, 0);
         size = Math.Max(size, 1);
@@ -256,7 +264,7 @@ public sealed class CashSessionService : ICashSessionService
     // ---- Cálculos ----
 
     /// <summary>Totales por método de pago de las ventas completadas de la caja (todos los métodos, aunque sea 0).</summary>
-    private async Task<SortedDictionary<PaymentMethod, decimal>> PaymentTotalsAsync(long sessionId, CancellationToken ct)
+    private async Task<SortedDictionary<PaymentMethod, decimal>> PaymentTotalsAsync(Guid sessionId, CancellationToken ct)
     {
         var rows = await _db.SalePayments
             .Where(p => p.CashSessionId == sessionId && p.Sale.Status == SaleStatus.COMPLETED)

@@ -49,7 +49,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("counts_for_bundle");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Description")
@@ -113,7 +113,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("unit_size");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -149,7 +149,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("code");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Currency")
@@ -201,7 +201,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("support_level");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.Property<int>("YearlyMonths")
@@ -230,7 +230,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("cancel_at_period_end");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Currency")
@@ -240,7 +240,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("currency");
 
                     b.Property<DateTime>("CurrentPeriodEnd")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("current_period_end");
 
                     b.Property<string>("Cycle")
@@ -255,7 +255,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("end_reason");
 
                     b.Property<DateTime?>("EndedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("ended_at");
 
                     b.Property<string>("Items")
@@ -281,7 +281,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("source");
 
                     b.Property<DateTime>("StartedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
 
                     b.Property<string>("Status")
@@ -326,7 +326,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("card_last4");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("CreatedBy")
@@ -374,7 +374,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("method");
 
                     b.Property<DateTime?>("PaidAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_at");
 
                     b.Property<string>("PlanCode")
@@ -390,7 +390,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("reference");
 
                     b.Property<DateTime?>("RefundedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("refunded_at");
 
                     b.Property<string>("Status")
@@ -452,7 +452,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("source");
 
                     b.Property<DateTime>("StartedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
 
                     b.Property<Guid>("TenantId")
@@ -460,7 +460,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("tenant_id");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
@@ -494,7 +494,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("count");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("TenantId", "Metric", "Period")
@@ -601,7 +601,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Email")
@@ -615,7 +615,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("is_active");
 
                     b.Property<DateTime?>("LastLoginAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_login_at");
 
                     b.Property<string>("Name")
@@ -638,7 +638,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("role");
 
                     b.Property<DateTime?>("SessionsRevokedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("sessions_revoked_at");
 
                     b.Property<bool>("TotpEnabled")
@@ -684,7 +684,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("actor_id");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("IpAddress")
@@ -857,7 +857,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("contact_phone");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("InternalNotes")
@@ -880,7 +880,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("plan_code");
 
                     b.Property<DateTime?>("RenewsAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("renews_at");
 
                     b.Property<string>("Ruc")
@@ -895,7 +895,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("schema_name");
 
                     b.Property<DateTime?>("SessionsRevokedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("sessions_revoked_at");
 
                     b.Property<string>("Slug")
@@ -911,7 +911,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("status");
 
                     b.Property<DateTime?>("SuspendedAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("suspended_at");
 
                     b.Property<string>("SuspensionReason")
@@ -920,7 +920,7 @@ namespace VetSaas.Shared.Infrastructure.Persistence.Migrations.Platform
                         .HasColumnName("suspension_reason");
 
                     b.Property<DateTime?>("TrialEndsAt")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("trial_ends_at");
 
                     b.HasKey("Id")

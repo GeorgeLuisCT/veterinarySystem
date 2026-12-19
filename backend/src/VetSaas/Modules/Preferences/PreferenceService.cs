@@ -23,15 +23,15 @@ public sealed record SetPreferenceRequest(string? Value);
 /// </summary>
 public interface IPreferenceService
 {
-    Task<bool> BoolAsync(PreferenceDef def, long? branchId = null, CancellationToken ct = default);
-    Task<int> IntAsync(PreferenceDef def, long? branchId = null, CancellationToken ct = default);
-    Task<string> TextAsync(PreferenceDef def, long? branchId = null, CancellationToken ct = default);
+    Task<bool> BoolAsync(PreferenceDef def, Guid? branchId = null, CancellationToken ct = default);
+    Task<int> IntAsync(PreferenceDef def, Guid? branchId = null, CancellationToken ct = default);
+    Task<string> TextAsync(PreferenceDef def, Guid? branchId = null, CancellationToken ct = default);
 
     /// <summary>Todo lo que la app necesita de golpe: las del usuario + las de su sucursal + las de la empresa, ya resueltas.</summary>
-    Task<IReadOnlyDictionary<string, string>> EffectiveAsync(long? branchId = null, CancellationToken ct = default);
-    Task<PreferenceSectionResponse> ListAsync(PreferenceOwner level, long? branchId = null, CancellationToken ct = default);
-    Task<PreferenceItemResponse> SetAsync(PreferenceOwner level, long? branchId, string key, string? value, CancellationToken ct = default);
-    Task ResetAsync(PreferenceOwner level, long? branchId, string key, CancellationToken ct = default);
+    Task<IReadOnlyDictionary<string, string>> EffectiveAsync(Guid? branchId = null, CancellationToken ct = default);
+    Task<PreferenceSectionResponse> ListAsync(PreferenceOwner level, Guid? branchId = null, CancellationToken ct = default);
+    Task<PreferenceItemResponse> SetAsync(PreferenceOwner level, Guid? branchId, string key, string? value, CancellationToken ct = default);
+    Task ResetAsync(PreferenceOwner level, Guid? branchId, string key, CancellationToken ct = default);
 }
 
 public sealed class PreferenceService : IPreferenceService
@@ -43,7 +43,7 @@ public sealed class PreferenceService : IPreferenceService
     private readonly PreferenceRegistry _registry;
     private readonly IBranchClock _clock;
     // Una sola consulta por petición y sucursal (servicio «scoped»); se invalida al escribir.
-    private readonly Dictionary<long, Snapshot> _cache = [];
+    private readonly Dictionary<Guid, Snapshot> _cache = [];
 
     public PreferenceService(TenantDbContext db, ICurrentUser user, PreferenceRegistry registry, IBranchClock clock)
     {
@@ -53,13 +53,13 @@ public sealed class PreferenceService : IPreferenceService
         _clock = clock;
     }
 
-    private async Task<Snapshot> LoadAsync(long? branchId, CancellationToken ct)
+    private async Task<Snapshot> LoadAsync(Guid? branchId, CancellationToken ct)
     {
-        long? branch = branchId ?? _user.BranchId;
-        long cacheKey = branch ?? 0;
+        Guid? branch = branchId ?? _user.BranchId;
+        Guid cacheKey = branch ?? Guid.Empty;
         if (_cache.TryGetValue(cacheKey, out Snapshot? hit)) return hit;
 
-        long userId = _user.UserId ?? -1;
+        Guid userId = _user.UserId ?? Guid.Empty;
         List<PreferenceValue> rows = await _db.PreferenceValues.AsNoTracking()
             .Where(v => v.Owner == PreferenceOwner.Company
                         || (v.Owner == PreferenceOwner.User && v.OwnerId == userId)
@@ -106,17 +106,17 @@ public sealed class PreferenceService : IPreferenceService
         return (d.Default, "default");
     }
 
-    private async Task<string> ValueAsync(PreferenceDef d, long? branchId, CancellationToken ct) => Resolve(d, await LoadAsync(branchId, ct)).Value;
+    private async Task<string> ValueAsync(PreferenceDef d, Guid? branchId, CancellationToken ct) => Resolve(d, await LoadAsync(branchId, ct)).Value;
 
-    public async Task<bool> BoolAsync(PreferenceDef def, long? branchId = null, CancellationToken ct = default) =>
+    public async Task<bool> BoolAsync(PreferenceDef def, Guid? branchId = null, CancellationToken ct = default) =>
         bool.Parse(await ValueAsync(def, branchId, ct));
 
-    public async Task<int> IntAsync(PreferenceDef def, long? branchId = null, CancellationToken ct = default) =>
+    public async Task<int> IntAsync(PreferenceDef def, Guid? branchId = null, CancellationToken ct = default) =>
         int.Parse(await ValueAsync(def, branchId, ct), System.Globalization.CultureInfo.InvariantCulture);
 
-    public Task<string> TextAsync(PreferenceDef def, long? branchId = null, CancellationToken ct = default) => ValueAsync(def, branchId, ct);
+    public Task<string> TextAsync(PreferenceDef def, Guid? branchId = null, CancellationToken ct = default) => ValueAsync(def, branchId, ct);
 
-    public async Task<IReadOnlyDictionary<string, string>> EffectiveAsync(long? branchId = null, CancellationToken ct = default)
+    public async Task<IReadOnlyDictionary<string, string>> EffectiveAsync(Guid? branchId = null, CancellationToken ct = default)
     {
         Snapshot s = await LoadAsync(branchId, ct);
         return _registry.All.ToDictionary(d => d.Key, d => Resolve(d, s).Value);
@@ -134,15 +134,15 @@ public sealed class PreferenceService : IPreferenceService
         new(d.Key, d.Label, d.Description, d.Type.ToString(), d.Default, value, source,
             d.Type == PrefType.Int ? d.Min : null, d.Type == PrefType.Int && d.Max != int.MaxValue ? d.Max : null, d.Unit, d.Hint, d.Options);
 
-    public async Task<PreferenceSectionResponse> ListAsync(PreferenceOwner level, long? branchId = null, CancellationToken ct = default)
+    public async Task<PreferenceSectionResponse> ListAsync(PreferenceOwner level, Guid? branchId = null, CancellationToken ct = default)
     {
-        long? branch = null;
+        Guid? branch = null;
         if (level == PreferenceOwner.Branch)
         {
             branch = branchId ?? throw new InvalidArgumentException("Falta la sucursal.");
             await EnsureBranchAsync(branch.Value, ct);
         }
-        Snapshot s = await LoadAsync(branch ?? (level == PreferenceOwner.Company ? -1 : null), ct);
+        Snapshot s = await LoadAsync(branch ?? (level == PreferenceOwner.Company ? Guid.Empty : null), ct);
 
         List<PreferenceGroupResponse> groups = [.. _registry.All.Where(d => AppliesTo(d, level)).GroupBy(d => d.Group)
             .OrderBy(g => _registry.Groups[g.Key].Order)
@@ -159,22 +159,22 @@ public sealed class PreferenceService : IPreferenceService
     }
 
     // ── Escritura ────────────────────────────────────────────────────────────
-    private long OwnerFor(PreferenceOwner level, long? branchId) => level switch
+    private Guid OwnerFor(PreferenceOwner level, Guid? branchId) => level switch
     {
         PreferenceOwner.User => _user.RequireUserId(),
         PreferenceOwner.Branch => branchId ?? throw new InvalidArgumentException("Falta la sucursal."),
-        _ => 0,
+        _ => Guid.Empty,
     };
 
     private PreferenceDef Def(string key, PreferenceOwner level) =>
         _registry.ByKey.TryGetValue(key, out PreferenceDef? d) && AppliesTo(d, level) ? d : throw new NotFoundException("Preferencia no encontrada.");
 
-    private async Task EnsureBranchAsync(long branchId, CancellationToken ct)
+    private async Task EnsureBranchAsync(Guid branchId, CancellationToken ct)
     {
         if (!await _db.Branches.AnyAsync(b => b.Id == branchId, ct)) throw new NotFoundException("Sucursal no encontrada.");
     }
 
-    public async Task<PreferenceItemResponse> SetAsync(PreferenceOwner level, long? branchId, string key, string? value, CancellationToken ct = default)
+    public async Task<PreferenceItemResponse> SetAsync(PreferenceOwner level, Guid? branchId, string key, string? value, CancellationToken ct = default)
     {
         PreferenceDef def = Def(key, level);
         string normalized;
@@ -186,19 +186,19 @@ public sealed class PreferenceService : IPreferenceService
         {
             throw new InvalidArgumentException(ex.Message);
         }
-        long ownerId = OwnerFor(level, branchId);
+        Guid ownerId = OwnerFor(level, branchId);
         if (level == PreferenceOwner.Branch) await EnsureBranchAsync(ownerId, ct);
 
         PreferenceValue? row = await _db.PreferenceValues.FirstOrDefaultAsync(v => v.Owner == level && v.OwnerId == ownerId && v.Key == key, ct);
         if (row is null)
             _db.PreferenceValues.Add(new PreferenceValue
             {
-                Owner = level, OwnerId = ownerId, Key = key, Value = normalized, UpdatedAt = _clock.Now, UpdatedBy = _user.UserId,
+                Owner = level, OwnerId = ownerId, Key = key, Value = normalized, UpdatedAt = _clock.UtcNow, UpdatedBy = _user.UserId,
             });
         else
         {
             row.Value = normalized;
-            row.UpdatedAt = _clock.Now;
+            row.UpdatedAt = _clock.UtcNow;
             row.UpdatedBy = _user.UserId;
         }
         await _db.SaveChangesAsync(ct);
@@ -206,10 +206,10 @@ public sealed class PreferenceService : IPreferenceService
         return (await ListAsync(level, branchId, ct)).Groups.SelectMany(g => g.Items).First(i => i.Key == def.Key);
     }
 
-    public async Task ResetAsync(PreferenceOwner level, long? branchId, string key, CancellationToken ct = default)
+    public async Task ResetAsync(PreferenceOwner level, Guid? branchId, string key, CancellationToken ct = default)
     {
         Def(key, level);
-        long ownerId = OwnerFor(level, branchId);
+        Guid ownerId = OwnerFor(level, branchId);
         PreferenceValue? row = await _db.PreferenceValues.FirstOrDefaultAsync(v => v.Owner == level && v.OwnerId == ownerId && v.Key == key, ct);
         if (row is null) return;
         _db.PreferenceValues.Remove(row);
@@ -246,7 +246,7 @@ public static class PreferencesEndpoints
             return Results.NoContent();
         });
 
-        app.MapGet("/api/preferences/effective", async (IPreferenceService s, CancellationToken ct, long? branchId = null) =>
+        app.MapGet("/api/preferences/effective", async (IPreferenceService s, CancellationToken ct, Guid? branchId = null) =>
             Results.Ok(await s.EffectiveAsync(branchId, ct))).WithTags("Preferences");
 
         var company = app.MapGroup("/api/preferences/company").WithTags("Preferences");
@@ -259,12 +259,12 @@ public static class PreferencesEndpoints
             return Results.NoContent();
         });
 
-        var branch = app.MapGroup("/api/branches/{branchId:long}/preferences").WithTags("Preferences");
-        branch.MapGet("/", async (long branchId, IPreferenceService s, CancellationToken ct) =>
+        var branch = app.MapGroup("/api/branches/{branchId:guid}/preferences").WithTags("Preferences");
+        branch.MapGet("/", async (Guid branchId, IPreferenceService s, CancellationToken ct) =>
             Results.Ok(await s.ListAsync(PreferenceOwner.Branch, branchId, ct)));
-        branch.MapPut("/{key}", async (long branchId, string key, SetPreferenceRequest r, IPreferenceService s, CancellationToken ct) =>
+        branch.MapPut("/{key}", async (Guid branchId, string key, SetPreferenceRequest r, IPreferenceService s, CancellationToken ct) =>
             Results.Ok(await s.SetAsync(PreferenceOwner.Branch, branchId, key, r.Value, ct)));
-        branch.MapDelete("/{key}", async (long branchId, string key, IPreferenceService s, CancellationToken ct) =>
+        branch.MapDelete("/{key}", async (Guid branchId, string key, IPreferenceService s, CancellationToken ct) =>
         {
             await s.ResetAsync(PreferenceOwner.Branch, branchId, key, ct);
             return Results.NoContent();

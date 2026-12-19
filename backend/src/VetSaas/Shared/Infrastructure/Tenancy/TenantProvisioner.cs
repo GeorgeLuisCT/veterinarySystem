@@ -100,7 +100,7 @@ public sealed class TenantProvisioner : ITenantProvisioner
             PlanCode = defaultPlanCode,
             ContactPhone = string.IsNullOrWhiteSpace(request.ContactPhone) ? null : request.ContactPhone.Trim(),
             Ruc = string.IsNullOrWhiteSpace(request.Ruc) ? null : request.Ruc.Trim(),
-            CreatedAt = _clock.Now,
+            CreatedAt = _clock.UtcNow,
         };
         platform.Tenants.Add(tenant);
         await platform.SaveChangesAsync(ct);
@@ -128,9 +128,7 @@ public sealed class TenantProvisioner : ITenantProvisioner
         else
         {
             tenant.Status = TenantStatus.TRIAL;
-            tenant.TrialEndsAt = DateTime.SpecifyKind(
-                _clock.UtcNow.AddDays(Math.Max(1, _configuration.GetValue("Billing:TrialDays", 14))),
-                DateTimeKind.Unspecified);
+            tenant.TrialEndsAt = _clock.UtcNow.AddDays(Math.Max(1, _configuration.GetValue("Billing:TrialDays", 14)));
         }
         tenant.ContactEmail ??= adminEmail;
         await platform.SaveChangesAsync(ct);

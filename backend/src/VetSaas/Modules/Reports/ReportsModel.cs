@@ -1,3 +1,4 @@
+using VetSaas.Shared.Infrastructure.Time;
 using System.Globalization;
 using HotChocolate;
 using HotChocolate.Types;
@@ -99,15 +100,23 @@ public sealed class ReportsDashboard
 /// <summary>Filtros normalizados (equivalente a ReportFilters de Java).</summary>
 public sealed class ReportFilters
 {
+    /// <summary>Inicio del primer día del filtro, hora de pared de la zona del reporte (lo que se devuelve en el estado).</summary>
     public DateTime From { get; private init; }
+    /// <summary>Último instante del último día, hora de pared de la zona del reporte.</summary>
     public DateTime To { get; private init; }
+    /// <summary>Inicio del primer día en UTC (para comparar con columnas <c>timestamptz</c>).</summary>
+    public DateTime FromUtc { get; private init; }
+    /// <summary>Inicio del día siguiente al último, en UTC (límite exclusivo).</summary>
+    public DateTime ToUtcExclusive { get; private init; }
+    /// <summary>Zona IANA con la que se agrupan los días (la de la sucursal de la sesión o la por defecto).</summary>
+    public string TimeZoneId { get; private init; } = TimeZones.DefaultId;
     /// <summary>«Hoy» en la zona de la sucursal de la sesión (edades, vencimientos); nunca CURRENT_DATE del servidor.</summary>
     public DateOnly Today { get; private init; }
-    public long[] BranchIds { get; private init; } = Array.Empty<long>();
-    public long[] EmployeeIds { get; private init; } = Array.Empty<long>();
-    public long[] CustomerIds { get; private init; } = Array.Empty<long>();
-    public long[] AnimalIds { get; private init; } = Array.Empty<long>();
-    public long[] ZoneIds { get; private init; } = Array.Empty<long>();
+    public Guid[] BranchIds { get; private init; } = Array.Empty<Guid>();
+    public Guid[] EmployeeIds { get; private init; } = Array.Empty<Guid>();
+    public Guid[] CustomerIds { get; private init; } = Array.Empty<Guid>();
+    public Guid[] AnimalIds { get; private init; } = Array.Empty<Guid>();
+    public Guid[] ZoneIds { get; private init; } = Array.Empty<Guid>();
     public string[] Statuses { get; private init; } = Array.Empty<string>();
     public string[] Species { get; private init; } = Array.Empty<string>();
     public IReadOnlyCollection<ReportModule> Modules { get; private init; } = Enum.GetValues<ReportModule>();
@@ -116,15 +125,23 @@ public sealed class ReportFilters
 
     public bool Includes(ReportModule module) => Modules.Count == 0 || Modules.Contains(module);
 
-    public static ReportFilters FromInput(ReportFiltersInput? input, DateTime now)
+    /// <summary>
+    /// Normaliza los filtros. Los días se toman en la zona <paramref name="zone"/> (la de la sucursal de la sesión): una fecha con
+    /// «Z» u offset se lleva primero a esa zona; una sin zona ya es hora de pared de la sucursal.
+    /// </summary>
+    public static ReportFilters FromInput(ReportFiltersInput? input, DateTime utcNow, TimeZoneInfo zone)
     {
-        DateTime to = ParseDateTime(input?.To) ?? now;
-        DateTime from = ParseDateTime(input?.From) ?? to.AddDays(-30);
+        DateTime now = DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(utcNow, zone), DateTimeKind.Unspecified);
+        DateTime to = ParseDateTime(input?.To, zone) ?? now;
+        DateTime from = ParseDateTime(input?.From, zone) ?? to.AddDays(-30);
         if (from > to) (from, to) = (to, from);
         return new ReportFilters
         {
             From = from.Date,
             To = to.Date.AddHours(23).AddMinutes(59).AddSeconds(59).AddMilliseconds(999),
+            FromUtc = TimeZoneInfo.ConvertTimeToUtc(from.Date, zone),
+            ToUtcExclusive = TimeZoneInfo.ConvertTimeToUtc(to.Date.AddDays(1), zone),
+            TimeZoneId = zone.Id,
             Today = DateOnly.FromDateTime(now),
             BranchIds = ToIds(input?.BranchIds),
             EmployeeIds = ToIds(input?.EmployeeIds),
@@ -143,11 +160,11 @@ public sealed class ReportFilters
     {
         From = JavaLocalDateTime(From),
         To = JavaLocalDateTime(To),
-        BranchIds = BranchIds.Select(i => i.ToString(CultureInfo.InvariantCulture)).ToList(),
-        EmployeeIds = EmployeeIds.Select(i => i.ToString(CultureInfo.InvariantCulture)).ToList(),
-        CustomerIds = CustomerIds.Select(i => i.ToString(CultureInfo.InvariantCulture)).ToList(),
-        AnimalIds = AnimalIds.Select(i => i.ToString(CultureInfo.InvariantCulture)).ToList(),
-        ZoneIds = ZoneIds.Select(i => i.ToString(CultureInfo.InvariantCulture)).ToList(),
+        BranchIds = BranchIds.Select(i => i.ToString()).ToList(),
+        EmployeeIds = EmployeeIds.Select(i => i.ToString()).ToList(),
+        CustomerIds = CustomerIds.Select(i => i.ToString()).ToList(),
+        AnimalIds = AnimalIds.Select(i => i.ToString()).ToList(),
+        ZoneIds = ZoneIds.Select(i => i.ToString()).ToList(),
         Statuses = Statuses.ToList(),
         Species = Species.ToList(),
         Modules = Modules.ToList(),
@@ -155,9 +172,9 @@ public sealed class ReportFilters
         Search = Search,
     };
 
-    private static long[] ToIds(List<string>? values) => values is null
-        ? Array.Empty<long>()
-        : values.Select(v => long.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) ? (long?)id : null)
+    private static Guid[] ToIds(List<string>? values) => values is null
+        ? Array.Empty<Guid>()
+        : values.Select(v => Guid.TryParse(v, out Guid id) ? (Guid?)id : null)
             .Where(v => v is not null).Select(v => v!.Value).Distinct().ToArray();
 
     private static string[] ToUpper(List<string>? values) => values is null
@@ -165,14 +182,14 @@ public sealed class ReportFilters
         : values.Where(v => v is not null).Select(v => v.Trim()).Where(v => v.Length > 0)
             .Select(v => v.ToUpperInvariant().Replace(' ', '_')).Distinct().ToArray();
 
-    /// <summary>Igual que Java: con zona se toma la hora local indicada (sin convertir), luego fecha-hora local y por último solo fecha.</summary>
-    private static DateTime? ParseDateTime(string? value)
+    /// <summary>Con zona se convierte a la hora de pared de <paramref name="zone"/>; sin zona ya lo es; por último, solo fecha.</summary>
+    private static DateTime? ParseDateTime(string? value, TimeZoneInfo zone)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         string v = value.Trim();
         bool hasOffset = v.EndsWith('Z') || v.EndsWith('z') || System.Text.RegularExpressions.Regex.IsMatch(v, @"T.*[+-]\d{2}:?\d{2}$");
         if (hasOffset && DateTimeOffset.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dto))
-            return DateTime.SpecifyKind(dto.DateTime, DateTimeKind.Unspecified);
+            return DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(dto.UtcDateTime, zone), DateTimeKind.Unspecified);
         if (v.Contains('T') && DateTime.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
             return DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
         if (DateOnly.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))

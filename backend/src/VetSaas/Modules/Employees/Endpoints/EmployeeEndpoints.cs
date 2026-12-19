@@ -18,38 +18,38 @@ public static class EmployeeEndpoints
             Results.Ok(await service.CreateAsync(request, ct)))
             .Validate<EmployeeCreateRequest>();
 
-        group.MapGet("/get", async (long id, IEmployeeService service, CancellationToken ct) =>
+        group.MapGet("/get", async (Guid id, IEmployeeService service, CancellationToken ct) =>
             Results.Ok(await service.GetAsync(id, ct)));
 
         group.MapGet("/", async (IEmployeeService service, CancellationToken ct,
-                int page = 0, int size = 10, string? q = null, long? branchId = null, bool? active = null) =>
+                int page = 0, int size = 10, string? q = null, Guid? branchId = null, bool? active = null) =>
             Results.Ok(await service.ListAsync(page, size, q, branchId, active, ct)));
 
-        group.MapGet("/quick-search", async (string name, IEmployeeService service, CancellationToken ct, long? branchId = null) =>
+        group.MapGet("/quick-search", async (string name, IEmployeeService service, CancellationToken ct, Guid? branchId = null) =>
             Results.Ok(await service.QuickSearchAsync(name, branchId, ct)));
 
         group.MapPut("/update", async (EmployeeUpdateRequest request, IEmployeeService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateAsync(request, ct)))
             .Validate<EmployeeUpdateRequest>();
 
-        group.MapDelete("/soft-delete", async (long id, IEmployeeService service, CancellationToken ct, long? branchId = null) =>
+        group.MapDelete("/soft-delete", async (Guid id, IEmployeeService service, CancellationToken ct, Guid? branchId = null) =>
         {
             await service.SoftDeleteAsync(id, branchId, ct);
             return Results.Ok(new MessageResponse("Empleado desactivado correctamente"));
         });
 
-        group.MapDelete("/hard-delete", async (long id, IEmployeeService service, CancellationToken ct) =>
+        group.MapDelete("/hard-delete", async (Guid id, IEmployeeService service, CancellationToken ct) =>
         {
             await service.HardDeleteAsync(id, ct);
             return Results.Ok(new MessageResponse("Empleado eliminado permanentemente"));
         });
 
-        group.MapPut("/restore", async (long id, IEmployeeService service, CancellationToken ct, long? branchId = null) =>
+        group.MapPut("/restore", async (Guid id, IEmployeeService service, CancellationToken ct, Guid? branchId = null) =>
             Results.Ok(await service.RestoreAsync(id, branchId, ct)));
 
         group.MapGet("/by-roles", async (QueryList<string> roles, ICurrentUser current, IEmployeeService service, CancellationToken ct) =>
         {
-            if (current.BranchId is not long branchId) return Results.BadRequest();
+            if (current.BranchId is not Guid branchId) return Results.BadRequest();
             return Results.Ok(await service.GetByUserRolesAndBranchAsync(roles, branchId, ct));
         });
 
@@ -64,16 +64,16 @@ public static class EmployeeEndpoints
             return Results.Created($"/api/branches/{created.Id}", created);
         });
 
-        branches.MapPut("/{id:long}", async (long id, UpdateBranchRequest request, IBranchService service, CancellationToken ct) =>
+        branches.MapPut("/{id:guid}", async (Guid id, UpdateBranchRequest request, IBranchService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateAsync(id, request, ct)));
 
         branches.MapGet("/by-employee", async (ICurrentUser current, IBranchService service, CancellationToken ct) =>
             Results.Ok(await service.GetByEmployeeAsync(current.RequireEmployeeId(), ct)));
 
-        app.MapGet("/api/laboratories", async (IBranchService service, CancellationToken ct, long? branchId = null) =>
+        app.MapGet("/api/laboratories", async (IBranchService service, CancellationToken ct, Guid? branchId = null) =>
             Results.Ok(await service.ListLaboratoriesAsync(branchId, ct))).WithTags("Branches");
 
-        app.MapGet("/api/operating-rooms", async (IBranchService service, CancellationToken ct, long? branchId = null) =>
+        app.MapGet("/api/operating-rooms", async (IBranchService service, CancellationToken ct, Guid? branchId = null) =>
             Results.Ok(await service.ListOperatingRoomsAsync(branchId, ct))).WithTags("Branches");
     }
 }

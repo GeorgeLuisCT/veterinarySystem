@@ -18,7 +18,7 @@ namespace VetSaas.Modules.Clinic.Application;
 
 // ---- DTOs ----
 
-public sealed record CreateClinicalAttentionRequest(long? AttentionId, DateTime? VisitDate, ClinicalAttentionStatus? Status);
+public sealed record CreateClinicalAttentionRequest(Guid? AttentionId, DateTime? VisitDate, ClinicalAttentionStatus? Status);
 
 public sealed class CreateClinicalAttentionValidator : AbstractValidator<CreateClinicalAttentionRequest>
 {
@@ -39,9 +39,9 @@ public sealed record UpdateClinicalAttentionRequest(
     Optional<int?> HeartRate,
     Optional<int?> RespiratoryRate);
 
-public sealed record AddClinicalAttentionMedicationRequest(long? ProductId, DateTime? AdministeredAt, decimal? DoseAmount,
+public sealed record AddClinicalAttentionMedicationRequest(Guid? ProductId, DateTime? AdministeredAt, decimal? DoseAmount,
     ProductUnitType? DoseUnit, string? Route, int? FrequencyValue, FrequencyUnit? FrequencyUnit,
-    long? AdministeredByEmployeeId, string? Notes);
+    Guid? AdministeredByEmployeeId, string? Notes);
 
 public sealed class AddClinicalAttentionMedicationValidator : AbstractValidator<AddClinicalAttentionMedicationRequest>
 {
@@ -52,9 +52,9 @@ public sealed class AddClinicalAttentionMedicationValidator : AbstractValidator<
     }
 }
 
-public sealed record AddClinicalServiceProductRequest(long? ProductId, decimal? Dose, ProductUnitType? Unit, string? AdministrationRoute);
+public sealed record AddClinicalServiceProductRequest(Guid? ProductId, decimal? Dose, ProductUnitType? Unit, string? AdministrationRoute);
 
-public sealed record AddClinicalAttentionServiceItemRequest(long? ClinicalServiceId, decimal? UnitPrice, decimal? Quantity, string? Notes,
+public sealed record AddClinicalAttentionServiceItemRequest(Guid? ClinicalServiceId, decimal? UnitPrice, decimal? Quantity, string? Notes,
     List<AddClinicalServiceProductRequest>? Products);
 
 public sealed class AddClinicalAttentionServiceItemValidator : AbstractValidator<AddClinicalAttentionServiceItemRequest>
@@ -67,7 +67,7 @@ public sealed class AddClinicalAttentionServiceItemValidator : AbstractValidator
     }
 }
 
-public sealed record AddClinicalAttentionSurgicalOrderRequest(long? RecommendedServiceId, long? RequestedByEmployeeId, long? OperatingRoomId,
+public sealed record AddClinicalAttentionSurgicalOrderRequest(Guid? RecommendedServiceId, Guid? RequestedByEmployeeId, Guid? OperatingRoomId,
     SurgicalOrderStatus? Status, string? Notes);
 
 public sealed class AddClinicalAttentionSurgicalOrderValidator : AbstractValidator<AddClinicalAttentionSurgicalOrderRequest>
@@ -79,9 +79,9 @@ public sealed class AddClinicalAttentionSurgicalOrderValidator : AbstractValidat
     }
 }
 
-public sealed record AddClinicalAttentionLaboratoryItem(long? TestId, decimal? UnitPrice, decimal? Quantity, string? Notes);
+public sealed record AddClinicalAttentionLaboratoryItem(Guid? TestId, decimal? UnitPrice, decimal? Quantity, string? Notes);
 
-public sealed record AddClinicalAttentionLaboratoryRequest(long? LaboratoryId, long? RequestingEmployeeId, LabRequestStatus? Status,
+public sealed record AddClinicalAttentionLaboratoryRequest(Guid? LaboratoryId, Guid? RequestingEmployeeId, LabRequestStatus? Status,
     DateTime? CreatedAt, string? ClinicalNotes, List<AddClinicalAttentionLaboratoryItem>? Items);
 
 public sealed class AddClinicalAttentionLaboratoryValidator : AbstractValidator<AddClinicalAttentionLaboratoryRequest>
@@ -99,36 +99,36 @@ public sealed class AddClinicalAttentionLaboratoryValidator : AbstractValidator<
     }
 }
 
-public sealed record ClinicalAttentionCreatedResponse(long AnimalId, long AttentionId, long ClinicalAttentionId, ClinicalAttentionStatus Status);
+public sealed record ClinicalAttentionCreatedResponse(Guid AnimalId, Guid AttentionId, Guid ClinicalAttentionId, ClinicalAttentionStatus Status);
 
-public sealed record ClinicalAttentionSummaryResponse(long Id, uint Version, long AttentionId, ClinicalAttentionStatus Status, DateTime VisitDate,
-    AnimalBasicResponse? AnimalBasicResponse, string? ClinicalServiceName, BranchResponse? Branch, long? AttendingEmployeeId,
+public sealed record ClinicalAttentionSummaryResponse(Guid Id, uint Version, Guid AttentionId, ClinicalAttentionStatus Status, DateTime VisitDate,
+    AnimalBasicResponse? AnimalBasicResponse, string? ClinicalServiceName, BranchResponse? Branch, Guid? AttendingEmployeeId,
     string? AttendingEmployeeFullName);
 
-public sealed record MedicationAdministrationResponse(long Id, long ProductId, string? ProductName, DateTime AdministeredAt,
+public sealed record MedicationAdministrationResponse(Guid Id, Guid ProductId, string? ProductName, DateTime AdministeredAt,
     decimal? DoseAmount, ProductUnitType? DoseUnit, string? Route, int? FrequencyValue, FrequencyUnit? FrequencyUnit,
-    long? AdministeredByEmployeeId, string? AdministeredByEmployeeFullName, string? Notes);
+    Guid? AdministeredByEmployeeId, string? AdministeredByEmployeeFullName, string? Notes);
 
-public sealed record ClinicalServiceProductResponse(long Id, ProductBasicResponse? Product, decimal? Dose, ProductUnitType? Unit,
+public sealed record ClinicalServiceProductResponse(Guid Id, ProductBasicResponse? Product, decimal? Dose, ProductUnitType? Unit,
     string? AdministrationRoute);
 
-public sealed record ClinicalServiceItemResponse(long Id, long ClinicalServiceId, string ClinicalServiceName,
+public sealed record ClinicalServiceItemResponse(Guid Id, Guid ClinicalServiceId, string ClinicalServiceName,
     ClinicalServiceCategory ClinicalServiceCategory, IReadOnlyList<ClinicalServiceProductResponse> Products, decimal UnitPrice,
     decimal Quantity, decimal Subtotal, string? Notes);
 
-public sealed record SurgicalOrderResponse(long Id, long AnimalId, string? AnimalName, string? OperationRoomName, long? OperationRoomId,
-    long RecommendedServiceId, string? RecommendedServiceName, long RequestedById, string? RequestedByFullName,
-    SurgicalOrderStatus Status, string? Notes, DateTime CreatedAt, DateTime? UpdatedAt, long? ScheduledAppointmentId,
+public sealed record SurgicalOrderResponse(Guid Id, Guid AnimalId, string? AnimalName, string? OperationRoomName, Guid? OperationRoomId,
+    Guid RecommendedServiceId, string? RecommendedServiceName, Guid RequestedById, string? RequestedByFullName,
+    SurgicalOrderStatus Status, string? Notes, DateTime CreatedAt, DateTime? UpdatedAt, Guid? ScheduledAppointmentId,
     DateTime? ScheduledAppointmentStart);
 
-public sealed record LaboratoryResultValueResponse(long Id, long ParameterId, string? ParameterName, double? NumericValue, string? TextValue,
+public sealed record LaboratoryResultValueResponse(Guid Id, Guid ParameterId, string? ParameterName, double? NumericValue, string? TextValue,
     bool? BooleanValue, string? UnitOverride, bool? OutOfRange, string? Flag, string? Comment)
 {
     public static LaboratoryResultValueResponse From(LaboratoryResultValue v) => new(v.Id, v.ParameterId, v.Parameter?.Name,
         v.NumericValue, v.TextValue, v.BooleanValue, v.UnitOverride, v.OutOfRange, v.Flag, v.Comment);
 }
 
-public sealed record LaboratoryRequestItemResponse(long Id, long TestId, string? TestName, string? TestCode, LabRequestItemStatus? Status,
+public sealed record LaboratoryRequestItemResponse(Guid Id, Guid TestId, string? TestName, string? TestCode, LabRequestItemStatus? Status,
     string? Notes, DateTime? RequestedAt, DateTime? ProcessedAt, DateTime? ReportedAt, DateTime? VerifiedAt, decimal UnitPrice,
     decimal Quantity, decimal Subtotal, IReadOnlyList<LaboratoryResultValueResponse>? Results,
     IReadOnlyList<LaboratoryTestParameterResponse>? Parameters)
@@ -144,17 +144,17 @@ public sealed record LaboratoryRequestItemResponse(long Id, long TestId, string?
         i.Notes, null, null, null, null, i.UnitPrice, i.Quantity, i.Subtotal, null, null);
 }
 
-public sealed record LaboratoryRequestResponse(long Id, long LaboratoryId, string? LaboratoryName, long? RequestingEmployeeId,
+public sealed record LaboratoryRequestResponse(Guid Id, Guid LaboratoryId, string? LaboratoryName, Guid? RequestingEmployeeId,
     string? RequestingEmployeeFullName, LabRequestStatus Status, DateTime CreatedAt, string? ClinicalNotes,
     IReadOnlyList<LaboratoryRequestItemResponse> Items);
 
-public sealed record ClinicalAttentionDetailResponse(long Id, uint Version, long AttentionId, ClinicalAttentionStatus Status, DateTime VisitDate,
+public sealed record ClinicalAttentionDetailResponse(Guid Id, uint Version, Guid AttentionId, ClinicalAttentionStatus Status, DateTime VisitDate,
     string? Subjective, string? Objective, string? Assessment, string? Plan, double? WeightKg, double? TemperatureCelsius, int? HeartRate,
     int? RespiratoryRate, ClinicalAttentionSummaryResponse Summary, AttentionSummaryResponse Attention,
     IReadOnlyList<MedicationAdministrationResponse> MedicationAdministrations, IReadOnlyList<ClinicalServiceItemResponse> ServiceItems,
     IReadOnlyList<SurgicalOrderResponse> SurgicalOrders, IReadOnlyList<LaboratoryRequestResponse> LaboratoryRequests);
 
-public sealed record ClinicalAttentionPatchResponse(long Id, uint Version, ClinicalAttentionStatus Status, IReadOnlyDictionary<string, object?> Updated,
+public sealed record ClinicalAttentionPatchResponse(Guid Id, uint Version, ClinicalAttentionStatus Status, IReadOnlyDictionary<string, object?> Updated,
     ClinicalAttentionSummaryResponse Summary);
 
 public sealed record ClinicalAttentionStatusGroupResponse(ClinicalAttentionStatus Status, IReadOnlyList<ClinicalAttentionSummaryResponse> Attentions);
@@ -215,16 +215,16 @@ internal static class ClinicalBillingCloser
 public interface IClinicalAttentionService
 {
     Task<ClinicalAttentionCreatedResponse> CreateAsync(CreateClinicalAttentionRequest r, CancellationToken ct = default);
-    Task<ClinicalAttentionDetailResponse> GetAsync(long id, CancellationToken ct = default);
-    Task<ClinicalAttentionDetailResponse> GetOrCreateByAttentionAsync(long attentionId, CancellationToken ct = default);
-    Task<ClinicalAttentionPatchResponse> UpdateAsync(long id, UpdateClinicalAttentionRequest r, CancellationToken ct = default);
-    Task<ClinicalAttentionDetailResponse> RegisterMedicationAsync(long id, AddClinicalAttentionMedicationRequest r, CancellationToken ct = default);
-    Task<ClinicalAttentionDetailResponse> AddServiceItemAsync(long id, AddClinicalAttentionServiceItemRequest r, CancellationToken ct = default);
-    Task<ClinicalAttentionDetailResponse> AddSurgicalOrderAsync(long id, AddClinicalAttentionSurgicalOrderRequest r, CancellationToken ct = default);
-    Task<ClinicalAttentionDetailResponse> AddLaboratoryRequestAsync(long id, AddClinicalAttentionLaboratoryRequest r, CancellationToken ct = default);
-    Task<PaginatedResponse<ClinicalAttentionSummaryResponse>> ListAsync(IReadOnlyCollection<ClinicalAttentionStatus>? statuses, long? branchId,
-        long? animalId, long? attentionId, long? attendingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
-    Task<List<ClinicalAttentionStatusGroupResponse>> ListActiveGroupedAsync(long? attendingEmployeeId, CancellationToken ct = default);
+    Task<ClinicalAttentionDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
+    Task<ClinicalAttentionDetailResponse> GetOrCreateByAttentionAsync(Guid attentionId, CancellationToken ct = default);
+    Task<ClinicalAttentionPatchResponse> UpdateAsync(Guid id, UpdateClinicalAttentionRequest r, CancellationToken ct = default);
+    Task<ClinicalAttentionDetailResponse> RegisterMedicationAsync(Guid id, AddClinicalAttentionMedicationRequest r, CancellationToken ct = default);
+    Task<ClinicalAttentionDetailResponse> AddServiceItemAsync(Guid id, AddClinicalAttentionServiceItemRequest r, CancellationToken ct = default);
+    Task<ClinicalAttentionDetailResponse> AddSurgicalOrderAsync(Guid id, AddClinicalAttentionSurgicalOrderRequest r, CancellationToken ct = default);
+    Task<ClinicalAttentionDetailResponse> AddLaboratoryRequestAsync(Guid id, AddClinicalAttentionLaboratoryRequest r, CancellationToken ct = default);
+    Task<PaginatedResponse<ClinicalAttentionSummaryResponse>> ListAsync(IReadOnlyCollection<ClinicalAttentionStatus>? statuses, Guid? branchId,
+        Guid? animalId, Guid? attentionId, Guid? attendingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
+    Task<List<ClinicalAttentionStatusGroupResponse>> ListActiveGroupedAsync(Guid? attendingEmployeeId, CancellationToken ct = default);
 }
 
 public sealed class ClinicalAttentionService : IClinicalAttentionService
@@ -266,10 +266,10 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
         .Include(c => c.LaboratoryRequests).ThenInclude(r => r.Items).ThenInclude(i => i.Test)
         .AsSplitQuery();
 
-    private async Task<ClinicalAttention> RequireAsync(long id, CancellationToken ct) =>
+    private async Task<ClinicalAttention> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new InvalidArgumentException("ClinicalAttention no encontrada: id=" + id);
 
-    private async Task<ClinicalAttentionDetailResponse> ReloadAsync(long id, CancellationToken ct)
+    private async Task<ClinicalAttentionDetailResponse> ReloadAsync(Guid id, CancellationToken ct)
     {
         _db.ChangeTracker.Clear();
         return ClinicalMapping.ToDetail(await Full().AsNoTracking().FirstAsync(c => c.Id == id, ct));
@@ -294,19 +294,19 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
                 throw new BusinessRuleException("La atención clínica ya está registrada para la atención indicada.");
             var ca = new ClinicalAttention
             {
-                Attention = attention, VisitDate = r.VisitDate ?? _clock.Now, Status = r.Status ?? ClinicalAttentionStatus.OPEN,
+                Attention = attention, VisitDate = r.VisitDate ?? _clock.UtcNow, Status = r.Status ?? ClinicalAttentionStatus.OPEN,
             };
             _db.ClinicalAttentions.Add(ca);
             await _db.SaveChangesAsync(ct);
             return new ClinicalAttentionCreatedResponse(attention.AnimalId, attention.Id, ca.Id, ca.Status);
         }, ct);
 
-    public async Task<ClinicalAttentionDetailResponse> GetAsync(long id, CancellationToken ct = default) =>
+    public async Task<ClinicalAttentionDetailResponse> GetAsync(Guid id, CancellationToken ct = default) =>
         ClinicalMapping.ToDetail(await Full().AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct)
                                  ?? throw new InvalidArgumentException("ClinicalAttention no encontrada: id=" + id));
 
     /// <summary>Abre (o reabre) la consulta de una atención: la pasa a «en consulta» y crea su ficha clínica si no existe.</summary>
-    public Task<ClinicalAttentionDetailResponse> GetOrCreateByAttentionAsync(long attentionId, CancellationToken ct = default) =>
+    public Task<ClinicalAttentionDetailResponse> GetOrCreateByAttentionAsync(Guid attentionId, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Attentions attention = await _db.Attentions.FirstOrDefaultAsync(a => a.Id == attentionId, ct)
@@ -317,24 +317,25 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
             await _db.Attentions.Where(a => a.Id == attentionId && a.Status == AttentionsStatus.WAITING)
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AttentionsStatus.IN_CONSULTATION), ct);
 
-            long? existingId = await _db.ClinicalAttentions.Where(c => c.AttentionId == attentionId).Select(c => (long?)c.Id).FirstOrDefaultAsync(ct);
+            Guid? existingId = await _db.ClinicalAttentions.Where(c => c.AttentionId == attentionId).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct);
             if (existingId is null)
             {
                 // Dos aperturas simultáneas: el índice único de attention_id deja crear solo una; la otra lee la existente.
-                var visitDate = new Npgsql.NpgsqlParameter("visit", NpgsqlTypes.NpgsqlDbType.Timestamp) { Value = _clock.Now };
+                var visitDate = new Npgsql.NpgsqlParameter("visit", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = _clock.UtcNow };
                 await _db.Database.ExecuteSqlRawAsync(
-                    "INSERT INTO clinical_attention (attention_id, visit_date, status) VALUES (@attention, @visit, @status) ON CONFLICT (attention_id) DO NOTHING",
+                    "INSERT INTO clinical_attention (id, attention_id, visit_date, status) VALUES (@id, @attention, @visit, @status) ON CONFLICT (attention_id) DO NOTHING",
                     new object[]
                     {
+                        new Npgsql.NpgsqlParameter("id", Ids.New()),
                         new Npgsql.NpgsqlParameter("attention", attentionId), visitDate,
                         new Npgsql.NpgsqlParameter("status", ClinicalAttentionStatus.OPEN.ToString()),
                     }, ct);
-                existingId = await _db.ClinicalAttentions.Where(c => c.AttentionId == attentionId).Select(c => (long?)c.Id).FirstAsync(ct);
+                existingId = await _db.ClinicalAttentions.Where(c => c.AttentionId == attentionId).Select(c => (Guid?)c.Id).FirstAsync(ct);
             }
             return await ReloadAsync(existingId!.Value, ct);
         }, ct);
 
-    public Task<ClinicalAttentionPatchResponse> UpdateAsync(long id, UpdateClinicalAttentionRequest r, CancellationToken ct = default) =>
+    public Task<ClinicalAttentionPatchResponse> UpdateAsync(Guid id, UpdateClinicalAttentionRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             ClinicalAttention ca = await RequireAsync(id, ct);
@@ -380,7 +381,7 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
             throw new BadRequestException("La atención ya tiene servicios cobrados: no puede reabrirse ni cancelarse");
     }
 
-    public Task<ClinicalAttentionDetailResponse> RegisterMedicationAsync(long id, AddClinicalAttentionMedicationRequest r, CancellationToken ct = default) =>
+    public Task<ClinicalAttentionDetailResponse> RegisterMedicationAsync(Guid id, AddClinicalAttentionMedicationRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             ClinicalAttention ca = await RequireAsync(id, ct);
@@ -405,7 +406,7 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
             return await ReloadAsync(ca.Id, ct);
         }, ct);
 
-    public Task<ClinicalAttentionDetailResponse> AddServiceItemAsync(long id, AddClinicalAttentionServiceItemRequest r, CancellationToken ct = default) =>
+    public Task<ClinicalAttentionDetailResponse> AddServiceItemAsync(Guid id, AddClinicalAttentionServiceItemRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             ClinicalAttention ca = await RequireAsync(id, ct);
@@ -430,7 +431,7 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
             return await ReloadAsync(ca.Id, ct);
         }, ct);
 
-    public Task<ClinicalAttentionDetailResponse> AddSurgicalOrderAsync(long id, AddClinicalAttentionSurgicalOrderRequest r, CancellationToken ct = default) =>
+    public Task<ClinicalAttentionDetailResponse> AddSurgicalOrderAsync(Guid id, AddClinicalAttentionSurgicalOrderRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             ClinicalAttention ca = await RequireAsync(id, ct);
@@ -449,13 +450,13 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
             {
                 AnimalId = ca.Attention.AnimalId, RecommendedService = service, RequestedBy = requestedBy,
                 Status = r.Status ?? SurgicalOrderStatus.PENDING, Notes = Normalize(r.Notes), ClinicalAttention = ca,
-                OperatingRoom = room, CreatedAt = _clock.Now,
+                OperatingRoom = room, CreatedAt = _clock.UtcNow,
             });
             await _db.SaveChangesAsync(ct);
             return await ReloadAsync(ca.Id, ct);
         }, ct);
 
-    public Task<ClinicalAttentionDetailResponse> AddLaboratoryRequestAsync(long id, AddClinicalAttentionLaboratoryRequest r, CancellationToken ct = default) =>
+    public Task<ClinicalAttentionDetailResponse> AddLaboratoryRequestAsync(Guid id, AddClinicalAttentionLaboratoryRequest r, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             ClinicalAttention ca = await RequireAsync(id, ct);
@@ -470,7 +471,7 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
             var request = new LaboratoryRequest
             {
                 ClinicalAttention = ca, AnimalId = ca.Attention.AnimalId, RequestingEmployee = requesting, Laboratory = lab,
-                Status = r.Status ?? LabRequestStatus.REQUESTED, CreatedAt = r.CreatedAt ?? _clock.Now, ClinicalNotes = Normalize(r.ClinicalNotes),
+                Status = r.Status ?? LabRequestStatus.REQUESTED, CreatedAt = r.CreatedAt ?? _clock.UtcNow, ClinicalNotes = Normalize(r.ClinicalNotes),
             };
             foreach (AddClinicalAttentionLaboratoryItem i in r.Items)
             {
@@ -488,7 +489,7 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
         }, ct);
 
     public async Task<PaginatedResponse<ClinicalAttentionSummaryResponse>> ListAsync(IReadOnlyCollection<ClinicalAttentionStatus>? statuses,
-        long? branchId, long? animalId, long? attentionId, long? attendingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size,
+        Guid? branchId, Guid? animalId, Guid? attentionId, Guid? attendingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size,
         CancellationToken ct = default)
     {
         IQueryable<ClinicalAttention> query = WithSummary().AsNoTracking();
@@ -499,19 +500,19 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
         if (attendingEmployeeId is not null) query = query.Where(c => c.Attention.AttendingEmployeeId == attendingEmployeeId);
         if (startDate is not null)
         {
-            DateTime from = startDate.Value.ToDateTime(TimeOnly.MinValue);
+            DateTime from = _clock.DayStartUtc(startDate.Value, _clock.CurrentBranchId);
             query = query.Where(c => c.VisitDate >= from);
         }
         if (endDate is not null)
         {
-            DateTime to = endDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            DateTime to = _clock.DayStartUtc(endDate.Value.AddDays(1), _clock.CurrentBranchId);
             query = query.Where(c => c.VisitDate < to);
         }
         var result = await query.OrderByDescending(c => c.VisitDate).ThenByDescending(c => c.Id).ToPageAsync(page, size, ct);
         return result.Map(ClinicalMapping.ToSummary);
     }
 
-    public async Task<List<ClinicalAttentionStatusGroupResponse>> ListActiveGroupedAsync(long? attendingEmployeeId, CancellationToken ct = default)
+    public async Task<List<ClinicalAttentionStatusGroupResponse>> ListActiveGroupedAsync(Guid? attendingEmployeeId, CancellationToken ct = default)
     {
         IQueryable<ClinicalAttention> query = WithSummary().AsNoTracking().Where(c => ActiveStatuses.Contains(c.Status));
         if (attendingEmployeeId is not null) query = query.Where(c => c.Attention.AttendingEmployeeId == attendingEmployeeId);
@@ -551,7 +552,7 @@ public sealed class ClinicalServiceItemBillableAdapter : IBillableServiceAdapter
         }, JsonSetup.Options);
     }
 
-    public async Task<BillableServiceItem> GetBillableItemAsync(long itemId, CancellationToken ct)
+    public async Task<BillableServiceItem> GetBillableItemAsync(Guid itemId, CancellationToken ct)
     {
         ClinicalServiceItem item = await Items().FirstOrDefaultAsync(i => i.Id == itemId, ct) ?? throw new NotFoundException("Ítem clínico no encontrado");
         if (item.SaleDetailId is not null) throw new BadRequestException($"El servicio clínico #{item.Id} ya fue cobrado en otra venta");
@@ -562,7 +563,7 @@ public sealed class ClinicalServiceItemBillableAdapter : IBillableServiceAdapter
             item.Quantity, null, Metadata(item));
     }
 
-    public async Task MarkAsBilledAsync(long itemId, long saleDetailId, CancellationToken ct)
+    public async Task MarkAsBilledAsync(Guid itemId, Guid saleDetailId, CancellationToken ct)
     {
         ClinicalServiceItem item = await _db.ClinicalServiceItems.FirstOrDefaultAsync(i => i.Id == itemId, ct) ?? throw new NotFoundException("Ítem clínico no encontrado");
         if (item.SaleDetailId is not null && item.SaleDetailId != saleDetailId)
@@ -572,7 +573,7 @@ public sealed class ClinicalServiceItemBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task MarkAsUnbilledAsync(long itemId, CancellationToken ct)
+    public async Task MarkAsUnbilledAsync(Guid itemId, CancellationToken ct)
     {
         ClinicalServiceItem? item = await _db.ClinicalServiceItems.FirstOrDefaultAsync(i => i.Id == itemId, ct);
         if (item is null) return;
@@ -581,7 +582,7 @@ public sealed class ClinicalServiceItemBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<BillableServiceItem>> ListPendingAsync(long? branchId, long? attentionId, long? patientId, string? query, CancellationToken ct)
+    public async Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
     {
         IQueryable<ClinicalServiceItem> items = Items().AsNoTracking()
             .Where(i => i.SaleDetailId == null && i.ClinicalAttention.Status == ClinicalAttentionStatus.READY_TO_BILL);
@@ -615,7 +616,7 @@ public sealed class LaboratoryItemBillableAdapter : IBillableServiceAdapter
     private BillableServiceItem ToBillable(LaboratoryRequestItem i) => new(SupportsType, i.Id, i.LaboratoryRequest.Laboratory.BranchId,
         $"Laboratorio: {i.Test.Name} — {i.LaboratoryRequest.Animal.Name}", i.UnitPrice, i.Quantity, null, null);
 
-    public async Task<BillableServiceItem> GetBillableItemAsync(long itemId, CancellationToken ct)
+    public async Task<BillableServiceItem> GetBillableItemAsync(Guid itemId, CancellationToken ct)
     {
         LaboratoryRequestItem item = await Items().FirstOrDefaultAsync(i => i.Id == itemId, ct) ?? throw new NotFoundException("Examen de laboratorio no encontrado");
         if (item.SaleDetailId is not null) throw new BadRequestException($"El examen #{itemId} ya fue cobrado en otra venta");
@@ -626,11 +627,11 @@ public sealed class LaboratoryItemBillableAdapter : IBillableServiceAdapter
 
     private async Task OnChangedAsync(LaboratoryRequestItem item, CancellationToken ct)
     {
-        long? caId = await _db.LaboratoryRequests.Where(r => r.Id == item.LaboratoryRequestId).Select(r => r.ClinicalAttentionId).FirstAsync(ct);
+        Guid? caId = await _db.LaboratoryRequests.Where(r => r.Id == item.LaboratoryRequestId).Select(r => r.ClinicalAttentionId).FirstAsync(ct);
         if (caId is not null) ClinicalBillingCloser.OnBillingChanged(await _db.ClinicalAttentions.WithCharges().FirstAsync(c => c.Id == caId, ct));
     }
 
-    public async Task MarkAsBilledAsync(long itemId, long saleDetailId, CancellationToken ct)
+    public async Task MarkAsBilledAsync(Guid itemId, Guid saleDetailId, CancellationToken ct)
     {
         LaboratoryRequestItem item = await _db.LaboratoryRequestItems.FirstOrDefaultAsync(i => i.Id == itemId, ct) ?? throw new NotFoundException("Examen de laboratorio no encontrado");
         if (item.SaleDetailId is not null && item.SaleDetailId != saleDetailId)
@@ -640,7 +641,7 @@ public sealed class LaboratoryItemBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task MarkAsUnbilledAsync(long itemId, CancellationToken ct)
+    public async Task MarkAsUnbilledAsync(Guid itemId, CancellationToken ct)
     {
         LaboratoryRequestItem? item = await _db.LaboratoryRequestItems.FirstOrDefaultAsync(i => i.Id == itemId, ct);
         if (item is null) return;
@@ -649,7 +650,7 @@ public sealed class LaboratoryItemBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<BillableServiceItem>> ListPendingAsync(long? branchId, long? attentionId, long? patientId, string? query, CancellationToken ct)
+    public async Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
     {
         IQueryable<LaboratoryRequestItem> items = Items().AsNoTracking()
             .Where(i => i.SaleDetailId == null && i.Status != LabRequestItemStatus.CANCELED && i.LaboratoryRequest.Status != LabRequestStatus.CANCELED);

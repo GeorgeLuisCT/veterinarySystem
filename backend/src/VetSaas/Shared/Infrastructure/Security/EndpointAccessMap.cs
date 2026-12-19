@@ -41,8 +41,8 @@ public static class EndpointAccessMap
         // ── accounts-payable ──
         ["GET /api/accounts-payable"] = Need(P.FinanceManage),
         ["POST /api/accounts-payable"] = Need(P.FinanceManage),
-        ["GET /api/accounts-payable/{id:long}"] = Need(P.FinanceManage),
-        ["POST /api/accounts-payable/{id:long}/payments"] = Need(P.FinanceManage),
+        ["GET /api/accounts-payable/{id:guid}"] = Need(P.FinanceManage),
+        ["POST /api/accounts-payable/{id:guid}/payments"] = Need(P.FinanceManage),
 
         // ── admin ──
         ["POST /api/admin/register"] = Need(P.UsersManage),
@@ -63,20 +63,20 @@ public static class EndpointAccessMap
         ["POST /api/appointments/clinical"] = Need(P.AppointmentsManage),
         ["POST /api/appointments/grooming"] = Need(P.AppointmentsManage),
         ["POST /api/appointments/surgical"] = Need(P.AppointmentsManage),
-        ["DELETE /api/appointments/{id:long}"] = Need(P.AppointmentsManage),
-        ["GET /api/appointments/{id:long}"] = Need(P.AppointmentsView),
-        ["PATCH /api/appointments/{id:long}/assign-employee"] = Need(P.AppointmentsManage),
-        ["PATCH /api/appointments/{id:long}/reschedule"] = Need(P.AppointmentsManage),
-        ["PATCH /api/appointments/{id:long}/status"] = Need(P.AppointmentsManage),
+        ["DELETE /api/appointments/{id:guid}"] = Need(P.AppointmentsManage),
+        ["GET /api/appointments/{id:guid}"] = Need(P.AppointmentsView),
+        ["PATCH /api/appointments/{id:guid}/assign-employee"] = Need(P.AppointmentsManage),
+        ["PATCH /api/appointments/{id:guid}/reschedule"] = Need(P.AppointmentsManage),
+        ["PATCH /api/appointments/{id:guid}/status"] = Need(P.AppointmentsManage),
 
         // ── attentions ──
         ["GET /api/attentions"] = Need(P.AppointmentsView),
         ["POST /api/attentions"] = Need(P.AppointmentsManage),
         ["POST /api/attentions/from-appointment"] = Need(P.AppointmentsManage),
-        ["DELETE /api/attentions/{id:long}"] = Need(P.AppointmentsManage),
-        ["GET /api/attentions/{id:long}"] = Need(P.AppointmentsView),
-        ["PATCH /api/attentions/{id:long}/attending-employee"] = Need(P.AppointmentsManage),
-        ["PATCH /api/attentions/{id:long}/status"] = Need(P.AppointmentsManage),
+        ["DELETE /api/attentions/{id:guid}"] = Need(P.AppointmentsManage),
+        ["GET /api/attentions/{id:guid}"] = Need(P.AppointmentsView),
+        ["PATCH /api/attentions/{id:guid}/attending-employee"] = Need(P.AppointmentsManage),
+        ["PATCH /api/attentions/{id:guid}/status"] = Need(P.AppointmentsManage),
 
         // ── auth ──
         ["POST /api/auth/change-password"] = Authenticated,
@@ -91,26 +91,26 @@ public static class EndpointAccessMap
         // ── branches ──
         ["GET /api/branches"] = Authenticated,
         ["POST /api/branches"] = Need(P.BranchesManage),
-        ["PUT /api/branches/{id:long}"] = Need(P.BranchesManage),
+        ["PUT /api/branches/{id:guid}"] = Need(P.BranchesManage),
         ["GET /api/branches/by-employee"] = Authenticated,
-        ["GET /api/branches/{branchId:long}/preferences"] = Need(P.SettingsBranch),
-        ["DELETE /api/branches/{branchId:long}/preferences/{key}"] = Need(P.SettingsBranch),
-        ["PUT /api/branches/{branchId:long}/preferences/{key}"] = Need(P.SettingsBranch),
+        ["GET /api/branches/{branchId:guid}/preferences"] = Need(P.SettingsBranch),
+        ["DELETE /api/branches/{branchId:guid}/preferences/{key}"] = Need(P.SettingsBranch),
+        ["PUT /api/branches/{branchId:guid}/preferences/{key}"] = Need(P.SettingsBranch),
 
         // ── cages ──
         ["GET /api/cages"] = Need(P.HospitalizationManage),
         ["POST /api/cages"] = Need(P.HospitalizationManage),
-        ["DELETE /api/cages/{id:long}"] = Need(P.HospitalizationManage),
-        ["GET /api/cages/{id:long}"] = Need(P.HospitalizationManage),
-        ["PUT /api/cages/{id:long}"] = Need(P.HospitalizationManage),
+        ["DELETE /api/cages/{id:guid}"] = Need(P.HospitalizationManage),
+        ["GET /api/cages/{id:guid}"] = Need(P.HospitalizationManage),
+        ["PUT /api/cages/{id:guid}"] = Need(P.HospitalizationManage),
 
         // ── cash-sessions ──
         ["POST /api/cash-sessions"] = Need(P.CashOperate),
         ["GET /api/cash-sessions/active"] = Need(P.CashView),
         ["GET /api/cash-sessions/history"] = Need(P.CashHistory),
-        ["GET /api/cash-sessions/{id:long}"] = Need(P.CashOperate),
-        ["POST /api/cash-sessions/{id:long}/close"] = Need(P.CashOperate),
-        ["POST /api/cash-sessions/{id:long}/movements"] = Need(P.CashOperate),
+        ["GET /api/cash-sessions/{id:guid}"] = Need(P.CashOperate),
+        ["POST /api/cash-sessions/{id:guid}/close"] = Need(P.CashOperate),
+        ["POST /api/cash-sessions/{id:guid}/movements"] = Need(P.CashOperate),
 
         // ── catalogs ──
         ["GET /api/catalogs"] = Authenticated,
@@ -118,20 +118,20 @@ public static class EndpointAccessMap
         ["GET /api/catalogs/{key}"] = Authenticated,
         ["POST /api/catalogs/{key}"] = Need(P.SettingsCatalogs),
         ["PUT /api/catalogs/{key}/order"] = Need(P.SettingsCatalogs),
-        ["DELETE /api/catalogs/{key}/{id:long}"] = Need(P.SettingsCatalogs),
-        ["PUT /api/catalogs/{key}/{id:long}"] = Need(P.SettingsCatalogs),
+        ["DELETE /api/catalogs/{key}/{id:guid}"] = Need(P.SettingsCatalogs),
+        ["PUT /api/catalogs/{key}/{id:guid}"] = Need(P.SettingsCatalogs),
 
         // ── clinical-attentions ──
         ["GET /api/clinical-attentions"] = Need(P.ClinicalAttend),
         ["POST /api/clinical-attentions"] = Need(P.ClinicalAttend),
         ["GET /api/clinical-attentions/active/grouped"] = Need(P.ClinicalAttend),
-        ["GET /api/clinical-attentions/by-attention/{attentionId:long}"] = Need(P.ClinicalAttend),
-        ["GET /api/clinical-attentions/{id:long}"] = Need(P.ClinicalAttend),
-        ["PATCH /api/clinical-attentions/{id:long}"] = Need(P.ClinicalAttend),
-        ["POST /api/clinical-attentions/{id:long}/laboratory-requests"] = Need(P.ClinicalAttend),
-        ["POST /api/clinical-attentions/{id:long}/medication-administrations"] = Need(P.ClinicalAttend),
-        ["POST /api/clinical-attentions/{id:long}/service-items"] = Need(P.ClinicalAttend),
-        ["POST /api/clinical-attentions/{id:long}/surgical-orders"] = Need(P.ClinicalAttend),
+        ["GET /api/clinical-attentions/by-attention/{attentionId:guid}"] = Need(P.ClinicalAttend),
+        ["GET /api/clinical-attentions/{id:guid}"] = Need(P.ClinicalAttend),
+        ["PATCH /api/clinical-attentions/{id:guid}"] = Need(P.ClinicalAttend),
+        ["POST /api/clinical-attentions/{id:guid}/laboratory-requests"] = Need(P.ClinicalAttend),
+        ["POST /api/clinical-attentions/{id:guid}/medication-administrations"] = Need(P.ClinicalAttend),
+        ["POST /api/clinical-attentions/{id:guid}/service-items"] = Need(P.ClinicalAttend),
+        ["POST /api/clinical-attentions/{id:guid}/surgical-orders"] = Need(P.ClinicalAttend),
 
         // ── clinical-services ──
         ["DELETE /api/clinical-services"] = Need(P.ClinicalCatalogs),
@@ -222,10 +222,10 @@ public static class EndpointAccessMap
         // ── grooming-sessions ──
         ["GET /api/grooming-sessions"] = Need(P.GroomingManage),
         ["POST /api/grooming-sessions"] = Need(P.GroomingManage),
-        ["GET /api/grooming-sessions/by-attention/{attentionId:long}"] = Need(P.GroomingManage),
-        ["GET /api/grooming-sessions/{id:long}"] = Need(P.GroomingManage),
-        ["PATCH /api/grooming-sessions/{id:long}"] = Need(P.GroomingManage),
-        ["POST /api/grooming-sessions/{id:long}/materials"] = Need(P.GroomingManage),
+        ["GET /api/grooming-sessions/by-attention/{attentionId:guid}"] = Need(P.GroomingManage),
+        ["GET /api/grooming-sessions/{id:guid}"] = Need(P.GroomingManage),
+        ["PATCH /api/grooming-sessions/{id:guid}"] = Need(P.GroomingManage),
+        ["POST /api/grooming-sessions/{id:guid}/materials"] = Need(P.GroomingManage),
 
         // ── audit-logs (registro de actividad) ──
         ["GET /api/audit-logs"] = Need(P.AuditView),
@@ -235,8 +235,8 @@ public static class EndpointAccessMap
         ["GET /api/roles"] = Need(P.RolesManage, P.UsersManage),
         ["GET /api/roles/permissions"] = Need(P.RolesManage),
         ["POST /api/roles"] = Need(P.RolesManage),
-        ["PUT /api/roles/{id:long}"] = Need(P.RolesManage),
-        ["DELETE /api/roles/{id:long}"] = Need(P.RolesManage),
+        ["PUT /api/roles/{id:guid}"] = Need(P.RolesManage),
+        ["DELETE /api/roles/{id:guid}"] = Need(P.RolesManage),
 
         // ── health ──
         ["GET /api/health"] = Public,
@@ -257,12 +257,12 @@ public static class EndpointAccessMap
         // ── hospitalizations ──
         ["GET /api/hospitalizations"] = Need(P.HospitalizationManage),
         ["POST /api/hospitalizations"] = Need(P.HospitalizationManage),
-        ["POST /api/hospitalizations/{hospitalizationId:long}/treatment-schedules"] = Need(P.HospitalizationManage),
-        ["PATCH /api/hospitalizations/{hospitalizationId:long}/treatment-schedules/{scheduleId:long}"] = Need(P.HospitalizationManage),
-        ["GET /api/hospitalizations/{id:long}"] = Need(P.HospitalizationManage),
-        ["PATCH /api/hospitalizations/{id:long}"] = Need(P.HospitalizationManage),
-        ["POST /api/hospitalizations/{id:long}/evolution-notes"] = Need(P.HospitalizationManage),
-        ["POST /api/hospitalizations/{id:long}/vitals"] = Need(P.HospitalizationManage),
+        ["POST /api/hospitalizations/{hospitalizationId:guid}/treatment-schedules"] = Need(P.HospitalizationManage),
+        ["PATCH /api/hospitalizations/{hospitalizationId:guid}/treatment-schedules/{scheduleId:guid}"] = Need(P.HospitalizationManage),
+        ["GET /api/hospitalizations/{id:guid}"] = Need(P.HospitalizationManage),
+        ["PATCH /api/hospitalizations/{id:guid}"] = Need(P.HospitalizationManage),
+        ["POST /api/hospitalizations/{id:guid}/evolution-notes"] = Need(P.HospitalizationManage),
+        ["POST /api/hospitalizations/{id:guid}/vitals"] = Need(P.HospitalizationManage),
 
         // ── inventory-movements ──
         ["GET /api/inventory-movements"] = Need(P.InventoryView),
@@ -271,7 +271,7 @@ public static class EndpointAccessMap
         ["GET /api/inventory-movements/kardex-history"] = Need(P.InventoryView),
         ["POST /api/inventory-movements/purchase"] = Need(P.InventoryManage),
         ["POST /api/inventory-movements/transfer"] = Need(P.InventoryManage),
-        ["GET /api/inventory-movements/{id:long}"] = Need(P.InventoryView),
+        ["GET /api/inventory-movements/{id:guid}"] = Need(P.InventoryView),
 
         // ── laboratories ──
         ["GET /api/laboratories"] = Authenticated,
@@ -279,18 +279,18 @@ public static class EndpointAccessMap
         // ── laboratory-requests ──
         ["GET /api/laboratory-requests"] = Need(P.LaboratoryManage),
         ["POST /api/laboratory-requests"] = Need(P.LaboratoryManage),
-        ["POST /api/laboratory-requests/items/{requestItemId:long}/results"] = Need(P.LaboratoryManage),
-        ["GET /api/laboratory-requests/{id:long}"] = Need(P.LaboratoryManage),
-        ["PATCH /api/laboratory-requests/{id:long}/status"] = Need(P.LaboratoryManage),
+        ["POST /api/laboratory-requests/items/{requestItemId:guid}/results"] = Need(P.LaboratoryManage),
+        ["GET /api/laboratory-requests/{id:guid}"] = Need(P.LaboratoryManage),
+        ["PATCH /api/laboratory-requests/{id:guid}/status"] = Need(P.LaboratoryManage),
 
         // ── laboratory-tests ──
         ["GET /api/laboratory-tests"] = Authenticated,
         ["POST /api/laboratory-tests"] = Need(P.ClinicalCatalogs),
         ["PATCH /api/laboratory-tests/laboratory-activation"] = Need(P.ClinicalCatalogs),
         ["GET /api/laboratory-tests/quick-search"] = Authenticated,
-        ["DELETE /api/laboratory-tests/{id:long}"] = Need(P.ClinicalCatalogs),
-        ["GET /api/laboratory-tests/{id:long}"] = Authenticated,
-        ["PUT /api/laboratory-tests/{id:long}"] = Need(P.ClinicalCatalogs),
+        ["DELETE /api/laboratory-tests/{id:guid}"] = Need(P.ClinicalCatalogs),
+        ["GET /api/laboratory-tests/{id:guid}"] = Authenticated,
+        ["PUT /api/laboratory-tests/{id:guid}"] = Need(P.ClinicalCatalogs),
 
         // ── operating-rooms ──
         ["GET /api/operating-rooms"] = Authenticated,
@@ -341,7 +341,7 @@ public static class EndpointAccessMap
         ["POST /api/platform/tenants/{id:guid}/revoke-sessions"] = Platform,
         ["GET /api/platform/tenants/{id:guid}/subscriptions"] = Platform,
         ["POST /api/platform/tenants/{id:guid}/suspend"] = Platform,
-        ["PUT /api/platform/tenants/{id:guid}/users/{userId:long}/enabled"] = Platform,
+        ["PUT /api/platform/tenants/{id:guid}/users/{userId:guid}/enabled"] = Platform,
 
         // ── preferences ──
         ["GET /api/preferences/company"] = Need(P.SettingsCompany),
@@ -392,8 +392,8 @@ public static class EndpointAccessMap
         // ── reminders ──
         ["GET /api/reminders"] = Need(P.RemindersManage),
         ["POST /api/reminders"] = Need(P.RemindersManage),
-        ["DELETE /api/reminders/{id:long}"] = Need(P.RemindersManage),
-        ["PATCH /api/reminders/{id:long}/status"] = Need(P.RemindersManage),
+        ["DELETE /api/reminders/{id:guid}"] = Need(P.RemindersManage),
+        ["PATCH /api/reminders/{id:guid}/status"] = Need(P.RemindersManage),
 
         // ── reports ──
         ["* /api/reports/graphql/{**slug}"] = Need(P.ReportsView),
@@ -403,16 +403,16 @@ public static class EndpointAccessMap
         ["POST /api/sales"] = Need(P.SalesManage),
         ["GET /api/sales/billable-items"] = Need(P.SalesView),
         ["GET /api/sales/pending"] = Need(P.SalesView),
-        ["GET /api/sales/{id:long}"] = Need(P.SalesView),
-        ["PUT /api/sales/{id:long}"] = Need(P.SalesManage),
-        ["POST /api/sales/{id:long}/details"] = Need(P.SalesManage),
-        ["DELETE /api/sales/{id:long}/details/{detailId:long}"] = Need(P.SalesManage),
-        ["PUT /api/sales/{id:long}/details/{detailId:long}"] = Need(P.SalesManage),
-        ["POST /api/sales/{id:long}/finalize"] = Need(P.SalesManage),
-        ["POST /api/sales/{id:long}/payments"] = Need(P.SalesManage),
-        ["DELETE /api/sales/{id:long}/payments/{paymentId:long}"] = Need(P.SalesManage),
-        ["PUT /api/sales/{id:long}/payments/{paymentId:long}"] = Need(P.SalesManage),
-        ["POST /api/sales/{id:long}/void"] = Need(P.SalesVoid),
+        ["GET /api/sales/{id:guid}"] = Need(P.SalesView),
+        ["PUT /api/sales/{id:guid}"] = Need(P.SalesManage),
+        ["POST /api/sales/{id:guid}/details"] = Need(P.SalesManage),
+        ["DELETE /api/sales/{id:guid}/details/{detailId:guid}"] = Need(P.SalesManage),
+        ["PUT /api/sales/{id:guid}/details/{detailId:guid}"] = Need(P.SalesManage),
+        ["POST /api/sales/{id:guid}/finalize"] = Need(P.SalesManage),
+        ["POST /api/sales/{id:guid}/payments"] = Need(P.SalesManage),
+        ["DELETE /api/sales/{id:guid}/payments/{paymentId:guid}"] = Need(P.SalesManage),
+        ["PUT /api/sales/{id:guid}/payments/{paymentId:guid}"] = Need(P.SalesManage),
+        ["POST /api/sales/{id:guid}/void"] = Need(P.SalesVoid),
 
         // ── subscriptions ──
         ["POST /api/subscriptions/addons"] = Need(P.BillingManage),
@@ -435,37 +435,37 @@ public static class EndpointAccessMap
         // ── surgical-orders ──
         ["GET /api/surgical-orders"] = Need(P.SurgeryOrders),
         ["POST /api/surgical-orders"] = Need(P.SurgeryOrders),
-        ["GET /api/surgical-orders/pending/by-animal/{animalId:long}"] = Need(P.SurgeryOrders),
-        ["DELETE /api/surgical-orders/{id:long}"] = Need(P.SurgeryOrders),
-        ["GET /api/surgical-orders/{id:long}"] = Need(P.SurgeryOrders),
-        ["PUT /api/surgical-orders/{id:long}"] = Need(P.SurgeryOrders),
+        ["GET /api/surgical-orders/pending/by-animal/{animalId:guid}"] = Need(P.SurgeryOrders),
+        ["DELETE /api/surgical-orders/{id:guid}"] = Need(P.SurgeryOrders),
+        ["GET /api/surgical-orders/{id:guid}"] = Need(P.SurgeryOrders),
+        ["PUT /api/surgical-orders/{id:guid}"] = Need(P.SurgeryOrders),
 
         // ── surgical-reports ──
         ["GET /api/surgical-reports"] = Need(P.SurgeryManage),
         ["POST /api/surgical-reports"] = Need(P.SurgeryManage),
-        ["GET /api/surgical-reports/by-attention/{attentionId:long}"] = Need(P.SurgeryManage),
-        ["GET /api/surgical-reports/{id:long}"] = Need(P.SurgeryManage),
-        ["PATCH /api/surgical-reports/{id:long}"] = Need(P.SurgeryManage),
-        ["POST /api/surgical-reports/{id:long}/anesthetic-drugs"] = Need(P.SurgeryManage),
-        ["POST /api/surgical-reports/{id:long}/materials"] = Need(P.SurgeryManage),
-        ["POST /api/surgical-reports/{id:long}/post-operative-indications"] = Need(P.SurgeryManage),
+        ["GET /api/surgical-reports/by-attention/{attentionId:guid}"] = Need(P.SurgeryManage),
+        ["GET /api/surgical-reports/{id:guid}"] = Need(P.SurgeryManage),
+        ["PATCH /api/surgical-reports/{id:guid}"] = Need(P.SurgeryManage),
+        ["POST /api/surgical-reports/{id:guid}/anesthetic-drugs"] = Need(P.SurgeryManage),
+        ["POST /api/surgical-reports/{id:guid}/materials"] = Need(P.SurgeryManage),
+        ["POST /api/surgical-reports/{id:guid}/post-operative-indications"] = Need(P.SurgeryManage),
 
         // ── treasury-accounts ──
         ["GET /api/treasury-accounts"] = Need(P.TreasuryView),
         ["POST /api/treasury-accounts"] = Need(P.FinanceManage),
-        ["DELETE /api/treasury-accounts/{id:long}"] = Need(P.FinanceManage),
-        ["GET /api/treasury-accounts/{id:long}"] = Need(P.TreasuryView),
-        ["PUT /api/treasury-accounts/{id:long}"] = Need(P.FinanceManage),
-        ["GET /api/treasury-accounts/{id:long}/movements"] = Need(P.FinanceManage),
-        ["POST /api/treasury-accounts/{id:long}/movements"] = Need(P.FinanceManage),
+        ["DELETE /api/treasury-accounts/{id:guid}"] = Need(P.FinanceManage),
+        ["GET /api/treasury-accounts/{id:guid}"] = Need(P.TreasuryView),
+        ["PUT /api/treasury-accounts/{id:guid}"] = Need(P.FinanceManage),
+        ["GET /api/treasury-accounts/{id:guid}/movements"] = Need(P.FinanceManage),
+        ["POST /api/treasury-accounts/{id:guid}/movements"] = Need(P.FinanceManage),
 
         // ── user ──
         ["GET /api/user/info"] = Authenticated,
-        ["PUT /api/user/{userId:long}/roles"] = Need(P.UsersManage),
+        ["PUT /api/user/{userId:guid}/roles"] = Need(P.UsersManage),
         ["GET /api/user/list"] = Need(P.UsersManage),
-        ["DELETE /api/user/{userId:long}"] = Need(P.UsersManage),
-        ["GET /api/user/{userId:long}"] = Need(P.UsersManage),
-        ["PATCH /api/user/{userId:long}/email"] = Need(P.UsersManage),
-        ["PATCH /api/user/{userId:long}/status"] = Need(P.UsersManage),
+        ["DELETE /api/user/{userId:guid}"] = Need(P.UsersManage),
+        ["GET /api/user/{userId:guid}"] = Need(P.UsersManage),
+        ["PATCH /api/user/{userId:guid}/email"] = Need(P.UsersManage),
+        ["PATCH /api/user/{userId:guid}/status"] = Need(P.UsersManage),
     };
 }
