@@ -19,7 +19,10 @@ usuarios reales ni está en producción, así que se puede alinear sin compatibi
   No existe nombre de usuario aparte.
 - El correo es **único por empresa**, se guarda **normalizado** (`trim` + minúsculas) y se compara así. Columna `email` NOT NULL con índice
   único en la tabla de usuarios del schema de la empresa (o de `control`, según dónde viva el usuario en cada producto).
-- Contraseñas con **BCrypt, factor 12**; mínimo 8 caracteres, máximo 128. Error de credenciales **genérico** (no revela si existe la
+- Contraseñas con **BCrypt, factor 12, sobre SHA-256 previo**: se calcula `base64(SHA-256(contraseña en UTF-8))` y a eso se le aplica
+  BCrypt (BCrypt solo usa los primeros 72 bytes; así cuentan los 128 caracteres). El hash guardado lleva el prefijo `$bcrypt-sha256$`
+  (como Django/passlib). Un hash `$2…` sin prefijo (semillas o importaciones antiguas) se acepta y se vuelve a guardar con el esquema
+  nuevo al iniciar sesión. Mínimo 8 caracteres, máximo 128, sin exigir mayúsculas ni números. Error de credenciales **genérico** (no revela si existe la
   empresa, el correo o si la contraseña es la que falló): `401 INVALID_CREDENTIALS`.
 - **Access token** JWT HS256 de **15 minutos** con claims `sub`, `tenant` (slug), `tenant_schema` (si el producto lo usa), roles/permisos.
 - **Refresh token** opaco (32 bytes aleatorios, base64url), guardado **solo como hash SHA-256**, **30 días**, **rotativo**: cada `refresh`
