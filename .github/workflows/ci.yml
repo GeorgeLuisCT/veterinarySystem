@@ -1,0 +1,77 @@
+# Integración continua (ADR 0003 §10): en cada push y pull request se compila y prueba el backend contra PostgreSQL real
+# y se instala, revisa (lint) y compila cada frontend. Un paso en rojo bloquea el merge.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (.NET 10 + PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vet
+          POSTGRES_PASSWORD: vet
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vet"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      # Las pruebas crean una base temporal por corrida en este servidor (ApiFixture); sin la variable usarían Testcontainers.
+      VET_TEST_DB: Host=localhost;Port=5432;Username=vet;Password=vet;Database=postgres
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restaurar
+        run: dotnet restore VetSaas.sln
+      - name: Compilar
+        run: dotnet build VetSaas.sln --no-restore -c Release
+      - name: Probar
+        run: dotnet test VetSaas.sln --no-build -c Release --logger "console;verbosity=normal"
+
+  frontend:
+    name: Frontend ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [veterinarysystemfront, vet-admin, vet-public]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - name: Instalar
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Compilar
+        run: npm run build
