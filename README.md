@@ -72,8 +72,20 @@ DB_PASSWORD=your_secure_password
 # Security (JWT)
 # Use a strong secret key for production (base64 or plain text, at least 32 bytes)!
 JWT_SECRET=YourSuperLongAndSecretKeyForSigningTokens123456
-JWT_EXPIRATION=86400000 # 24 hours in milliseconds
 CORS_ORIGINS=https://vet-app.gaedet.com
+# Access token: 15 min; refresh token: 30 days, rotating (fixed by ADR 0003, see docs/autenticacion.md)
+
+# Transactional email (docs/correo.md): Smtp or Resend in production (Console only in development)
+EMAIL_PROVIDER=Smtp
+EMAIL_FROM=Gaedet Vet <no-reply@vet.gaedet.com>
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASSWORD=...
+# RESEND_API_KEY=re_...           # with EMAIL_PROVIDER=Resend
+# Base URLs used in email links (password recovery)
+APP_BASE_URL=https://vet-app.gaedet.com
+ADMIN_BASE_URL=https://vet-admin.gaedet.com
 
 # Platform super-admin (creates / suspends clinics). Created only if it does not exist yet.
 PLATFORM_ADMIN_EMAIL=super@example.com
@@ -82,9 +94,8 @@ PLATFORM_ADMIN_PASSWORD=change-me-please-123
 # Optional: first clinic, created on startup with its schema and admin user
 BOOTSTRAP_TENANT_SLUG=coryvet
 BOOTSTRAP_TENANT_NAME=Veterinaria Coryvet
-BOOTSTRAP_ADMIN_USERNAME=admin
+BOOTSTRAP_ADMIN_EMAIL=admin@example.com    # the clinic admin signs in with this email
 BOOTSTRAP_ADMIN_PASSWORD=a-strong-password-123
-BOOTSTRAP_ADMIN_EMAIL=admin@example.com
 
 ```
 
@@ -106,31 +117,39 @@ URLs follow [docs/adr/0002-urls-por-producto-y-empresa.md](docs/adr/0002-urls-po
 | Host | What |
 |---|---|
 | `vet-app.gaedet.com/<clinic>` | Public portal of the clinic. `/<clinic>/login` is the staff login and `/<clinic>/dashboard` the app. `/api` holds the business API. |
-| `vet-admin.gaedet.com` | Super-admin: only `/api/platform` (the admin frontend is pending) |
+| `vet-admin.gaedet.com` | Super-admin panel (`vet-admin`) and `/api/platform` |
 | `vet.gaedet.com` | Commercial site (pending; redirects to the app for now) |
 
 - Each clinic is identified by a short code (*slug*, e.g. `coryvet`) taken from the URL. Users never type it.
 - **Local development**: `http://localhost:3100/coryvet`. `http://localhost:3100/` lets you type the code once.
 - The frontend sends the clinic from the URL as the `X-Tenant` header. With a session the JWT decides, and a mismatch returns 403 (back to `/<clinic>/login`).
-- The session cookie is scoped to `/<clinic>`, so one browser can hold a session per clinic.
+- Staff sign in with **email + password** (no usernames). Tokens live in HttpOnly cookies scoped to `/<clinic>`, set by the Next.js BFF (`/<clinic>/api/...`); browser JavaScript never sees them. One browser can hold a session per clinic. Details: [docs/autenticacion.md](docs/autenticacion.md).
+- Password recovery: `/<clinic>/forgot-password` sends a one-time link (60 min) by email ([docs/correo.md](docs/correo.md)).
+- Every API error has the same body: `{ "code", "message", "errors", "traceId" }`.
 - Reserved slugs (`api`, `admin`, `login`, `dashboard`, `demo`…) cannot be used as clinic codes.
 
 Create more clinics with the platform API:
 
+The super-admin needs email + password + a TOTP code (2FA is mandatory; the first login in the `vet-admin` panel shows the QR to set it up). The usual way is the panel; with curl:
+
 ```bash
 TOKEN=$(curl -s https://vet-admin.gaedet.com/api/platform/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"super@example.com","password":"change-me-please-123"}' | jq -r .token)
+  -d '{"email":"super@example.com","password":"change-me-please-123","code":"123456"}' | jq -r .accessToken)
 
 curl https://vet-admin.gaedet.com/api/platform/tenants -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
   "slug": "patitas", "name": "Veterinaria Patitas", "industry": "Veterinaria",
-  "adminUsername": "admin", "adminPassword": "another-strong-pass-1", "adminEmail": "admin@patitas.pe",
+  "adminEmail": "admin@patitas.pe", "adminPassword": "another-strong-pass-1",
   "branchName": "Sede principal", "branchLocation": "Lima"
 }'
 ```
 
 ### Backend development
+.NET 10 runs in Docker (`backend/build.sh` wraps the SDK image):
+
 ```bash
 cd backend
+./build.sh build src/VetSaas/VetSaas.csproj
+./build.sh test                             # xUnit + Testcontainers (real PostgreSQL, needs Docker)
 dotnet run --project src/VetSaas            # applies migrations to platform + every clinic schema
 dotnet ef migrations add <Name> --project src/VetSaas --context TenantDbContext \
   -o Shared/Infrastructure/Persistence/Migrations/Tenant
