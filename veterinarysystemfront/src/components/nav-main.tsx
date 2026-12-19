@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useUser } from "@/context/user-context";
 import { navigationConfig } from "@/config/navigation";
-import { RoleName } from "@/enums/role-name";
+import { hasAny } from "@/config/permissions";
 import { useSidebar } from "@/components/ui/sidebar";
 import { usePref } from "@/context/preferences-context";
 import { PREF } from "@/config/preferences";
@@ -44,18 +44,16 @@ export function NavMain({
     }
   }, [pathname, wasNavigated, isMobile, setOpenMobile]);
 
-  const userRoles = userInfo?.roles || [];
+  const granted = userInfo?.permissions ?? [];
   // Preferencia de la sucursal: módulos que no se usan aquí no aparecen en el menú (los permisos no cambian).
   const hiddenModules = usePref(PREF.hiddenModules);
 
   const filteredItems = items
     .filter((section) => !("key" in section && hiddenModules.includes(section.key as string)))
-    .filter((section) => section.rolesAllowed.some((role) => userRoles.includes(role as RoleName)))
+    .filter((section) => hasAny(granted, section.permissions))
     .map((section) => {
       const childItems =
-        section.items?.filter((subItem) =>
-          subItem.rolesAllowed.some((role) => userRoles.includes(role as RoleName))
-        ) ?? [];
+        section.items?.filter((subItem) => hasAny(granted, subItem.permissions)) ?? [];
       return {
         ...section,
         items: childItems,

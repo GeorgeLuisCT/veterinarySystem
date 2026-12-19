@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { RoleName } from "@/enums/role-name";
 
 export const userCreateSchema = z
   .object({
@@ -13,7 +12,7 @@ export const userCreateSchema = z
       .number({ coerce: true })
       .int()
       .positive("Selecciona un empleado"),
-    roles: z.array(z.nativeEnum(RoleName)).min(1, "Selecciona al menos un rol"),
+    roles: z.array(z.string()).min(1, "Selecciona al menos un rol"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Las contraseñas no coinciden",

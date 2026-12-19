@@ -9,33 +9,33 @@ import { useUser } from "@/context/user-context";
 import { navigationConfig } from "@/config/navigation";
 import { usePref } from "@/context/preferences-context";
 import { PREF } from "@/config/preferences";
+import { hasAny } from "@/config/permissions";
 
-type NavItem = { title: string; url: string; rolesAllowed: string[] };
+type NavItem = { title: string; url: string; permissions: readonly string[] };
 type NavSection = {
   key?: string;
   title: string;
   url?: string;
   icon?: React.ComponentType<{ className?: string }>;
-  rolesAllowed: string[];
+  permissions: readonly string[];
   items?: NavItem[];
 };
 
-/** Inicio: accesos rápidos a lo que el usuario puede hacer según sus roles. */
+/** Inicio: accesos rápidos a lo que el usuario puede hacer según sus permisos. */
 export default function DashboardPage() {
   const { userInfo } = useUser();
-  const roles: string[] = userInfo?.roles ?? [];
-  const allowed = (r: string[]) => r.some((role) => roles.includes(role));
+  const allowed = (required: readonly string[]) => hasAny(userInfo?.permissions, required);
   const hiddenModules = usePref(PREF.hiddenModules);
 
   const sections = ([...navigationConfig.navMain, ...navigationConfig.projects] as NavSection[])
-    .filter((s) => allowed(s.rolesAllowed) && !(s.key && hiddenModules.includes(s.key)))
+    .filter((s) => allowed(s.permissions) && !(s.key && hiddenModules.includes(s.key)))
     .map((s) => ({
       ...s,
       // Módulos sin sub-ítems (p. ej. Reportes) se muestran como un único enlace
       items:
         (s.items ?? []).length === 0 && s.url
-          ? [{ title: `Ir a ${s.title}`, url: s.url, rolesAllowed: s.rolesAllowed }]
-          : (s.items ?? []).filter((i) => allowed(i.rolesAllowed)),
+          ? [{ title: `Ir a ${s.title}`, url: s.url, permissions: s.permissions }]
+          : (s.items ?? []).filter((i) => allowed(i.permissions)),
     }))
     .filter((s) => s.items.length > 0);
 

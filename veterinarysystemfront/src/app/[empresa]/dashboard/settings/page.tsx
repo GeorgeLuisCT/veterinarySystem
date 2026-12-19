@@ -17,14 +17,14 @@ const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-�
 /** Configuración: todo lo que se puede ajustar en la empresa, ordenado por tema. Solo se muestra lo que el usuario puede abrir. */
 export default function SettingsPage() {
   const { userInfo } = useUser();
-  const roles: string[] = userInfo?.roles ?? [];
+  const granted = userInfo?.permissions;
   const [term, setTerm] = useState("");
   const t = normalize(term.trim());
 
   const visible = SETTINGS_GROUPS.map((g) => ({
     ...g,
     items: g.items.filter(
-      (s) => canSee(s, roles) && (!t || normalize(`${s.label} ${s.description} ${s.keywords ?? ""} ${g.title}`).includes(t))
+      (s) => canSee(s, granted) && (!t || normalize(`${s.label} ${s.description} ${s.keywords ?? ""} ${g.title}`).includes(t))
     ),
   })).filter((g) => g.items.length > 0);
 

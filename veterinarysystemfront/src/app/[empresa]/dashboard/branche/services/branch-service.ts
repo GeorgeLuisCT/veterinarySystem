@@ -16,6 +16,15 @@ export const BranchService = {
     return response.data;
   },
 
+  /** Cambia nombre, dirección o zona horaria (IANA) de una sede; requiere el permiso branches.manage. */
+  updateBranch: async (
+    id: number,
+    body: { name?: string; location?: string; timeZone?: string }
+  ): Promise<BranchResponse> => {
+    const response = await api.put<BranchResponse>(`/branches/${id}`, body);
+    return response.data;
+  },
+
   getBranchesByLoggedEmployee: async (): Promise<BranchResponse[]> => {
     const response = await api.get<BranchResponse[]>("/branches/by-employee");
     return response.data;

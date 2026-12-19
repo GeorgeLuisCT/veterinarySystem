@@ -1,6 +1,5 @@
 import api from "@/services/api";
 import { PaginatedResponse } from "@/types/paginated-response";
-import { RoleName } from "@/enums/role-name";
 import { UserSummaryResponse } from "../types/user-summary-response";
 import { UserDetailResponse } from "../types/user-detail-response";
 
@@ -15,7 +14,7 @@ type UserQueryParams = {
 export type CreateUserRequest = {
   email: string;
   password: string;
-  roles: RoleName[];
+  roles: string[];
   employeeId: number;
 };
 

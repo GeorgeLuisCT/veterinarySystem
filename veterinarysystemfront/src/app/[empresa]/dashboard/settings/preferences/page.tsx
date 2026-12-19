@@ -13,20 +13,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useUser } from "@/context/user-context";
 import { usePreferences } from "@/context/preferences-context";
 import { SETTINGS_URL } from "@/config/settings";
+import { hasAny, PERM } from "@/config/permissions";
 import type { PrefItem, PrefLevel, PrefSection } from "@/config/preferences";
 import PreferencesService from "@/services/preferences-service";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 import { PreferenceControl } from "./preference-control";
 
-/** Preferencias en tres niveles: las mías, las de la sucursal (ADMIN/MANAGER) y las de la empresa (ADMIN). */
+/** Preferencias en tres niveles: las mías, las de la sucursal (permiso settings.branch) y las de la empresa (settings.company). */
 export default function PreferencesPage() {
   const { userInfo } = useUser();
   const { reload } = usePreferences();
-  const roles: string[] = userInfo?.roles ?? [];
   const branchId = userInfo?.selectedBranch?.id || undefined;
   const branchName = userInfo?.selectedBranch?.name;
-  const canBranch = roles.includes("ROLE_ADMIN") || roles.includes("ROLE_MANAGER");
-  const canCompany = roles.includes("ROLE_ADMIN");
+  const canBranch = hasAny(userInfo?.permissions, [PERM.settingsBranch]);
+  const canCompany = hasAny(userInfo?.permissions, [PERM.settingsCompany]);
 
   const tabs = useMemo(
     () => [

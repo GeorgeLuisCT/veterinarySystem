@@ -18,30 +18,25 @@ import { userCreateSchema, type UserCreateFormValues } from "../types/user-form"
 import { EmployeeQuickSearchResponse } from "@/app/[empresa]/dashboard/staff/types/employee-quick-search-response";
 import EmployeeService from "@/app/[empresa]/dashboard/staff/service/employee-service";
 import UserService, { CreateUserRequest } from "../service/users-service";
-import { RoleName } from "@/enums/role-name";
+import RolesService, { type RoleResponse } from "@/services/roles-service";
 
 type UserFormProps = {
   setOpen: (open: boolean) => void;
   onCreated?: () => void;
 };
 
-const ROLE_LABELS: Record<RoleName, string> = {
-  [RoleName.ROLE_USER]: "Usuario",
-  [RoleName.ROLE_ADMIN]: "Administrador",
-  [RoleName.ROLE_VETERINARIAN]: "Veterinario",
-  [RoleName.ROLE_ASSISTANT]: "Asistente",
-  [RoleName.ROLE_RECEPTIONIST]: "Recepcionista",
-  [RoleName.ROLE_MANAGER]: "Gerente",
-  [RoleName.ROLE_GROOMER]: "Groomer",
-  [RoleName.ROLE_SUPERVISOR]: "Supervisor",
-  [RoleName.ROLE_WAREHOUSE]: "Almacén",
-  [RoleName.ROLE_CASHIER]: "Cajero",
-};
-
 export function UserForm({ setOpen, onCreated }: UserFormProps) {
   const { userInfo } = useUser();
   const [employeeOptions, setEmployeeOptions] = React.useState<EmployeeQuickSearchResponse[]>([]);
   const [loadingEmployees, setLoadingEmployees] = React.useState(false);
+  // Roles de la clínica (los de fábrica y los propios), con su nombre: se editan en Configuración → Roles y permisos.
+  const [roles, setRoles] = React.useState<RoleResponse[]>([]);
+
+  React.useEffect(() => {
+    RolesService.list()
+      .then(setRoles)
+      .catch((error) => toast.error(getAaxiosErrorMessage(error) || "No pudimos cargar los roles"));
+  }, []);
 
   const form = useForm<UserCreateFormValues>({
     resolver: zodResolver(userCreateSchema),
@@ -50,7 +45,7 @@ export function UserForm({ setOpen, onCreated }: UserFormProps) {
       password: "",
       confirmPassword: "",
       employeeId: undefined,
-      roles: [RoleName.ROLE_USER],
+      roles: [],
     },
   });
 
@@ -99,12 +94,8 @@ export function UserForm({ setOpen, onCreated }: UserFormProps) {
   };
 
   const roleOptions = React.useMemo(
-    () =>
-      Object.values(RoleName).map((role) => ({
-        value: role,
-        label: ROLE_LABELS[role] ?? role,
-      })),
-    []
+    () => roles.map((role) => ({ value: role.code, label: role.name })),
+    [roles]
   );
 
   const employeeSelectOptions = employeeOptions.map((employee) => ({

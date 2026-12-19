@@ -20,7 +20,7 @@ import {
 import { useUser } from "@/context/user-context";
 import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { selectBranch } from "@/app/[empresa]/dashboard/branche/services/select-branch";
-import { RoleName } from "@/enums/role-name";
+import { hasAny, PERM } from "@/config/permissions";
 
 export function TeamSwitcher({
 }: {
@@ -39,9 +39,8 @@ export function TeamSwitcher({
     return null;
   }
 
-  const canViewAllBranches =
-    userInfo?.roles.includes(RoleName.ROLE_ADMIN) ||
-    userInfo?.roles.includes(RoleName.ROLE_MANAGER);
+  // Antes: administrador o gerente. Son los roles semilla con «preferencias de la sucursal» (gestionan sedes).
+  const canViewAllBranches = hasAny(userInfo?.permissions, [PERM.settingsBranch, PERM.branchesManage]);
 
   const handleSelectBranch = async (branch: BranchResponse) => {
     try {

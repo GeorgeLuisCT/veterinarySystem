@@ -12,7 +12,7 @@ import {
   Hospital,
   Scissors,
 } from "lucide-react";
-import { RoleName } from "@/enums/role-name";
+import { need, PERM } from "@/config/permissions";
 import { SETTINGS_GROUPS, SETTINGS_URL } from "@/config/settings";
 
 export const navigationConfig = {
@@ -36,11 +36,11 @@ export const navigationConfig = {
       key: "schedule",
       url: "/dashboard/schedule",
       icon: CalendarDays,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_RECEPTIONIST", "ROLE_MANAGER", "ROLE_VETERINARIAN"],
+      permissions: need(PERM.appointmentsView),
       items: [
-        { title: "Calendario", url: "/dashboard/schedule/calendar", rolesAllowed: ["ROLE_RECEPTIONIST", "ROLE_VETERINARIAN"] },
-        { title: "Recepción", url: "/dashboard/schedule/attentions", rolesAllowed: ["ROLE_RECEPTIONIST"] },
-        { title: "Recordatorios", url: "/dashboard/schedule/reminders", rolesAllowed: ["ROLE_RECEPTIONIST", "ROLE_ADMIN"] },
+        { title: "Calendario", url: "/dashboard/schedule/calendar", permissions: need(PERM.appointmentsView) },
+        { title: "Recepción", url: "/dashboard/schedule/attentions", permissions: need(PERM.appointmentsView) },
+        { title: "Recordatorios", url: "/dashboard/schedule/reminders", permissions: need(PERM.remindersManage) },
       ],
     },
     {
@@ -48,10 +48,10 @@ export const navigationConfig = {
       key: "crm",
       url: "/dashboard/crm",
       icon: Users,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_RECEPTIONIST", "ROLE_MANAGER", "ROLE_VETERINARIAN"],
+      permissions: need(PERM.customersView),
       items: [
-        { title: "Gestionar Clientes", url: "/dashboard/crm/customers", rolesAllowed: ["ROLE_RECEPTIONIST"] },
-        { title: "Gestionar Pacientes", url: "/dashboard/crm/patients", rolesAllowed: ["ROLE_RECEPTIONIST", "ROLE_VETERINARIAN"] },
+        { title: "Gestionar Clientes", url: "/dashboard/crm/customers", permissions: need(PERM.customersView) },
+        { title: "Gestionar Pacientes", url: "/dashboard/crm/patients", permissions: need(PERM.customersView) },
       ],
     },
 
@@ -61,13 +61,13 @@ export const navigationConfig = {
       key: "clinical",
       url: "/dashboard/clinical",
       icon: Stethoscope,
-      rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ASSISTANT", "ROLE_ADMIN"],
+      permissions: need(PERM.clinicalAttend, PERM.clinicalHistory, PERM.hospitalizationManage, PERM.laboratoryManage, PERM.surgeryManage),
       items: [
-        { title: "Historial Clínico", url: "/dashboard/clinical/medical-history", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Consultorio", url: "/dashboard/clinical/consultory", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Hospitalización", url: "/dashboard/clinical/hospitalization", icon: Hospital, rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ASSISTANT"] },
-        { title: "Laboratorio", url: "/dashboard/clinical/laboratory", icon: Hospital, rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ASSISTANT"] },
-        { title: "Quirófano", url: "/dashboard/clinical/operating-room", icon: Hospital, rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ASSISTANT"] },
+        { title: "Historial Clínico", url: "/dashboard/clinical/medical-history", permissions: need(PERM.clinicalHistory) },
+        { title: "Consultorio", url: "/dashboard/clinical/consultory", permissions: need(PERM.clinicalAttend) },
+        { title: "Hospitalización", url: "/dashboard/clinical/hospitalization", icon: Hospital, permissions: need(PERM.hospitalizationManage) },
+        { title: "Laboratorio", url: "/dashboard/clinical/laboratory", icon: Hospital, permissions: need(PERM.laboratoryManage) },
+        { title: "Quirófano", url: "/dashboard/clinical/operating-room", icon: Hospital, permissions: need(PERM.surgeryManage) },
       ],
     },
 
@@ -77,10 +77,10 @@ export const navigationConfig = {
       key: "pos",
       url: "/dashboard/pos",
       icon: ShoppingCart,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_CASHIER", "ROLE_MANAGER", "ROLE_RECEPTIONIST"],
+      permissions: need(PERM.salesManage, PERM.salesView),
       items: [
-        { title: "Nueva Venta", url: "/dashboard/pos/sales/new", rolesAllowed: ["ROLE_CASHIER", "ROLE_RECEPTIONIST"] },
-        { title: "Historial De Ventas", url: "/dashboard/pos/sales/history", rolesAllowed: ["ROLE_ADMIN", "ROLE_MANAGER"] },
+        { title: "Nueva Venta", url: "/dashboard/pos/sales/new", permissions: need(PERM.salesManage) },
+        { title: "Historial De Ventas", url: "/dashboard/pos/sales/history", permissions: need(PERM.salesView) },
       ],
     },
     {
@@ -88,10 +88,10 @@ export const navigationConfig = {
       key: "cashbox",
       url: "/dashboard/cashbox",
       icon: Wallet,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_CASHIER", "ROLE_MANAGER"],
+      permissions: need(PERM.cashView, PERM.cashHistory),
       items: [
-        { title: "Corte Actual", url: "/dashboard/cashbox/current", rolesAllowed: ["ROLE_CASHIER"] },
-        { title: "Historial De Cierres", url: "/dashboard/cashbox/history", rolesAllowed: ["ROLE_ADMIN", "ROLE_MANAGER"] },
+        { title: "Corte Actual", url: "/dashboard/cashbox/current", permissions: need(PERM.cashView) },
+        { title: "Historial De Cierres", url: "/dashboard/cashbox/history", permissions: need(PERM.cashHistory) },
       ],
     },
     {
@@ -99,11 +99,11 @@ export const navigationConfig = {
       key: "inventory",
       url: "/dashboard/inventory",
       icon: Boxes,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_WAREHOUSE", "ROLE_MANAGER"],
+      permissions: need(PERM.inventoryView),
       items: [
-        { title: "Productos", url: "/dashboard/inventory/products", rolesAllowed: ["ROLE_WAREHOUSE"] },
-        { title: "Compras", url: "/dashboard/inventory/movements/purchase", rolesAllowed: ["ROLE_ADMIN"] },
-        { title: "Movimientos", url: "/dashboard/inventory/movements", rolesAllowed: ["ROLE_ADMIN", "ROLE_WAREHOUSE"] },
+        { title: "Productos", url: "/dashboard/inventory/products", permissions: need(PERM.inventoryView) },
+        { title: "Compras", url: "/dashboard/inventory/movements/purchase", permissions: need(PERM.inventoryManage) },
+        { title: "Movimientos", url: "/dashboard/inventory/movements", permissions: need(PERM.inventoryView) },
       ],
     },
 
@@ -113,13 +113,13 @@ export const navigationConfig = {
       key: "fieldwork",
       url: "/dashboard/fieldwork",
       icon: MapPin,
-      rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ADMIN"],
+      permissions: need(PERM.fieldworkManage),
       items: [
-        { title: "Calendario", url: "/dashboard/fieldwork/calendar", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Visitas a Granjas", url: "/dashboard/fieldwork/visits", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Gestión de Insumos", url: "/dashboard/fieldwork/supplies", rolesAllowed: ["ROLE_ADMIN", "ROLE_VETERINARIAN"] },
-        { title: "Centro de Control", url: "/dashboard/fieldwork/control-center", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Granjas", url: "/dashboard/fieldwork/farms", rolesAllowed: ["ROLE_ADMIN", "ROLE_VETERINARIAN"] },
+        { title: "Calendario", url: "/dashboard/fieldwork/calendar", permissions: need(PERM.fieldworkManage) },
+        { title: "Visitas a Granjas", url: "/dashboard/fieldwork/visits", permissions: need(PERM.fieldworkManage) },
+        { title: "Gestión de Insumos", url: "/dashboard/fieldwork/supplies", permissions: need(PERM.fieldworkManage) },
+        { title: "Centro de Control", url: "/dashboard/fieldwork/control-center", permissions: need(PERM.fieldworkManage) },
+        { title: "Granjas", url: "/dashboard/fieldwork/farms", permissions: need(PERM.fieldworkManage) },
       ],
     },
     {
@@ -127,7 +127,7 @@ export const navigationConfig = {
       key: "grooming",
       url: "/dashboard/grooming",
       icon: Scissors,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_GROOMER", "ROLE_MANAGER"],
+      permissions: need(PERM.groomingManage),
       items: []
     }
   ],
@@ -139,7 +139,7 @@ export const navigationConfig = {
       key: "reports",
       url: "/dashboard/reports",
       icon: BarChart3,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_MANAGER"],
+      permissions: need(PERM.reportsView),
       items: [],
     },
     {
@@ -147,19 +147,19 @@ export const navigationConfig = {
       key: "finance",
       url: "/dashboard/finance",
       icon: PiggyBank,
-      rolesAllowed: ["ROLE_ADMIN"],
+      permissions: need(PERM.treasuryView, PERM.financeManage),
       items: [
-        { title: "Tesorería", url: "/dashboard/finance/finance", rolesAllowed: ["ROLE_ADMIN"] },
-        { title: "Cuentas por Pagar", url: "/dashboard/finance/payable", rolesAllowed: ["ROLE_ADMIN"] },
+        { title: "Tesorería", url: "/dashboard/finance/finance", permissions: need(PERM.treasuryView, PERM.financeManage) },
+        { title: "Cuentas por Pagar", url: "/dashboard/finance/payable", permissions: need(PERM.financeManage) },
       ],
     },
-    // Catálogos y ajustes: cada tarjeta de la página filtra por rol; «Preferencias» la ve todo el mundo.
+    // Catálogos y ajustes: cada tarjeta de la página filtra por permiso; «Preferencias» la ve todo el mundo.
     {
       key: "settings",
       title: "Configuración",
       url: "/dashboard/settings",
       icon: Settings,
-      rolesAllowed: Object.values(RoleName) as string[],
+      permissions: need(),
       items: [],
     },
   ],

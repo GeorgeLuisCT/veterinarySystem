@@ -1,5 +1,6 @@
 "use client";
 
+import { hasAny, PERM } from "@/config/permissions";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/lib/navigation";
@@ -31,8 +32,7 @@ export default function CatalogsSettingsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { userInfo } = useUser();
-  const roles: string[] = userInfo?.roles ?? [];
-  const canEdit = roles.includes("ROLE_ADMIN") || roles.includes("ROLE_MANAGER");
+  const canEdit = hasAny(userInfo?.permissions, [PERM.settingsCatalogs]);
 
   const [catalogs, setCatalogs] = React.useState<CatalogSummary[]>([]);
   const [items, setItems] = React.useState<CatalogItem[]>([]);

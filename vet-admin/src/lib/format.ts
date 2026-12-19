@@ -91,6 +91,11 @@ export const ROLE_LABEL: Record<string, string> = {
   ROLE_RECEPTIONIST: 'Recepcionista',
   ROLE_GROOMER: 'Peluquero',
   ROLE_ASSISTANT: 'Asistente',
+  ROLE_MANAGER: 'Gerente',
+  ROLE_SUPERVISOR: 'Supervisor',
+  ROLE_WAREHOUSE: 'Encargado de almacén',
+  ROLE_CASHIER: 'Cajero',
+  ROLE_USER: 'Usuario',
 }
 
 export const PAYMENT_METHOD_LABEL: Record<string, string> = {
