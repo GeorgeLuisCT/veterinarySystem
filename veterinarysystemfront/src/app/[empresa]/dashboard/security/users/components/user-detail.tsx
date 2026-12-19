@@ -66,8 +66,8 @@ export function UserDetail({ userId }: Props) {
         <div className="rounded-lg border bg-card p-4 shadow-sm space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-muted-foreground">Usuario</p>
-              <p className="text-xl font-semibold">{data.username}</p>
+              <p className="text-sm text-muted-foreground">Correo de acceso</p>
+              <p className="text-xl font-semibold break-all">{data.loginEmail}</p>
               <p className="text-xs text-muted-foreground">ID #{data.userId}</p>
             </div>
             <div className="text-right">

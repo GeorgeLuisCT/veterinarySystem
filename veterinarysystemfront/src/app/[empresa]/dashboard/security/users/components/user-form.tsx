@@ -12,7 +12,7 @@ import { FloatingLabelInput } from "@/components/floating-label-input";
 import { FloatingLabelSingleBadgeSelect } from "@/components/floating-label-single-select";
 import { FloatingLabelMultiSelect } from "@/components/floating-label-multi-select";
 import { useUser } from "@/context/user-context";
-import { getAaxiosErrorMessage } from "@/helpers/error";
+import { getAaxiosErrorMessage, getFieldErrors } from "@/helpers/error";
 
 import { userCreateSchema, type UserCreateFormValues } from "../types/user-form";
 import { EmployeeQuickSearchResponse } from "@/app/[empresa]/dashboard/staff/types/employee-quick-search-response";
@@ -46,7 +46,7 @@ export function UserForm({ setOpen, onCreated }: UserFormProps) {
   const form = useForm<UserCreateFormValues>({
     resolver: zodResolver(userCreateSchema),
     defaultValues: {
-      username: "",
+      email: "",
       password: "",
       confirmPassword: "",
       employeeId: undefined,
@@ -77,7 +77,7 @@ export function UserForm({ setOpen, onCreated }: UserFormProps) {
   const onSubmit = async (values: UserCreateFormValues) => {
     try {
       const payload: CreateUserRequest = {
-        username: values.username.trim(),
+        email: values.email.trim().toLowerCase(),
         password: values.password,
         employeeId: values.employeeId,
         roles: values.roles,
@@ -89,6 +89,10 @@ export function UserForm({ setOpen, onCreated }: UserFormProps) {
       onCreated?.();
       setOpen(false);
     } catch (error: unknown) {
+      const fields = getFieldErrors(error);
+      for (const name of ["email", "password", "employeeId", "roles"] as const) {
+        if (fields[name]) form.setError(name, { message: fields[name] });
+      }
       const message = getAaxiosErrorMessage(error) || "No pudimos registrar el usuario";
       toast.error(message);
     }
@@ -113,11 +117,16 @@ export function UserForm({ setOpen, onCreated }: UserFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
-          name="username"
+          name="email"
           render={({ field }) => (
             <FormItem>
               <FormControl>
-                <FloatingLabelInput {...field} label="Usuario" id="username" />
+                <FloatingLabelInput
+                  {...field}
+                  label="Correo para iniciar sesión"
+                  id="email"
+                  type="email"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -164,7 +173,14 @@ export function UserForm({ setOpen, onCreated }: UserFormProps) {
                   label="Selecciona un empleado"
                   options={employeeSelectOptions}
                   selected={field.value}
-                  onChange={(value) => field.onChange(value ?? undefined)}
+                  onChange={(value) => {
+                    field.onChange(value ?? undefined);
+                    // Sugiere el correo del empleado si aún no se escribió uno.
+                    const employee = employeeOptions.find((option) => option.id === value);
+                    if (employee?.email && !form.getValues("email")) {
+                      form.setValue("email", employee.email, { shouldValidate: true });
+                    }
+                  }}
                   onSearch={(query) => fetchEmployees(query)}
                 />
               </FormControl>

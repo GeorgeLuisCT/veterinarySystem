@@ -60,7 +60,7 @@ export default function MainUsers({ branchId, refreshKey = 0 }: Props) {
 
   const usersColumns: ColumnDef<UserSummaryResponse>[] = useMemo(() => {
     const columns: ColumnDef<UserSummaryResponse>[] = [
-      { accessorKey: "username", header: "Usuario" },
+      { accessorKey: "loginEmail", header: "Correo de acceso" },
       { accessorKey: "fullName", header: "Empleado" },
       { accessorKey: "email", header: "Correo" },
       {

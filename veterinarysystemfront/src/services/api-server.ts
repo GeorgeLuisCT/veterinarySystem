@@ -1,23 +1,21 @@
 import { cookies } from "next/headers";
+import { ACCESS_TOKEN_COOKIE, backendUrl, readJwtPayload } from "@/lib/auth/session";
 
-export async function getUserInfo(tenant?: string) {
-  const cookieStore = cookies(); 
-  const token = (await cookieStore).get("token")?.value; 
-
+/** Datos del usuario de la sesión, desde el servidor de Next: el access token sale de la cookie HttpOnly. */
+export async function getUserInfo(tenant: string) {
+  const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
   if (!token) {
     throw new Error("Unauthorized: No token found");
   }
 
-  // En el servidor hace falta una URL absoluta: INTERNAL_API_URL (red interna de Docker) o, si no, la pública.
-  const baseUrl = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL;
-  const res = await fetch(`${baseUrl}/user/info`, {
+  const res = await fetch(backendUrl("/auth/me"), {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
-      ...(tenant ? { "X-Tenant": tenant } : {}),
+      "X-Tenant": tenant,
     },
-    cache: "no-store", // Evita que Next.js use datos en caché
+    cache: "no-store",
   });
 
   if (!res.ok) {
@@ -25,4 +23,12 @@ export async function getUserInfo(tenant?: string) {
   }
 
   return res.json();
+}
+
+/** Correo del superadmin si la sesión es de soporte (claim `impersonated_by` del token de la cookie). */
+export async function getImpersonatedBy(): Promise<string | null> {
+  const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
+  if (!token) return null;
+  const value = readJwtPayload(token)?.impersonated_by;
+  return typeof value === "string" && value.trim() ? value : null;
 }

@@ -3,7 +3,8 @@ import { RoleName } from "@/enums/role-name";
 
 export type UserInfo = {
     userId: number;
-    username: string;
+    /** Correo con el que inicia sesión (puede diferir del correo de contacto del empleado). */
+  loginEmail: string;
     roles: RoleName[]; 
     selectedBranch: BranchResponse;
     employeeId: number;

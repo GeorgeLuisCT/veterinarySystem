@@ -3,7 +3,8 @@ import { RoleName } from "@/enums/role-name";
 
 export interface UserDetailResponse {
   userId: number;
-  username: string;
+  /** Correo con el que inicia sesión (puede diferir del correo de contacto del empleado). */
+  loginEmail: string;
   active: boolean;
   roles: RoleName[];
   employeeId: number;

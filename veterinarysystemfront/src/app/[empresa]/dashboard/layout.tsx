@@ -1,9 +1,7 @@
 export const dynamic = "force-dynamic";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getUserInfo } from "@/services/api-server";
-import { getImpersonatedBy } from "@/services/session";
+import { getImpersonatedBy, getUserInfo } from "@/services/api-server";
 import { withTenant } from "@/services/tenant";
 import { UserProvider } from "@/context/user-context";
 import { PreferencesProvider } from "@/context/preferences-context";
@@ -32,8 +30,7 @@ export default async function DashboardLayout({
   // Sin sucursal seleccionada no se puede trabajar: el login la pide.
   if (!userInfo.selectedBranch) redirect(loginUrl);
 
-  const token = (await cookies()).get("token")?.value;
-  const impersonatedBy = getImpersonatedBy(token);
+  const impersonatedBy = await getImpersonatedBy();
 
   return (
     <UserProvider initialUser={userInfo}>

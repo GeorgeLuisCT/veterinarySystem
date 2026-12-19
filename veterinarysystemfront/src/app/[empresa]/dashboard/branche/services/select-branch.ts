@@ -1,23 +1,12 @@
-import api from "@/services/api";
-import { getSessionToken, setSessionToken } from "@/services/session";
+import axios from "axios";
+import { getAaxiosErrorMessage } from "@/helpers/error";
+import { authUrl } from "@/services/session";
 
-export const selectBranch = async (branchId?: number): Promise<string | null> => {
+/** Fija la sucursal de la sesión: el BFF renueva los tokens (cookies HttpOnly) con la sucursal elegida. */
+export const selectBranch = async (branchId?: number): Promise<void> => {
   try {
-    const token = getSessionToken();
-    if (!token) throw new Error("No token found");
-    const { data } = await api.post(
-      "/auth/select-branch",
-      { branchId },
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
-
-    if (data.token) {
-      setSessionToken(data.token);
-      return data.token;
-    }
+    await axios.post(authUrl("select-branch"), { branchId });
   } catch (err) {
-    console.error(err);
-    throw new Error("Error selecting branch");
+    throw new Error(getAaxiosErrorMessage(err) || "No se pudo seleccionar la sucursal");
   }
-  return null;
 };

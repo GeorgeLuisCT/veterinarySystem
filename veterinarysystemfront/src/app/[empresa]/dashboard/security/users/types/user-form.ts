@@ -3,9 +3,12 @@ import { RoleName } from "@/enums/role-name";
 
 export const userCreateSchema = z
   .object({
-    username: z.string().min(4, "Ingresa un usuario válido"),
-    password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
-    confirmPassword: z.string().min(6, "Confirma la contraseña"),
+    email: z.string().trim().min(1, "Ingresa el correo con el que iniciará sesión").email("Ingresa un correo válido"),
+    password: z
+      .string()
+      .min(8, "La contraseña debe tener entre 8 y 128 caracteres")
+      .max(128, "La contraseña debe tener entre 8 y 128 caracteres"),
+    confirmPassword: z.string().min(1, "Confirma la contraseña"),
     employeeId: z
       .number({ coerce: true })
       .int()

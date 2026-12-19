@@ -1,8 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "@/lib/navigation";
-import { clearSessionToken } from "@/services/session";
+import { logout as endSession } from "@/services/session";
 import { toast } from "sonner";
 
 import { PREF, parsePref, type PrefKey } from "@/config/preferences";
@@ -76,15 +75,12 @@ const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "touchst
 
 /** Cierra la sesión si no hay actividad durante `minutes` (0 = nunca). */
 function useIdleLogout(minutes: number) {
-  const router = useRouter();
-
   useEffect(() => {
     if (!minutes || minutes <= 0) return;
     let timer = 0;
     const logout = () => {
-      clearSessionToken();
       toast.info("Tu sesión se cerró por inactividad.");
-      router.push("/login");
+      void endSession();
     };
     const restart = () => {
       window.clearTimeout(timer);
@@ -96,5 +92,5 @@ function useIdleLogout(minutes: number) {
       window.clearTimeout(timer);
       ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, restart));
     };
-  }, [minutes, router]);
+  }, [minutes]);
 }

@@ -13,7 +13,7 @@ type UserQueryParams = {
 };
 
 export type CreateUserRequest = {
-  username: string;
+  email: string;
   password: string;
   roles: RoleName[];
   employeeId: number;

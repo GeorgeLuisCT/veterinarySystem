@@ -1,29 +1,21 @@
-import api from "@/services/api";
+import axios from "axios";
 import { LoginResponse } from "../types/auth";
-import { useRouter } from "@/lib/navigation";
-import { clearSessionToken, setSessionToken } from "@/services/session";
 import { getAaxiosErrorMessage } from "@/helpers/error";
+import { authUrl, logout } from "@/services/session";
 
-// La empresa no se envía aquí: sale de la ruta (/<empresa>/login) y viaja en la cabecera X-Tenant (ver services/api.tsx).
-export const login = async (username: string, password: string): Promise<LoginResponse> => {
+/**
+ * Login contra el BFF de la clínica (`/<clínica>/api/auth/login`): la clínica sale de la ruta, el BFF guarda los tokens en
+ * cookies HttpOnly y aquí solo vuelven las sucursales para elegir.
+ */
+export const login = async (email: string, password: string): Promise<LoginResponse> => {
   try {
-    const { data }: { data: LoginResponse } = await api.post("/auth/login", { username, password });
-
-    if (!data.token) throw new Error("No token received");
-
-    setSessionToken(data.token);
-
+    const { data } = await axios.post<LoginResponse>(authUrl("login"), { email, password });
     return data;
   } catch (error: unknown) {
-    throw new Error(getAaxiosErrorMessage(error) || "Invalid credentials");
+    throw new Error(getAaxiosErrorMessage(error));
   }
 };
 
-export const useLogout = () => {
-  const router = useRouter();
-
-  return () => {
-    clearSessionToken();
-    router.push("/login");
-  };
+export const useLogout = () => () => {
+  void logout();
 };

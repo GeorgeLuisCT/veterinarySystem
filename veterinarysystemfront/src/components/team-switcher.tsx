@@ -45,9 +45,9 @@ export function TeamSwitcher({
 
   const handleSelectBranch = async (branch: BranchResponse) => {
     try {
-      const newToken = await selectBranch(branch.id);
+      await selectBranch(branch.id);
 
-      if (newToken && userInfo) {
+      if (userInfo) {
         const updatedUser = {
           ...userInfo,
           selectedBranch: branch,

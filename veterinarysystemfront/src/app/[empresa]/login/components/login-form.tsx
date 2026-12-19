@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -26,11 +25,10 @@ import PublicPortalService from "@/app/landing/service/public-portal-service";
 import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { selectBranch } from "@/app/[empresa]/dashboard/branche/services/select-branch";
 import { resolveHomePage } from "@/services/preferences-service";
-import { setSessionToken } from "@/services/session";
+import { authUrl } from "@/services/session";
+import Link from "@/lib/tenant-link";
 import { getTenant, withTenant } from "@/services/tenant";
 import { login } from "../services/auth-service";
-
-const LAST_USER_KEY = "lastUser";
 
 const FEATURES = [
   { icon: CalendarDays, text: "Agenda, recepción y recordatorios" },
@@ -45,10 +43,9 @@ export function LoginForm() {
   // Paso 1: credenciales
   // La clínica sale de la ruta (/<clinica>/login); undefined = aún no se lee, null = la URL no trae una clínica válida.
   const [tenant, setTenant] = useState<string | null | undefined>(undefined);
-  const [user, setUser] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
   const [impersonating, setImpersonating] = useState(false);
   const [error, setError] = useState("");
@@ -68,20 +65,27 @@ export function LoginForm() {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       if (token) {
         setImpersonating(true);
-        setSessionToken(token);
-        window.location.replace(withTenant("/dashboard", currentTenant));
+        // El BFF comprueba el token y lo guarda en la cookie HttpOnly de esta clínica.
+        fetch(authUrl("impersonate", currentTenant), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+        })
+          .then(async (response) => {
+            if (response.ok) {
+              window.location.replace(withTenant("/dashboard", currentTenant));
+              return;
+            }
+            const body = await response.json().catch(() => null);
+            setImpersonating(false);
+            setError(body?.message ?? "No se pudo abrir la sesión de soporte.");
+          })
+          .catch(() => {
+            setImpersonating(false);
+            setError("No se pudo conectar con el servidor. Intenta de nuevo.");
+          });
         return;
       }
-    }
-
-    try {
-      const last = window.localStorage.getItem(LAST_USER_KEY);
-      if (last) {
-        setUser(last);
-        setRemember(true);
-      }
-    } catch {
-      // sin almacenamiento: no se recuerda el usuario
     }
     PublicPortalService.getCompanyInfo()
       .then((data) => setCompanyName(data.name))
@@ -97,13 +101,7 @@ export function LoginForm() {
     setError("");
     setLoading(true);
     try {
-      const data = await login(user.trim(), password);
-      try {
-        if (remember) window.localStorage.setItem(LAST_USER_KEY, user.trim());
-        else window.localStorage.removeItem(LAST_USER_KEY);
-      } catch {
-        // sin almacenamiento
-      }
+      const data = await login(email.trim(), password);
 
       const list = (data.branches ?? []) as BranchResponse[];
       if (list.length > 1) {
@@ -118,7 +116,7 @@ export function LoginForm() {
       }
       router.push(await resolveHomePage());
     } catch (err) {
-      setError(getAaxiosErrorMessage(err) || "Usuario o contraseña incorrectos.");
+      setError(getAaxiosErrorMessage(err) || "Correo o contraseña incorrectos.");
       setLoading(false);
     }
   };
@@ -197,7 +195,7 @@ export function LoginForm() {
             <>
               <div className="space-y-1">
                 <h1 className="text-2xl font-semibold tracking-tight">Iniciar sesión</h1>
-                <p className="text-sm text-muted-foreground">Ingresa con tu usuario y contraseña.</p>
+                <p className="text-sm text-muted-foreground">Ingresa con tu correo y contraseña.</p>
               </div>
 
               <form className="space-y-4" onSubmit={handleSubmit} noValidate>
@@ -210,21 +208,31 @@ export function LoginForm() {
                 )}
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="user">Usuario</Label>
+                  <Label htmlFor="email">Correo</Label>
                   <Input
-                    id="user"
-                    value={user}
-                    onChange={(e) => setUser(e.target.value)}
+                    id="email"
+                    type="email"
+                    inputMode="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     required
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}
-                    autoFocus={!user}
+                    autoFocus
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="password">Contraseña</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password">Contraseña</Label>
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </Link>
+                  </div>
                   <div className="relative">
                     <Input
                       id="password"
@@ -233,7 +241,6 @@ export function LoginForm() {
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       autoComplete="current-password"
-                      autoFocus={!!user}
                       className="pr-10"
                     />
                     <button
@@ -247,25 +254,16 @@ export function LoginForm() {
                   </div>
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
-                  Recordar mi usuario en este equipo
-                </label>
-
                 {error && (
                   <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                     {error}
                   </p>
                 )}
 
-                <Button type="submit" className="w-full" disabled={loading || !tenant || !user.trim() || !password}>
+                <Button type="submit" className="w-full" disabled={loading || !tenant || !email.trim() || !password}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {loading ? "Ingresando…" : "Iniciar sesión"}
                 </Button>
-
-                <p className="text-center text-xs text-muted-foreground">
-                  ¿Olvidaste tu contraseña? Pide al administrador de tu clínica que la restablezca.
-                </p>
               </form>
             </>
           ) : (

@@ -1,9 +1,9 @@
 "use client";
 
 import { ShieldAlert } from "lucide-react";
-import { usePathname, useRouter } from "@/lib/navigation";
+import { usePathname } from "@/lib/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
-import { clearSessionToken } from "@/services/session";
+import { logout } from "@/services/session";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -24,7 +24,6 @@ export default function DashboardContent({
   impersonatedBy?: string | null;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   // Rutas anidadas (detalle, sub-pantallas) heredan el breadcrumb de la ruta padre más específica.
   const matchedKey = Object.keys(breadcrumbMap)
     .filter((key) => pathname === key || pathname.startsWith(key + "/"))
@@ -49,10 +48,7 @@ export default function DashboardContent({
             </div>
             <button
               type="button"
-              onClick={() => {
-                clearSessionToken();
-                router.push("/login");
-              }}
+              onClick={() => void logout()}
               className="cursor-pointer rounded-md border border-warning/40 bg-background/80 px-2.5 py-1 font-medium text-foreground hover:bg-background"
             >
               Salir de soporte
