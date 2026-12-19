@@ -534,7 +534,7 @@ public sealed class SubscriptionBillingService : ISubscriptionBillingService
     private void EnsureSimulationEnabled()
     {
         if (!_config.GetValue("Billing:SimulatedPayments", true))
-            throw new StatusException(StatusCodes.Status501NotImplemented, "La pasarela de pagos aún no está configurada.");
+            throw new NotImplementedApiException("La pasarela de pagos aún no está configurada.");
     }
 
     private static BillingCycle ParseCycle(string? raw) =>
