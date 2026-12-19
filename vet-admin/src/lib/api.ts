@@ -27,15 +27,24 @@ import type {
   UpdateTenantInput,
 } from './types'
 
+/** Error de la API con el cuerpo único `{code, message, errors, traceId}` (ADR 0003 §4). */
 export class ApiError extends Error {
   status: number
   code?: string
+  errors: FieldError[]
+  traceId?: string
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, errors: FieldError[] = [], traceId?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.errors = errors
+    this.traceId = traceId
+  }
+
+  fieldError(field: string): string | undefined {
+    return this.errors.find((e) => e.field === field)?.message
   }
 }
 
@@ -45,17 +54,31 @@ interface RequestOptions {
   skipAuthRedirect?: boolean
 }
 
+export interface FieldError {
+  field: string
+  message: string
+}
+
 let redirectingToLogin = false
 
-async function request<T>(url: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, skipAuthRedirect = false } = options
-  const res = await fetch(url, {
+async function send(url: string, method: string, body: unknown): Promise<Response> {
+  return fetch(url, {
     method,
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
     credentials: 'same-origin',
     cache: 'no-store',
   })
+}
+
+async function request<T>(url: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, skipAuthRedirect = false } = options
+  let res = await send(url, method, body)
+  // Las rutas de /api/session no renuevan solas: se renueva una vez y se reintenta.
+  if (res.status === 401 && !skipAuthRedirect && url.startsWith('/api/session/')) {
+    const renewed = await fetch('/api/session/refresh', { method: 'POST', credentials: 'same-origin' })
+    if (renewed.ok) res = await send(url, method, body)
+  }
 
   const text = await res.text()
   let data: Record<string, unknown> | null = null
@@ -84,14 +107,16 @@ async function request<T>(url: string, options: RequestOptions = {}): Promise<T>
         redirectingToLogin = true
         void fetch('/api/session/logout', { method: 'POST', credentials: 'same-origin' }).finally(
           () => {
-            const reason = code === 'session_revoked' ? 'session_revoked' : 'expired'
+            const reason = code === 'SESSION_REVOKED' ? 'session_revoked' : 'expired'
             window.location.replace(`/login?reason=${reason}`)
           }
         )
       }
     }
 
-    throw new ApiError(res.status, message, code)
+    const errors = Array.isArray(data?.errors) ? (data.errors as FieldError[]) : []
+    const traceId = typeof data?.traceId === 'string' ? data.traceId : undefined
+    throw new ApiError(res.status, message, code, errors, traceId)
   }
 
   return data as T
@@ -123,6 +148,27 @@ export const sessionApi = {
       body: code ? { email, password, code } : { email, password },
       skipAuthRedirect: true,
     }),
+  /** 2FA obligatorio: clave y QR para la primera configuración (tras validar la contraseña). */
+  setup2fa: () => request<TwoFactorSetup>('/api/session/2fa/setup', { method: 'POST', skipAuthRedirect: true }),
+  activate2fa: (code: string) =>
+    request<LoginResponse>('/api/session/2fa/activate', { method: 'POST', body: { code }, skipAuthRedirect: true }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<MessageResponse>('/api/session/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+    }),
+  forgotPassword: (email: string) =>
+    request<MessageResponse>('/api/platform/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+      skipAuthRedirect: true,
+    }),
+  resetPassword: (token: string, newPassword: string) =>
+    request<MessageResponse>('/api/platform/auth/reset-password', {
+      method: 'POST',
+      body: { token, newPassword },
+      skipAuthRedirect: true,
+    }),
   logout: () =>
     request<{ ok: boolean }>('/api/session/logout', {
       method: 'POST',
@@ -133,13 +179,8 @@ export const sessionApi = {
 // ---- Plataforma (a través del proxy Next.js -> backend) ----
 
 export const platformApi = {
-  // Mi cuenta y 2FA
+  // Mi cuenta
   me: () => request<AdminMe>('/api/platform/me'),
-  setup2fa: () => request<TwoFactorSetup>('/api/platform/me/2fa/setup', { method: 'POST' }),
-  enable2fa: (code: string) =>
-    request<MessageResponse>('/api/platform/me/2fa/enable', { method: 'POST', body: { code } }),
-  disable2fa: (code: string) =>
-    request<MessageResponse>('/api/platform/me/2fa/disable', { method: 'POST', body: { code } }),
 
   // Resumen
   dashboard: () => request<PlatformDashboard>('/api/platform/dashboard'),

@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
-import QRCode from 'qrcode'
-import { Check, Copy, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Loader2, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/components/AuthContext'
 import {
   Alert,
@@ -15,89 +14,46 @@ import {
   PageContainer,
   PageHeader,
 } from '@/components/ui/primitives'
-import { getErrorMessage, platformApi } from '@/lib/api'
+import { ApiError, getErrorMessage, sessionApi } from '@/lib/api'
 import { formatDateTime, ROLE_LABEL } from '@/lib/format'
-import type { TwoFactorSetup } from '@/lib/types'
 
 export default function AccountPage() {
   const { me, loading, refresh } = useAuth()
 
-  const [setup, setSetup] = useState<TwoFactorSetup | null>(null)
-  const [qrDataUrl, setQrDataUrl] = useState('')
-  const [code, setCode] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  useEffect(() => {
-    if (!setup) {
-      setQrDataUrl('')
-      return
-    }
-    QRCode.toDataURL(setup.otpAuthUri, { width: 200, margin: 1 })
-      .then(setQrDataUrl)
-      .catch(() => setQrDataUrl(''))
-  }, [setup])
+  const lengthError =
+    newPassword.length > 0 && (newPassword.length < 8 || newPassword.length > 128)
+      ? 'La contraseña debe tener entre 8 y 128 caracteres'
+      : ''
+  const mismatch =
+    confirmPassword.length > 0 && confirmPassword !== newPassword ? 'Las contraseñas no coinciden' : ''
 
-  const startSetup = async () => {
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const res = await platformApi.setup2fa()
-      setSetup(res)
-      setCode('')
-    } catch (err) {
-      setError(getErrorMessage(err, 'No se pudo iniciar la configuración de 2FA.'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleEnable = async (e: FormEvent) => {
+  const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault()
+    if (lengthError || mismatch) return
     setBusy(true)
     setError('')
     setNotice('')
     try {
-      await platformApi.enable2fa(code.trim())
-      setSetup(null)
-      setCode('')
+      const res = await sessionApi.changePassword(currentPassword, newPassword)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
       await refresh()
-      setNotice('2FA activado. A partir de tu próximo inicio de sesión se pedirá el código de 6 dígitos.')
+      setNotice(res.message)
     } catch (err) {
-      setError(getErrorMessage(err, 'Código inválido. Verifica la hora de tu dispositivo e intenta de nuevo.'))
+      setError(
+        (err instanceof ApiError && (err.fieldError('currentPassword') || err.fieldError('newPassword'))) ||
+          getErrorMessage(err, 'No se pudo cambiar la contraseña.')
+      )
     } finally {
       setBusy(false)
-    }
-  }
-
-  const handleDisable = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      await platformApi.disable2fa(code.trim())
-      setCode('')
-      await refresh()
-      setNotice('Verificación en dos pasos desactivada.')
-    } catch (err) {
-      setError(getErrorMessage(err, 'No se pudo desactivar el 2FA.'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const copySecret = async () => {
-    if (!setup) return
-    try {
-      await navigator.clipboard.writeText(setup.secret)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // fallback ignorado
     }
   }
 
@@ -121,7 +77,6 @@ export default function AccountPage() {
       {notice && <Alert tone="success">{notice}</Alert>}
       {error && <Alert tone="danger">{error}</Alert>}
 
-      {/* Datos del perfil */}
       <Card>
         <h2 className="text-base font-semibold text-foreground">Datos del operador</h2>
         <dl className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
@@ -136,9 +91,7 @@ export default function AccountPage() {
           <div>
             <dt className="text-xs text-muted-foreground">Rol</dt>
             <dd className="mt-1">
-              <Badge tone={me.role === 'OWNER' ? 'info' : 'neutral'}>
-                {ROLE_LABEL[me.role] ?? me.role}
-              </Badge>
+              <Badge tone={me.role === 'OWNER' ? 'info' : 'neutral'}>{ROLE_LABEL[me.role] ?? me.role}</Badge>
             </dd>
           </div>
           <div>
@@ -148,135 +101,73 @@ export default function AccountPage() {
         </dl>
       </Card>
 
-      {/* 2FA */}
-      <Card className="space-y-4">
+      {/* 2FA obligatorio: se configura en el primer inicio de sesión. Si se pierde el teléfono, un OWNER lo reinicia
+          desde «Equipo» y el siguiente inicio de sesión vuelve a pedir la configuración. */}
+      <Card className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {me.totpEnabled ? (
-              <ShieldCheck className="h-5 w-5 text-success" />
-            ) : (
-              <ShieldAlert className="h-5 w-5 text-warning" />
-            )}
-            <h2 className="text-base font-semibold text-foreground">
-              Verificación en dos pasos (2FA · TOTP)
-            </h2>
+            <ShieldCheck className="h-5 w-5 text-success" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-foreground">Verificación en dos pasos (2FA · TOTP)</h2>
           </div>
-          <Badge tone={me.totpEnabled ? 'success' : 'warning'}>
-            {me.totpEnabled ? 'Activo' : 'Inactivo'}
-          </Badge>
+          <Badge tone={me.totpEnabled ? 'success' : 'warning'}>{me.totpEnabled ? 'Activo' : 'Pendiente'}</Badge>
         </div>
-
         <p className="text-sm text-muted-foreground">
-          Protege el acceso al panel de administración con un código temporal de 6 dígitos generado
-          por Google Authenticator, Authy o 1Password.
+          Es obligatoria para todo el equipo de plataforma y no se puede desactivar. Si pierdes acceso a tu aplicación
+          autenticadora, pide a un responsable (OWNER) que la reinicie desde «Equipo»: al volver a ingresar la
+          configurarás de nuevo.
         </p>
+      </Card>
 
-        {!me.totpEnabled && !setup && (
-          <div>
-            <Button disabled={busy} onClick={() => void startSetup()}>
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              Configurar 2FA
-            </Button>
-          </div>
-        )}
-
-        {!me.totpEnabled && setup && (
-          <form onSubmit={handleEnable} className="space-y-4 border-t border-border pt-4">
-            <p className="text-sm text-foreground">
-              1. Escanea este código QR con tu aplicación autenticadora. 2. Ingresa el código de 6
-              dígitos para confirmar la activación.
-            </p>
-
-            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-              {qrDataUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={qrDataUrl}
-                  alt="Código QR para configurar 2FA"
-                  width={180}
-                  height={180}
-                  className="rounded-md border border-border bg-card p-1"
-                />
-              )}
-              <div className="space-y-2 text-xs">
-                <p className="font-medium text-foreground">¿No puedes escanear el QR?</p>
-                <p className="text-muted-foreground">Ingresa esta clave manualmente en tu app:</p>
-                <div className="flex items-center gap-2">
-                  <code className="break-all rounded border border-border bg-muted px-2 py-1 font-mono text-xs text-foreground">
-                    {setup.secret}
-                  </code>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void copySecret()}
-                    aria-label="Copiar clave secreta"
-                  >
-                    {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? 'Copiada' : 'Copiar'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <Field label="Código de verificación (6 dígitos)" htmlFor="enable-code">
-              <Input
-                id="enable-code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-                placeholder="000000"
-                className="max-w-[200px] font-mono text-center tracking-widest"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              />
-            </Field>
-
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy || code.length !== 6}>
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                Confirmar y activar 2FA
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => {
-                  setSetup(null)
-                  setCode('')
-                  setError('')
-                }}
-              >
-                Cancelar
-              </Button>
-            </div>
-          </form>
-        )}
-
-        {me.totpEnabled && (
-          <form onSubmit={handleDisable} className="space-y-4 border-t border-border pt-4">
-            <p className="text-sm text-foreground">
-              El 2FA está activo en tu cuenta. Para desactivarlo, ingresa un código vigente de tu
-              aplicación autenticadora.
-            </p>
-            <Field label="Código actual de 6 dígitos" htmlFor="disable-code">
-              <Input
-                id="disable-code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-                placeholder="000000"
-                className="max-w-[200px] font-mono text-center tracking-widest"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              />
-            </Field>
-            <Button type="submit" variant="destructive" disabled={busy || code.length !== 6}>
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              Desactivar 2FA
-            </Button>
-          </form>
-        )}
+      <Card>
+        <h2 className="text-base font-semibold text-foreground">Cambiar contraseña</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Se mantiene esta sesión y se cierran las demás que tengas abiertas.
+        </p>
+        <form onSubmit={handleChangePassword} className="mt-4 max-w-sm space-y-4">
+          <Field label="Contraseña actual" htmlFor="current-password">
+            <Input
+              id="current-password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+          </Field>
+          <Field label="Contraseña nueva" htmlFor="new-password" hint="8 a 128 caracteres">
+            <Input
+              id="new-password"
+              type="password"
+              required
+              autoComplete="new-password"
+              aria-invalid={Boolean(lengthError)}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </Field>
+          {lengthError && <p className="text-xs text-danger-strong">{lengthError}</p>}
+          <Field label="Repite la contraseña nueva" htmlFor="confirm-password">
+            <Input
+              id="confirm-password"
+              type="password"
+              required
+              autoComplete="new-password"
+              aria-invalid={Boolean(mismatch)}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </Field>
+          {mismatch && <p className="text-xs text-danger-strong">{mismatch}</p>}
+          <Button
+            type="submit"
+            disabled={
+              busy || !currentPassword || !newPassword || !confirmPassword || Boolean(lengthError) || Boolean(mismatch)
+            }
+          >
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            Cambiar contraseña
+          </Button>
+        </form>
       </Card>
     </PageContainer>
   )

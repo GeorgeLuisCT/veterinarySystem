@@ -608,7 +608,7 @@ export default function ClinicDetailPage({ params }: { params: Promise<{ id: str
                       <tr key={u.id}>
                         <td className="px-4 py-3">
                           <p className="font-medium text-foreground">{u.employeeName}</p>
-                          <p className="font-mono text-xs text-muted-foreground">@{u.username}</p>
+                          <p className="font-mono text-xs text-muted-foreground">{u.loginEmail}</p>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">{u.email || '—'}</td>
                         <td className="px-4 py-3">
@@ -977,8 +977,8 @@ export default function ClinicDetailPage({ params }: { params: Promise<{ id: str
         description={
           toggleUser
             ? toggleUser.isActive
-              ? `El usuario «${toggleUser.employeeName}» (@${toggleUser.username}) ya no podrá iniciar sesión en esta clínica.`
-              : `El usuario «${toggleUser.employeeName}» (@${toggleUser.username}) volverá a tener acceso a la clínica.`
+              ? `El usuario «${toggleUser.employeeName}» (${toggleUser.loginEmail}) ya no podrá iniciar sesión en esta clínica.`
+              : `El usuario «${toggleUser.employeeName}» (${toggleUser.loginEmail}) volverá a tener acceso a la clínica.`
             : ''
         }
         confirmLabel={toggleUser?.isActive ? 'Deshabilitar' : 'Habilitar'}

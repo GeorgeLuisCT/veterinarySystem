@@ -25,9 +25,8 @@ import {
 const INITIAL_CREATE: CreateTenantInput = {
   slug: '',
   name: '',
-  adminUsername: 'admin',
-  adminPassword: '',
   adminEmail: '',
+  adminPassword: '',
   contactPhone: '',
   ruc: '',
   branchName: 'Sede Principal',
@@ -108,8 +107,7 @@ function ClinicsPageInner() {
         ...form,
         slug: form.slug.trim().toLowerCase(),
         name: form.name.trim(),
-        adminUsername: form.adminUsername.trim(),
-        adminEmail: form.adminEmail?.trim() || undefined,
+        adminEmail: form.adminEmail.trim().toLowerCase(),
         contactPhone: form.contactPhone?.trim() || undefined,
         ruc: form.ruc?.trim() || undefined,
         branchName: form.branchName?.trim() || undefined,
@@ -335,31 +333,27 @@ function ClinicsPageInner() {
                 }}
               />
             </Field>
-            <Field label="Usuario administrador" htmlFor="c-user">
+            <Field label="Correo del administrador" htmlFor="c-email" hint="con él inicia sesión">
               <Input
-                id="c-user"
+                id="c-email"
+                type="email"
                 required
-                value={form.adminUsername}
-                onChange={(e) => setForm((f) => ({ ...f, adminUsername: e.target.value }))}
+                autoComplete="off"
+                value={form.adminEmail}
+                placeholder="admin@clinica.pe"
+                onChange={(e) => setForm((f) => ({ ...f, adminEmail: e.target.value }))}
               />
             </Field>
-            <Field label="Contraseña inicial" htmlFor="c-pass" hint="mín. 10 caracteres">
+            <Field label="Contraseña inicial" htmlFor="c-pass" hint="8 a 128 caracteres">
               <Input
                 id="c-pass"
                 type="password"
                 required
-                minLength={10}
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
                 value={form.adminPassword}
                 onChange={(e) => setForm((f) => ({ ...f, adminPassword: e.target.value }))}
-              />
-            </Field>
-            <Field label="Correo de contacto" htmlFor="c-email">
-              <Input
-                id="c-email"
-                type="email"
-                value={form.adminEmail ?? ''}
-                placeholder="admin@clinica.pe"
-                onChange={(e) => setForm((f) => ({ ...f, adminEmail: e.target.value }))}
               />
             </Field>
             <Field label="Teléfono" htmlFor="c-phone">

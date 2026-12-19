@@ -25,11 +25,10 @@ export interface MessageResponse {
 
 // ---- Auth & Account ----
 
+/** Respuesta del BFF al iniciar sesión: los tokens quedan en cookies HttpOnly. */
 export interface LoginResponse {
-  name: string
-  email: string
-  role: PlatformRole
-  totpEnabled: boolean
+  twoFactorSetupRequired?: boolean
+  admin?: { id: string; name: string; email: string; role: PlatformRole; totpEnabled: boolean } | null
 }
 
 export interface AdminMe {
@@ -122,7 +121,8 @@ export interface PlatformDashboard {
 
 export interface TenantUserItem {
   id: number
-  username: string
+  /** Correo con el que inicia sesión. */
+  loginEmail: string
   employeeName: string
   email: string
   roles: string[]
@@ -162,9 +162,8 @@ export interface TenantDetail {
 export interface CreateTenantInput {
   slug: string
   name: string
-  adminUsername: string
+  adminEmail: string
   adminPassword: string
-  adminEmail?: string
   branchName?: string
   branchLocation?: string
   startActive?: boolean

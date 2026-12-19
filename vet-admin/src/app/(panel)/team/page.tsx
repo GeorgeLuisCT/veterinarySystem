@@ -337,12 +337,13 @@ export default function TeamPage() {
               onChange={(e) => setCreateForm((f) => ({ ...f, email: e.target.value }))}
             />
           </Field>
-          <Field label="Contraseña inicial" htmlFor="tm-pass" hint="mín. 12 caracteres">
+          <Field label="Contraseña inicial" htmlFor="tm-pass" hint="8 a 128 caracteres">
             <Input
               id="tm-pass"
               type="password"
               required
-              minLength={12}
+              minLength={8}
+              maxLength={128}
               value={createForm.password}
               onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))}
             />
@@ -444,12 +445,13 @@ export default function TeamPage() {
         maxWidth="max-w-md"
       >
         <form onSubmit={handleResetPassword} className="space-y-4">
-          <Field label="Nueva contraseña" htmlFor="rp-pass" hint="mín. 12 caracteres">
+          <Field label="Nueva contraseña" htmlFor="rp-pass" hint="8 a 128 caracteres">
             <Input
               id="rp-pass"
               type="password"
               required
-              minLength={12}
+              minLength={8}
+              maxLength={128}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -459,7 +461,7 @@ export default function TeamPage() {
             <Button variant="outline" disabled={busy} onClick={() => setPasswordTarget(null)}>
               Cancelar
             </Button>
-            <Button type="submit" variant="destructive" disabled={busy || newPassword.length < 12}>
+            <Button type="submit" variant="destructive" disabled={busy || newPassword.length < 8}>
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               Restablecer contraseña
             </Button>
