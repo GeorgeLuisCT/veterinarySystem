@@ -104,6 +104,12 @@ public sealed class PlatformAuthService : IPlatformAuthService
         }
         if (!_hasher.Verify(password, admin.PasswordHash))
             throw new InvalidCredentialsException();
+        if (_hasher.NeedsRehash(admin.PasswordHash))
+        {
+            // Hash del esquema anterior (BCrypt directo): se vuelve a guardar con el esquema vigente.
+            admin.PasswordHash = _hasher.Hash(password);
+            await _db.SaveChangesAsync(ct);
+        }
         if (!admin.IsActive)
             throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.UserDisabled,
                 "Tu cuenta del equipo de plataforma está desactivada");

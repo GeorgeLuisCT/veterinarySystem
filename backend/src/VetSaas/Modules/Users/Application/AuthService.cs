@@ -97,6 +97,12 @@ public sealed class AuthService : IAuthService
         }
         if (!_hasher.Verify(password, user.Password))
             throw new InvalidCredentialsException();
+        if (_hasher.NeedsRehash(user.Password))
+        {
+            // Hash del esquema anterior (BCrypt directo): se vuelve a guardar con el esquema vigente.
+            string rehashed = _hasher.Hash(password);
+            await _db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.Password, rehashed), ct);
+        }
 
         // Recién con la contraseña validada se dice por qué no puede entrar.
         EnsureUserAndCompanyAllowed(user, tenant);
