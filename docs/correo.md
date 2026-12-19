@@ -28,7 +28,7 @@ Tipos que existen hoy (`kind`): `password_reset` y `password_changed` (clínicas
 | `App:AdminBaseUrl` | `ADMIN_BASE_URL` | Enlaces del panel: `{base}/reset-password?token=…` |
 
 En Development, sin configurar nada: proveedor `Console`, `App:BaseUrl = http://localhost:3100`, `App:AdminBaseUrl = http://localhost:3102`.
-En Production las URLs base son obligatorias y `Console` no se permite.
+En Production, sin `App:BaseUrl` / `App:AdminBaseUrl` no se genera el enlace (se registra un error y `forgot-password` igual responde 200), y `Console` fuera de Development/Testing no envía: el correo queda `Dead` con el motivo.
 
 ## Ver un correo en desarrollo
 
