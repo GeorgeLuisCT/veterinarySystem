@@ -69,7 +69,36 @@ services:
     networks:
       - internal_net
 
-  # 4. TU NGINX (El Portero del Proyecto)
+  # 4. Panel del superadministrador (Next.js con BFF): habla con el backend solo por la red interna.
+  admin:
+    build:
+      context: ./vet-admin
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: ${APP_BASE_URL:-https://vet-app.gaedet.com}
+    container_name: veterinarysystem_admin
+    restart: always
+    environment:
+      API_PROXY_URL: http://backend:8080
+    networks:
+      - internal_net
+
+  # 5. Sitio comercial (Next.js): planes y alta de clínicas; el navegador solo llega a /api/public por Nginx.
+  public:
+    build:
+      context: ./vet-public
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://vet.gaedet.com}
+        NEXT_PUBLIC_APP_URL: ${APP_BASE_URL:-https://vet-app.gaedet.com}
+    container_name: veterinarysystem_public
+    restart: always
+    environment:
+      INTERNAL_API_URL: http://backend:8080
+    networks:
+      - internal_net
+
+  # 6. TU NGINX (El Portero del Proyecto)
   project_nginx:
     image: nginx:alpine
     container_name: veterinarysystem_nginx_gateway
@@ -79,6 +108,8 @@ services:
     depends_on:
       - backend
       - frontend
+      - admin
+      - public
     networks:
       - internal_net
       - web-public # Se conecta a la red pública para que NPM lo vea
