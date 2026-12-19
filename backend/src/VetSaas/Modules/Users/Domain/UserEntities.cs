@@ -47,10 +47,52 @@ public class Role
 public class User
 {
     public long Id { get; set; }
-    public string Username { get; set; } = null!;
+    /// <summary>Correo con el que entra: normalizado (trim + minúsculas) y único en la empresa.</summary>
+    public string Email { get; set; } = null!;
     public string Password { get; set; } = null!;
     public ICollection<Role> Roles { get; set; } = new HashSet<Role>();
     public long EmployeeId { get; set; }
     public Employee Employee { get; set; } = null!;
     public bool IsActive { get; set; } = true;
+    /// <summary>Último cambio o recuperación de contraseña (UTC).</summary>
+    public DateTime? PasswordChangedAt { get; set; }
+}
+
+/// <summary>
+/// Refresh token opaco de una sesión (ADR 0003): solo se guarda su SHA-256. Cada uso lo revoca y emite otro de la misma
+/// familia; si llega uno ya revocado (reuso) se revoca toda la familia.
+/// </summary>
+[Table("refresh_tokens")]
+public class RefreshToken
+{
+    public long Id { get; set; }
+    public long UserId { get; set; }
+    public User User { get; set; } = null!;
+    public string TokenHash { get; set; } = null!;
+    /// <summary>Todas las rotaciones de un mismo inicio de sesión comparten familia.</summary>
+    public Guid FamilyId { get; set; }
+    /// <summary>Sucursal elegida en la sesión, para emitir el siguiente access token.</summary>
+    public long? BranchId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    /// <summary>rotated · logout · reuse · password_changed · password_reset · user_disabled · sessions_revoked</summary>
+    public string? RevokedReason { get; set; }
+    public string? CreatedByIp { get; set; }
+}
+
+/// <summary>Enlace de recuperación de contraseña: hash SHA-256 del token, 60 minutos, un solo uso.</summary>
+[Table("password_reset_tokens")]
+public class PasswordResetToken
+{
+    public long Id { get; set; }
+    public long UserId { get; set; }
+    public User User { get; set; } = null!;
+    public string TokenHash { get; set; } = null!;
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
+    /// <summary>Se invalida al pedir uno nuevo o al cambiar la contraseña.</summary>
+    public DateTime? InvalidatedAt { get; set; }
+    public string? RequestedIp { get; set; }
 }

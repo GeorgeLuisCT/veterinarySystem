@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using VetSaas.Modules.Platform.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
+using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Shared.Infrastructure.Time;
 
 namespace VetSaas.Shared.Infrastructure.Tenancy;
@@ -10,9 +11,8 @@ namespace VetSaas.Shared.Infrastructure.Tenancy;
 public sealed record NewTenant(
     string Slug,
     string Name,
-    string AdminUsername,
+    string AdminEmail,
     string AdminPassword,
-    string? AdminEmail = null,
     string? BranchName = null,
     string? BranchLocation = null,
     string? Industry = null,
@@ -68,10 +68,12 @@ public sealed class TenantProvisioner : ITenantProvisioner
             throw new BadRequestException($"«{slug}» es un nombre reservado del sistema; elige otro identificador para la empresa");
         if (string.IsNullOrWhiteSpace(request.Name))
             throw new BadRequestException("El nombre de la empresa es obligatorio");
-        if (string.IsNullOrWhiteSpace(request.AdminUsername))
-            throw new BadRequestException("El usuario administrador es obligatorio");
-        if (request.AdminPassword is null || request.AdminPassword.Length < 10)
-            throw new BadRequestException("La contraseña del administrador debe tener al menos 10 caracteres");
+        string adminEmail = Emails.Normalize(request.AdminEmail);
+        if (!Emails.IsValid(adminEmail))
+            throw new ValidationFailedException("Ingresa un correo válido para el administrador",
+                [new FieldError("adminEmail", "Ingresa un correo válido para el administrador")]);
+        if (!PasswordPolicy.IsValid(request.AdminPassword))
+            throw new ValidationFailedException(PasswordPolicy.Message, [new FieldError("adminPassword", PasswordPolicy.Message)]);
 
         string schema = TenantSchema.FromSlug(slug);
         TenantSchema.EnsureValid(schema);
@@ -80,7 +82,7 @@ public sealed class TenantProvisioner : ITenantProvisioner
         var platform = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
 
         if (await platform.Tenants.AnyAsync(t => t.Slug == slug || t.SchemaName == schema, ct))
-            throw new BusinessRuleException("Ya existe una empresa con ese identificador");
+            throw new ConflictException("Ya existe una empresa con ese identificador");
 
         string defaultPlanCode = await platform.Plans.AsNoTracking()
             .Where(p => p.IsActive)
@@ -108,7 +110,7 @@ public sealed class TenantProvisioner : ITenantProvisioner
         try
         {
             await platform.Database.ExecuteSqlRawAsync($"CREATE SCHEMA IF NOT EXISTS \"{schema}\"", ct);
-            await MigrateAndSeedAsync(tenant.ToInfo(), request with { Slug = slug }, ct);
+            await MigrateAndSeedAsync(tenant.ToInfo(), request with { Slug = slug, AdminEmail = adminEmail }, ct);
         }
         catch
         {
@@ -130,7 +132,7 @@ public sealed class TenantProvisioner : ITenantProvisioner
                 _clock.UtcNow.AddDays(Math.Max(1, _configuration.GetValue("Billing:TrialDays", 14))),
                 DateTimeKind.Unspecified);
         }
-        tenant.ContactEmail ??= request.AdminEmail?.Trim().ToLowerInvariant();
+        tenant.ContactEmail ??= adminEmail;
         await platform.SaveChangesAsync(ct);
         _registry.Invalidate(slug);
         _logger.LogInformation("Empresa '{Slug}' creada en el schema {Schema}", slug, schema);

@@ -31,7 +31,7 @@ public sealed record TenantListItemResponse(
 
 public sealed record TenantUserItemResponse(
     long Id,
-    string Username,
+    string LoginEmail,
     string EmployeeName,
     string Email,
     List<string> Roles,
@@ -68,9 +68,8 @@ public sealed record TenantDetailResponse(
 public sealed record CreateTenantRequest(
     string? Slug,
     string? Name,
-    string? AdminUsername,
-    string? AdminPassword,
     string? AdminEmail,
+    string? AdminPassword,
     string? BranchName,
     string? BranchLocation,
     string? Industry,
@@ -231,7 +230,7 @@ public sealed class PlatformTenantService : IPlatformTenantService
 
             users = userRows.Select(u => new TenantUserItemResponse(
                 u.Id,
-                u.Username,
+                u.Email,
                 u.Employee.FullName,
                 u.Employee.Email,
                 u.Roles.Select(r => r.Name.ToString()).OrderBy(r => r).ToList(),
@@ -276,9 +275,8 @@ public sealed class PlatformTenantService : IPlatformTenantService
         Tenant tenant = await _provisioner.CreateAsync(new NewTenant(
             request.Slug ?? "",
             request.Name ?? "",
-            request.AdminUsername ?? "",
+            request.AdminEmail ?? "",
             request.AdminPassword ?? "",
-            request.AdminEmail,
             request.BranchName,
             request.BranchLocation,
             request.Industry,
@@ -454,8 +452,10 @@ public sealed class PlatformTenantService : IPlatformTenantService
             User user = await tenantDb.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
                 ?? throw new NotFoundException("Usuario no encontrado en esta empresa");
             user.IsActive = isEnabled;
-            username = user.Username;
+            username = user.Email;
             await tenantDb.SaveChangesAsync(ct);
+            if (!isEnabled)
+                await VetSaas.Modules.Users.Application.UserSessions.RevokeAllAsync(tenantDb, userId, "user_disabled", ct);
         }
 
         await _audit.LogAsync(isEnabled ? "user.enable" : "user.disable", "user", userId.ToString(), tenantId,
@@ -497,12 +497,12 @@ public sealed class PlatformTenantService : IPlatformTenantService
         }
 
         List<string> roles = target.Roles.Select(r => r.Name.ToString()).ToList();
-        string token = _jwt.CreateImpersonationToken(tenant.Slug, target.Id, target.EmployeeId, target.Username,
-            roles, branchId, _actor.Email);
+        string token = _jwt.CreateImpersonationToken(new UserTokenClaims(tenant.Slug, tenant.SchemaName, target.Id,
+            target.EmployeeId, target.Email, roles, branchId), _actor.Email).Token;
 
         await _audit.LogAsync("impersonation.start", "tenant", tenantId.ToString(), tenantId,
-            $"Soporte ingresó como {target.Username} en «{tenant.Name}»",
-            new { asUserId = target.Id, asUsername = target.Username, reason = reason.Trim() }, ct);
+            $"Soporte ingresó como {target.Email} en «{tenant.Name}»",
+            new { asUserId = target.Id, asEmail = target.Email, reason = reason.Trim() }, ct);
 
         return new ImpersonateTenantResponse(token, tenant.Slug, $"/{tenant.Slug}/dashboard");
     }

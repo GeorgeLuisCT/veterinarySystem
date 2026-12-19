@@ -12,100 +12,39 @@ using VetSaas.Shared.Infrastructure.Time;
 
 namespace VetSaas.Modules.Platform;
 
-public sealed record PlatformLoginRequest(string? Email, string? Password, string? Code = null);
-
-public sealed record PlatformLoginResponse(
-    string Token,
-    string Name,
-    string Email,
-    PlatformRole Role,
-    bool TotpEnabled);
-
 public interface IPlatformService
 {
-    Task<PlatformLoginResponse> LoginAsync(PlatformLoginRequest request, string? ipAddress, CancellationToken ct = default);
     /// <summary>Crea el superadmin inicial y, si se configuró, la primera empresa (solo cuando aún no existen).</summary>
     Task BootstrapAsync(CancellationToken ct = default);
 }
 
 public sealed class PlatformService : IPlatformService
 {
-    private static readonly TimeSpan LoginWindow = TimeSpan.FromMinutes(15);
-
     private readonly PlatformDbContext _db;
     private readonly PlanSeeder _planSeeder;
     private readonly ITenantProvisioner _provisioner;
     private readonly IPasswordHasher _hasher;
-    private readonly IJwtService _jwt;
-    private readonly TotpService _totp;
-    private readonly AttemptLimiter _limiter;
-    private readonly IPlatformAuditService _audit;
     private readonly IClock _clock;
     private readonly IConfiguration _configuration;
     private readonly ILogger<PlatformService> _logger;
 
     public PlatformService(PlatformDbContext db, PlanSeeder planSeeder, ITenantProvisioner provisioner, IPasswordHasher hasher,
-        IJwtService jwt, TotpService totp, AttemptLimiter limiter, IPlatformAuditService audit, IClock clock,
-        IConfiguration configuration, ILogger<PlatformService> logger)
+        IClock clock, IConfiguration configuration, ILogger<PlatformService> logger)
     {
         _db = db;
         _planSeeder = planSeeder;
         _provisioner = provisioner;
         _hasher = hasher;
-        _jwt = jwt;
-        _totp = totp;
-        _limiter = limiter;
-        _audit = audit;
         _clock = clock;
         _configuration = configuration;
         _logger = logger;
-    }
-
-    public async Task<PlatformLoginResponse> LoginAsync(PlatformLoginRequest request, string? ipAddress,
-        CancellationToken ct = default)
-    {
-        string email = (request.Email ?? "").Trim().ToLowerInvariant();
-        _limiter.Check($"platform-login-ip:{ipAddress ?? "unknown"}", 30, LoginWindow);
-        string? emailKey = string.IsNullOrEmpty(email) ? null : $"platform-login-email:{email}";
-        if (emailKey is not null)
-            _limiter.Check(emailKey, 5, LoginWindow);
-
-        PlatformAdmin? admin = await _db.Admins.FirstOrDefaultAsync(a => a.Email == email, ct);
-        if (admin is null || !admin.IsActive || !_hasher.Verify(request.Password ?? "", admin.PasswordHash))
-            throw new UnauthorizedException("Usuario o contraseña incorrectos");
-
-        if (admin.TotpEnabled)
-        {
-            if (string.IsNullOrWhiteSpace(request.Code))
-                throw new CodedException(StatusCodes.Status401Unauthorized, ErrorCodes.TwoFactorRequired,
-                    "Ingresa el código de verificación en dos pasos");
-
-            if (admin.TotpSecret is null || !TotpService.Verify(_totp.Unprotect(admin.TotpSecret), request.Code))
-                throw new UnauthorizedException("Código de verificación incorrecto");
-        }
-
-        if (emailKey is not null)
-            _limiter.Reset(emailKey);
-
-        admin.LastLoginAt = PlatformTime.UtcNow();
-        await _db.SaveChangesAsync(ct);
-
-        await _audit.LogAsAsync(admin.Id, admin.Email, "platform.login", "platform_admin", admin.Id.ToString(), null,
-            $"Inicio de sesión en plataforma de {admin.Email}", new { twoFactor = admin.TotpEnabled }, ct);
-
-        return new PlatformLoginResponse(
-            _jwt.CreatePlatformToken(admin.Id, admin.Email, admin.Role),
-            admin.Name,
-            admin.Email,
-            admin.Role,
-            admin.TotpEnabled);
     }
 
     public async Task BootstrapAsync(CancellationToken ct = default)
     {
         await _planSeeder.SeedAsync(ct);
 
-        string? email = _configuration["Platform:BootstrapAdminEmail"]?.Trim().ToLowerInvariant();
+        string email = Emails.Normalize(_configuration["Platform:BootstrapAdminEmail"]);
         string? password = _configuration["Platform:BootstrapAdminPassword"];
         if (!await _db.Admins.AnyAsync(ct))
         {
@@ -134,8 +73,8 @@ public sealed class PlatformService : IPlatformService
         {
             IConfigurationSection section = _configuration.GetSection("Tenancy:BootstrapTenant");
             await _provisioner.CreateAsync(new NewTenant(
-                slug, section["Name"] ?? slug, section["AdminUsername"] ?? "", section["AdminPassword"] ?? "",
-                section["AdminEmail"], section["BranchName"], section["BranchLocation"], section["Industry"]), ct);
+                slug, section["Name"] ?? slug, section["AdminEmail"] ?? "", section["AdminPassword"] ?? "",
+                section["BranchName"], section["BranchLocation"], section["Industry"]), ct);
         }
     }
 }
@@ -147,16 +86,58 @@ public static class PlatformEndpoints
 
     public static void MapPlatformEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/platform/auth/login", async (PlatformLoginRequest request, HttpContext context,
-                IPlatformService service, CancellationToken ct) =>
-            Results.Ok(await service.LoginAsync(request, context.Connection.RemoteIpAddress?.ToString(), ct)))
-            .WithTags("Platform");
+        // ---- Autenticación del superadmin (ADR 0003 §1): sin sesión; el BFF de vet-admin guarda los tokens en cookies HttpOnly ----
+        RouteGroupBuilder auth = app.MapGroup("/api/platform/auth").WithTags("Platform");
 
-        // Todo el grupo /api/platform (salvo el login) exige sesión de superadmin vigente y cuenta activa.
+        auth.MapPost("/login", async (PlatformLoginRequest request, IPlatformAuthService service, CancellationToken ct) =>
+            Results.Ok(await service.LoginAsync(request, ct)));
+
+        auth.MapPost("/2fa/setup", async (PlatformTwoFactorSetupRequest request, IPlatformAuthService service,
+                CancellationToken ct) =>
+            Results.Ok(await service.BeginTwoFactorSetupAsync(request, ct)));
+
+        auth.MapPost("/2fa/activate", async (PlatformTwoFactorActivateRequest request, IPlatformAuthService service,
+                CancellationToken ct) =>
+            Results.Ok(await service.ActivateTwoFactorAsync(request, ct)));
+
+        auth.MapPost("/refresh", async (PlatformRefreshRequest request, IPlatformAuthService service, CancellationToken ct) =>
+            Results.Ok(await service.RefreshAsync(request, ct)));
+
+        auth.MapPost("/logout", async (PlatformRefreshRequest request, IPlatformAuthService service, CancellationToken ct) =>
+        {
+            await service.LogoutAsync(request, ct);
+            return Results.Ok(new MessageResponse("Sesión cerrada"));
+        });
+
+        auth.MapPost("/forgot-password", async (PlatformForgotPasswordRequest request, IPlatformAuthService service,
+            CancellationToken ct) =>
+        {
+            await service.ForgotPasswordAsync(request, ct);
+            return Results.Ok(new MessageResponse(PlatformAuthService.ForgotPasswordMessage));
+        });
+
+        auth.MapPost("/reset-password", async (PlatformResetPasswordRequest request, IPlatformAuthService service,
+            CancellationToken ct) =>
+        {
+            await service.ResetPasswordAsync(request, ct);
+            return Results.Ok(new MessageResponse("Contraseña actualizada. Ya puedes iniciar sesión"));
+        });
+
+        // Todo el grupo /api/platform (salvo /auth sin sesión) exige sesión de superadmin vigente y cuenta activa.
         RouteGroupBuilder platform = app.MapGroup("/api/platform")
             .WithTags("Platform")
             .RequireAuthorization(SuperAdminPolicy)
             .AddEndpointFilter(ValidateAdminSessionAsync);
+
+        platform.MapGet("/auth/me", async (IPlatformActor actor, IPlatformTeamService service, CancellationToken ct) =>
+            Results.Ok(await service.GetMeAsync(actor.AdminId, ct)));
+
+        platform.MapPost("/auth/change-password", async (PlatformChangePasswordRequest request, IPlatformActor actor,
+            IPlatformAuthService service, CancellationToken ct) =>
+        {
+            await service.ChangePasswordAsync(actor.AdminId, request, ct);
+            return Results.Ok(new MessageResponse("Contraseña actualizada. Cerramos tus otras sesiones"));
+        });
 
         // ---- Dashboard, auditoría y estado del sistema ----
 
@@ -175,23 +156,6 @@ public static class PlatformEndpoints
 
         platform.MapGet("/me", async (IPlatformActor actor, IPlatformTeamService service, CancellationToken ct) =>
             Results.Ok(await service.GetMeAsync(actor.AdminId, ct)));
-
-        platform.MapPost("/me/2fa/setup", async (IPlatformActor actor, IPlatformTeamService service, CancellationToken ct) =>
-            Results.Ok(await service.BeginTwoFactorAsync(actor.AdminId, ct)));
-
-        platform.MapPost("/me/2fa/enable", async (TwoFactorCodeRequest request, IPlatformActor actor,
-                IPlatformTeamService service, CancellationToken ct) =>
-        {
-            await service.EnableTwoFactorAsync(actor.AdminId, request.Code, ct);
-            return Results.Ok(new MessageResponse("2FA activado"));
-        });
-
-        platform.MapPost("/me/2fa/disable", async (TwoFactorCodeRequest request, IPlatformActor actor,
-                IPlatformTeamService service, CancellationToken ct) =>
-        {
-            await service.DisableTwoFactorAsync(actor.AdminId, request.Code, ct);
-            return Results.Ok(new MessageResponse("2FA desactivado"));
-        });
 
         // ---- Equipo de plataforma (solo OWNER) ----
 
@@ -354,7 +318,7 @@ public static class PlatformEndpoints
         HttpContext http = invocation.HttpContext;
         ClaimsPrincipal user = http.User;
         if (!Guid.TryParse(user.FindFirst(AppClaims.AdminId)?.Value, out Guid adminId))
-            throw new UnauthorizedException("No se pudo autenticar la solicitud");
+            throw new UnauthorizedException();
 
         PlatformDbContext db = http.RequestServices.GetRequiredService<PlatformDbContext>();
         PlatformAdmin? admin = await db.Admins.AsNoTracking()

@@ -137,7 +137,7 @@ public sealed class PlatformActor : IPlatformActor
     public Guid AdminId => Guid.TryParse(User.FindFirst(AppClaims.AdminId)?.Value, out Guid id)
         ? id : throw new UnauthorizedException("No se pudo autenticar la solicitud");
 
-    public string Email => User.FindFirst("sub")?.Value ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+    public string Email => User.FindFirst(AppClaims.Email)?.Value ?? "";
 
     public PlatformRole Role => Enum.TryParse(User.FindFirst(AppClaims.PlatformRole)?.Value, out PlatformRole r) ? r : PlatformRole.SUPPORT;
 
@@ -177,7 +177,7 @@ public sealed class PlatformAuditService : IPlatformAuditService
     {
         ClaimsPrincipal? user = _http.HttpContext?.User;
         Guid? actorId = Guid.TryParse(user?.FindFirst(AppClaims.AdminId)?.Value, out Guid id) ? id : null;
-        string actorEmail = user?.FindFirst("sub")?.Value ?? user?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "sistema";
+        string actorEmail = user?.FindFirst(AppClaims.Email)?.Value ?? "sistema";
         return LogAsAsync(actorId, actorEmail, action, targetType, targetId, tenantId, summary, metadata, ct);
     }
 
@@ -244,6 +244,9 @@ public sealed class PlatformAuthorizationResultHandler : IAuthorizationMiddlewar
     public Task HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy,
         PolicyAuthorizationResult authorizeResult)
     {
+        if (authorizeResult.Challenged)
+            throw new UnauthorizedException();
+
         if (authorizeResult.Forbidden)
         {
             bool requiresSuperAdmin = policy.Requirements.OfType<ClaimsAuthorizationRequirement>()
@@ -258,6 +261,7 @@ public sealed class PlatformAuthorizationResultHandler : IAuthorizationMiddlewar
             if (requiresOwner)
                 throw new CodedException(StatusCodes.Status403Forbidden, ErrorCodes.PlatformOwnerOnly,
                     "Solo un dueño de plataforma puede realizar esta acción");
+            throw new ForbiddenException();
         }
 
         return _fallback.HandleAsync(next, context, policy, authorizeResult);

@@ -48,9 +48,7 @@ public sealed class CoreTenantSeeder : ITenantSeeder
         {
             FirstName = firstName,
             LastName = lastName,
-            Email = string.IsNullOrWhiteSpace(newTenant.AdminEmail)
-                ? $"admin@{newTenant.Slug}.local"
-                : newTenant.AdminEmail.Trim(),
+            Email = Emails.Normalize(newTenant.AdminEmail),
             PhoneNumber = string.IsNullOrWhiteSpace(newTenant.ContactPhone) ? null : newTenant.ContactPhone.Trim(),
             Burden = "Administrador",
         };
@@ -59,7 +57,7 @@ public sealed class CoreTenantSeeder : ITenantSeeder
 
         var admin = new User
         {
-            Username = newTenant.AdminUsername.Trim(),
+            Email = Emails.Normalize(newTenant.AdminEmail),
             Password = _hasher.Hash(newTenant.AdminPassword),
             Employee = employee,
             IsActive = true,

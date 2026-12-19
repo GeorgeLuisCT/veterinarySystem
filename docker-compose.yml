@@ -25,7 +25,18 @@ services:
     environment:
       ConnectionStrings__Default: "Host=database;Port=5432;Database=${DB_NAME};Username=${DB_USERNAME};Password=${DB_PASSWORD}"
       Jwt__Secret: ${JWT_SECRET}
-      Jwt__ExpirationMs: ${JWT_EXPIRATION:-86400000}
+      # Correo transaccional (ADR 0003 §3): Console (solo desarrollo), Smtp o Resend
+      Email__Provider: ${EMAIL_PROVIDER:-Smtp}
+      Email__From: ${EMAIL_FROM:-Gaedet Vet <no-reply@vet.gaedet.com>}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__Security: ${SMTP_SECURITY:-starttls}
+      Email__Smtp__User: ${SMTP_USER:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Resend__ApiKey: ${RESEND_API_KEY:-}
+      # URL base de los enlaces de los correos (recuperación de contraseña)
+      App__BaseUrl: ${APP_BASE_URL:-https://vet-app.gaedet.com}
+      App__AdminBaseUrl: ${ADMIN_BASE_URL:-https://vet-admin.gaedet.com}
       # Mismo origen en producción (cada host sirve su /api, ADR 0002): CORS solo para orígenes extra, si los hubiera.
       Cors__Origins: ${CORS_ORIGINS:-https://vet-app.gaedet.com}
       # Superadministrador de la plataforma (alta/suspensión de empresas); solo se crea si no existe
@@ -34,7 +45,6 @@ services:
       # Empresa inicial (opcional): se crea con su schema y su administrador si aún no existe
       Tenancy__BootstrapTenant__Slug: ${BOOTSTRAP_TENANT_SLUG:-}
       Tenancy__BootstrapTenant__Name: ${BOOTSTRAP_TENANT_NAME:-}
-      Tenancy__BootstrapTenant__AdminUsername: ${BOOTSTRAP_ADMIN_USERNAME:-}
       Tenancy__BootstrapTenant__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       Tenancy__BootstrapTenant__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
     depends_on:

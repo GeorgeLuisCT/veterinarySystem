@@ -1,5 +1,3 @@
-using System.Net.Mail;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using VetSaas.Modules.Billing.Application;
 using VetSaas.Modules.Platform.Application;
@@ -18,7 +16,6 @@ public sealed record PublicSignupRequest(
     string? Slug,
     string? AdminName,
     string? AdminEmail,
-    string? AdminUsername,
     string? AdminPassword,
     string? Phone = null,
     string? Ruc = null,
@@ -41,19 +38,13 @@ public interface IPublicPlatformService
     Task<PublicSignupResponse> SignupAsync(PublicSignupRequest request, string? ipAddress, CancellationToken ct = default);
 }
 
-public sealed partial class PublicPlatformService : IPublicPlatformService
+public sealed class PublicPlatformService : IPublicPlatformService
 {
     private const int MaxSignupsPerIpPerHour = 5;
     private static readonly TimeSpan SignupWindow = TimeSpan.FromHours(1);
 
     private const int MaxSlugChecksPerIpPerWindow = 30;
     private static readonly TimeSpan SlugCheckWindow = TimeSpan.FromMinutes(10);
-
-    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
-    private static partial Regex EmailRegex();
-
-    [GeneratedRegex(@"^[a-zA-Z0-9._-]{3,60}$")]
-    private static partial Regex UsernameRegex();
 
     private readonly PlatformDbContext _db;
     private readonly ITenantProvisioner _provisioner;
@@ -138,19 +129,13 @@ public sealed partial class PublicPlatformService : IPublicPlatformService
         if (adminName.Length > 120)
             throw new BadRequestException("El nombre del administrador no puede superar 120 caracteres.");
 
-        string adminEmail = (request.AdminEmail ?? "").Trim().ToLowerInvariant();
-        if (!IsValidEmail(adminEmail))
-            throw new BadRequestException("Ingresa un correo electrónico válido.");
-
-        string adminUsername = (request.AdminUsername ?? "").Trim();
-        if (!UsernameRegex().IsMatch(adminUsername))
-            throw new BadRequestException(
-                "El usuario administrador debe tener entre 3 y 60 caracteres (letras, números, punto, guion o guion bajo).");
+        string adminEmail = Emails.Normalize(request.AdminEmail);
+        if (!Emails.IsValid(adminEmail))
+            throw Invalid("adminEmail", "Ingresa un correo electrónico válido.");
 
         string password = request.AdminPassword ?? "";
-        if (password.Length < 10 || !password.Any(char.IsUpper) || !password.Any(char.IsDigit))
-            throw new BadRequestException(
-                "La contraseña debe tener al menos 10 caracteres, incluir una mayúscula y un número.");
+        if (!PasswordPolicy.IsValid(password))
+            throw Invalid("adminPassword", PasswordPolicy.Message + ".");
 
         string? phone = NullIfEmpty(request.Phone);
         if (phone is not null && phone.Length > 30)
@@ -170,14 +155,13 @@ public sealed partial class PublicPlatformService : IPublicPlatformService
 
         string schema = TenantSchema.FromSlug(slug);
         if (await _db.Tenants.AsNoTracking().AnyAsync(t => t.Slug == slug || t.SchemaName == schema, ct))
-            throw new BusinessRuleException("Ya existe una clínica registrada con ese identificador.");
+            throw new ConflictException("Ya existe una clínica registrada con ese identificador.");
 
         Tenant tenant = await _provisioner.CreateAsync(new NewTenant(
             Slug: slug,
             Name: clinicName,
-            AdminUsername: adminUsername,
-            AdminPassword: password,
             AdminEmail: adminEmail,
+            AdminPassword: password,
             BranchName: branchName,
             BranchLocation: branchLocation,
             Industry: "Veterinaria",
@@ -199,7 +183,6 @@ public sealed partial class PublicPlatformService : IPublicPlatformService
                 tenant.Slug,
                 adminName,
                 adminEmail,
-                adminUsername,
                 tenant.TrialEndsAt,
             },
             ct: ct);
@@ -210,11 +193,8 @@ public sealed partial class PublicPlatformService : IPublicPlatformService
             TrialEndsAt: tenant.TrialEndsAt);
     }
 
-    private static bool IsValidEmail(string email) =>
-        email.Length is >= 5 and <= 160
-        && EmailRegex().IsMatch(email)
-        && MailAddress.TryCreate(email, out MailAddress? parsed)
-        && string.Equals(parsed.Address, email, StringComparison.OrdinalIgnoreCase);
+    private static ValidationFailedException Invalid(string field, string message) =>
+        new(message, [new FieldError(field, message)]);
 
     private static string? NullIfEmpty(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

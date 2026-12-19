@@ -10,6 +10,8 @@ namespace VetSaas.Shared.Infrastructure.Persistence
     {
         public DbSet<User> Users => Set<User>();
         public DbSet<Role> Roles => Set<Role>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
         public DbSet<Employee> Employees => Set<Employee>();
         public DbSet<EmployeeBranch> EmployeeBranches => Set<EmployeeBranch>();
         public DbSet<Company> Companies => Set<Company>();
@@ -25,10 +27,45 @@ namespace VetSaas.Modules.Users.Infrastructure
     {
         public void Configure(EntityTypeBuilder<User> builder)
         {
-            builder.HasIndex(u => u.Username).IsUnique();
+            builder.Property(u => u.Email).HasMaxLength(160);
+            builder.HasIndex(u => u.Email).IsUnique();
+            builder.Property(u => u.PasswordChangedAt).HasColumnType("timestamp with time zone");
             builder.HasIndex(u => u.EmployeeId).IsUnique();
             builder.HasOne(u => u.Employee).WithOne().HasForeignKey<User>(u => u.EmployeeId);
             builder.HasMany(u => u.Roles).WithMany().UsingEntity(join => join.ToTable("user_roles"));
+        }
+    }
+
+    public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
+    {
+        public void Configure(EntityTypeBuilder<RefreshToken> builder)
+        {
+            builder.Property(t => t.TokenHash).HasMaxLength(64);
+            builder.Property(t => t.RevokedReason).HasMaxLength(30);
+            builder.Property(t => t.CreatedByIp).HasMaxLength(64);
+            builder.Property(t => t.CreatedAt).HasColumnType("timestamp with time zone");
+            builder.Property(t => t.ExpiresAt).HasColumnType("timestamp with time zone");
+            builder.Property(t => t.RevokedAt).HasColumnType("timestamp with time zone");
+            builder.HasIndex(t => t.TokenHash).IsUnique();
+            builder.HasIndex(t => t.FamilyId);
+            builder.HasIndex(t => t.UserId);
+            builder.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        }
+    }
+
+    public sealed class PasswordResetTokenConfiguration : IEntityTypeConfiguration<PasswordResetToken>
+    {
+        public void Configure(EntityTypeBuilder<PasswordResetToken> builder)
+        {
+            builder.Property(t => t.TokenHash).HasMaxLength(64);
+            builder.Property(t => t.RequestedIp).HasMaxLength(64);
+            builder.Property(t => t.CreatedAt).HasColumnType("timestamp with time zone");
+            builder.Property(t => t.ExpiresAt).HasColumnType("timestamp with time zone");
+            builder.Property(t => t.UsedAt).HasColumnType("timestamp with time zone");
+            builder.Property(t => t.InvalidatedAt).HasColumnType("timestamp with time zone");
+            builder.HasIndex(t => t.TokenHash).IsUnique();
+            builder.HasIndex(t => t.UserId);
+            builder.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
         }
     }
 

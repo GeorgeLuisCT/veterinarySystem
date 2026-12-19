@@ -29,8 +29,6 @@ public sealed record AdminMeResponse(
     bool TotpEnabled,
     DateTime? LastLoginAt);
 
-public sealed record TwoFactorSetupResponse(string Secret, string OtpAuthUri);
-public sealed record TwoFactorCodeRequest(string? Code);
 
 public interface IPlatformTeamService
 {
@@ -41,9 +39,6 @@ public interface IPlatformTeamService
     Task ResetTwoFactorAsync(Guid id, CancellationToken ct = default);
 
     Task<AdminMeResponse> GetMeAsync(Guid adminId, CancellationToken ct = default);
-    Task<TwoFactorSetupResponse> BeginTwoFactorAsync(Guid adminId, CancellationToken ct = default);
-    Task EnableTwoFactorAsync(Guid adminId, string? code, CancellationToken ct = default);
-    Task DisableTwoFactorAsync(Guid adminId, string? code, CancellationToken ct = default);
 }
 
 public sealed class PlatformTeamService : IPlatformTeamService
@@ -74,11 +69,11 @@ public sealed class PlatformTeamService : IPlatformTeamService
         ValidatePassword(request.Password);
         PlatformRole role = ParseRole(request.Role);
 
-        string email = (request.Email ?? "").Trim().ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
-            throw new BadRequestException("Correo inválido");
+        string email = Emails.Normalize(request.Email);
+        if (!Emails.IsValid(email))
+            throw new ValidationFailedException("Correo inválido", [new FieldError("email", "Correo inválido")]);
         if (await _db.Admins.AnyAsync(a => a.Email == email, ct))
-            throw new BusinessRuleException("Ya existe un miembro del equipo con ese correo");
+            throw new ConflictException("Ya existe un miembro del equipo con ese correo");
 
         var admin = new PlatformAdmin
         {
@@ -127,6 +122,8 @@ public sealed class PlatformTeamService : IPlatformTeamService
             admin.SessionsRevokedAt = PlatformTime.UtcNowSeconds();
 
         await _db.SaveChangesAsync(ct);
+        if (!admin.IsActive)
+            await PlatformAuthService.RevokeAllAsync(_db, admin.Id, "user_disabled", ct);
 
         await _audit.LogAsync("admin.team_update", "platform_admin", id.ToString(), null,
             $"Miembro {admin.Email} actualizado",
@@ -141,6 +138,7 @@ public sealed class PlatformTeamService : IPlatformTeamService
         admin.PasswordHash = _hasher.Hash(newPassword!);
         admin.SessionsRevokedAt = PlatformTime.UtcNowSeconds();
         await _db.SaveChangesAsync(ct);
+        await PlatformAuthService.RevokeAllAsync(_db, admin.Id, "password_reset", ct);
 
         await _audit.LogAsync("admin.team_password_reset", "platform_admin", id.ToString(), null,
             $"Contraseña de {admin.Email} restablecida y sesiones cerradas", null, ct);
@@ -151,10 +149,13 @@ public sealed class PlatformTeamService : IPlatformTeamService
         PlatformAdmin admin = await LoadAsync(id, ct);
         admin.TotpEnabled = false;
         admin.TotpSecret = null;
+        // El 2FA es obligatorio: sin él, la próxima vez que entre deberá configurarlo de nuevo.
+        admin.SessionsRevokedAt = PlatformTime.UtcNowSeconds();
         await _db.SaveChangesAsync(ct);
+        await PlatformAuthService.RevokeAllAsync(_db, admin.Id, "2fa_reset", ct);
 
         await _audit.LogAsync("admin.team_2fa_reset", "platform_admin", id.ToString(), null,
-            $"2FA de {admin.Email} desactivado por un OWNER", null, ct);
+            $"2FA de {admin.Email} reiniciado por un OWNER (deberá configurarlo al entrar)", null, ct);
     }
 
     // ---- Mi cuenta / 2FA ----
@@ -163,52 +164,6 @@ public sealed class PlatformTeamService : IPlatformTeamService
     {
         PlatformAdmin admin = await LoadAsync(adminId, ct);
         return new AdminMeResponse(admin.Id, admin.Name, admin.Email, admin.Role, admin.TotpEnabled, admin.LastLoginAt);
-    }
-
-    public async Task<TwoFactorSetupResponse> BeginTwoFactorAsync(Guid adminId, CancellationToken ct = default)
-    {
-        PlatformAdmin admin = await LoadAsync(adminId, ct);
-        if (admin.TotpEnabled)
-            throw new BusinessRuleException("El 2FA ya está activo. Desactívalo primero para reconfigurarlo");
-
-        string secret = TotpService.GenerateSecret();
-        // Pendiente: el secreto cifrado se guarda pero no exige código hasta confirmarlo en /enable.
-        admin.TotpSecret = _totp.Protect(secret);
-        await _db.SaveChangesAsync(ct);
-        return new TwoFactorSetupResponse(secret, TotpService.BuildUri(admin.Email, secret));
-    }
-
-    public async Task EnableTwoFactorAsync(Guid adminId, string? code, CancellationToken ct = default)
-    {
-        PlatformAdmin admin = await LoadAsync(adminId, ct);
-        if (admin.TotpEnabled)
-            throw new BusinessRuleException("El 2FA ya está activo");
-        if (admin.TotpSecret is null)
-            throw new BusinessRuleException("Inicia la configuración del 2FA primero");
-        if (!TotpService.Verify(_totp.Unprotect(admin.TotpSecret), code))
-            throw new BadRequestException("Código incorrecto. Verifica la hora de tu teléfono e intenta de nuevo");
-
-        admin.TotpEnabled = true;
-        await _db.SaveChangesAsync(ct);
-
-        await _audit.LogAsync("admin.2fa_enable", "platform_admin", adminId.ToString(), null,
-            $"{admin.Email} activó el 2FA", null, ct);
-    }
-
-    public async Task DisableTwoFactorAsync(Guid adminId, string? code, CancellationToken ct = default)
-    {
-        PlatformAdmin admin = await LoadAsync(adminId, ct);
-        if (!admin.TotpEnabled || admin.TotpSecret is null)
-            throw new BusinessRuleException("El 2FA no está activo");
-        if (!TotpService.Verify(_totp.Unprotect(admin.TotpSecret), code))
-            throw new BadRequestException("Código incorrecto");
-
-        admin.TotpEnabled = false;
-        admin.TotpSecret = null;
-        await _db.SaveChangesAsync(ct);
-
-        await _audit.LogAsync("admin.2fa_disable", "platform_admin", adminId.ToString(), null,
-            $"{admin.Email} desactivó el 2FA", null, ct);
     }
 
     // ---- Helpers ----
@@ -227,8 +182,8 @@ public sealed class PlatformTeamService : IPlatformTeamService
 
     private static void ValidatePassword(string? password)
     {
-        if (password is null || password.Length < 10 || !password.Any(char.IsUpper) || !password.Any(char.IsDigit))
-            throw new BadRequestException("La contraseña debe tener al menos 10 caracteres, una mayúscula y un número");
+        if (!PasswordPolicy.IsValid(password))
+            throw new ValidationFailedException(PasswordPolicy.Message, [new FieldError("password", PasswordPolicy.Message)]);
     }
 
     private static TeamMemberResponse Map(PlatformAdmin admin) => new(

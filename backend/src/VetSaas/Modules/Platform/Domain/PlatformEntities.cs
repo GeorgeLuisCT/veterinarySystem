@@ -137,3 +137,44 @@ public class PlatformAuditLog
 
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>Refresh token opaco de un superadmin (hash SHA-256, 30 días, rotativo por familia).</summary>
+[Table("platform_refresh_tokens")]
+public class PlatformRefreshToken
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid AdminId { get; set; }
+
+    [MaxLength(64)]
+    public string TokenHash { get; set; } = null!;
+
+    public Guid FamilyId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+
+    [MaxLength(30)]
+    public string? RevokedReason { get; set; }
+
+    [MaxLength(64)]
+    public string? CreatedByIp { get; set; }
+}
+
+/// <summary>Enlace de recuperación de contraseña de un superadmin (hash SHA-256, 60 minutos, un solo uso).</summary>
+[Table("platform_password_reset_tokens")]
+public class PlatformPasswordResetToken
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid AdminId { get; set; }
+
+    [MaxLength(64)]
+    public string TokenHash { get; set; } = null!;
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
+    public DateTime? InvalidatedAt { get; set; }
+
+    [MaxLength(64)]
+    public string? RequestedIp { get; set; }
+}

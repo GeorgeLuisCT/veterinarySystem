@@ -1,27 +1,79 @@
 using FluentValidation;
 using VetSaas.Modules.Branches.Application;
 using VetSaas.Modules.Users.Domain;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Users.Application;
 
-/// <param name="Company">Identificador de la empresa. Opcional si la instalación tiene una sola o llega por subdominio/cabecera.</param>
-public sealed record LoginRequest(string? Username, string? Password, string? Company);
+// ---- Autenticación (ADR 0003 §1). La empresa nunca va en el cuerpo: sale de la URL y llega en X-Tenant. ----
 
-public sealed record AuthResponse(string Token, IReadOnlyList<BranchResponse> Branches);
+public sealed record LoginRequest(string? Email, string? Password);
 
-public sealed record TokenUpdateResponse(string Token);
+/// <summary>
+/// Sesión emitida: access token JWT (15 min) y refresh token opaco (30 días, rotativo). Si el usuario trabaja en varias
+/// sucursales, <see cref="Branches"/> trae la lista para elegir (select-branch); si no, viene vacía.
+/// </summary>
+public sealed record AuthResponse(
+    string AccessToken,
+    string RefreshToken,
+    int ExpiresIn,
+    IReadOnlyList<BranchResponse> Branches,
+    string TokenType = "Bearer");
 
-public sealed record RegisterRequest(string? Username, string? Password, HashSet<RoleName>? Roles, long? EmployeeId);
+public sealed record RefreshRequest(string? RefreshToken);
+
+public sealed record LogoutRequest(string? RefreshToken);
+
+public sealed record SelectBranchRequest(long? BranchId, string? RefreshToken);
+
+public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? RefreshToken);
+
+public sealed class ChangePasswordRequestValidator : AbstractValidator<ChangePasswordRequest>
+{
+    public ChangePasswordRequestValidator()
+    {
+        RuleFor(r => r.CurrentPassword).NotEmpty().WithMessage("Ingresa tu contraseña actual");
+        RuleFor(r => r.NewPassword).Must(PasswordPolicy.IsValid).WithMessage(PasswordPolicy.Message);
+    }
+}
+
+public sealed record ForgotPasswordRequest(string? Email);
+
+public sealed record ResetPasswordRequest(string? Token, string? NewPassword);
+
+public sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
+{
+    public ResetPasswordRequestValidator()
+    {
+        RuleFor(r => r.Token).NotEmpty().WithMessage("El enlace de recuperación no es válido");
+        RuleFor(r => r.NewPassword).Must(PasswordPolicy.IsValid).WithMessage(PasswordPolicy.Message);
+    }
+}
+
+// ---- Gestión de usuarios ----
+
+public sealed record RegisterRequest(string? Email, string? Password, HashSet<RoleName>? Roles, long? EmployeeId);
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
     public RegisterRequestValidator()
     {
-        RuleFor(r => r.Username).NotEmpty().WithMessage("El usuario es obligatorio");
-        RuleFor(r => r.Password).NotEmpty().WithMessage("La contraseña es obligatoria");
+        RuleFor(r => r.Email).Must(e => Emails.IsValid(Emails.Normalize(e)))
+            .WithMessage("Ingresa un correo electrónico válido");
+        RuleFor(r => r.Password).Must(PasswordPolicy.IsValid).WithMessage(PasswordPolicy.Message);
         RuleFor(r => r.Roles).NotEmpty().WithMessage("Debes seleccionar al menos un rol");
         RuleFor(r => r.EmployeeId).NotNull().WithMessage("El empleado es obligatorio");
     }
+}
+
+/// <summary>Cambio del correo de acceso de un usuario (lo hace un administrador).</summary>
+public sealed record UserEmailUpdateRequest(string? Email);
+
+public sealed class UserEmailUpdateRequestValidator : AbstractValidator<UserEmailUpdateRequest>
+{
+    public UserEmailUpdateRequestValidator() =>
+        RuleFor(r => r.Email).Must(e => Emails.IsValid(Emails.Normalize(e)))
+            .WithMessage("Ingresa un correo electrónico válido");
 }
 
 public sealed record UserStatusUpdateRequest(bool? Active);
@@ -34,7 +86,7 @@ public sealed class UserStatusUpdateRequestValidator : AbstractValidator<UserSta
 
 public sealed record UserSummaryResponse(
     long UserId,
-    string Username,
+    string LoginEmail,
     int CantRoles,
     string FullName,
     string Email,
@@ -45,7 +97,7 @@ public sealed record UserSummaryResponse(
 
 public sealed record UserDetailResponse(
     long UserId,
-    string Username,
+    string LoginEmail,
     bool Active,
     IReadOnlyCollection<RoleName> Roles,
     long EmployeeId,
@@ -58,7 +110,7 @@ public sealed record UserDetailResponse(
 
 public sealed record UserInfoResponse(
     long UserId,
-    string Username,
+    string LoginEmail,
     IReadOnlyCollection<string> Roles,
     BranchResponse SelectedBranch,
     long EmployeeId,

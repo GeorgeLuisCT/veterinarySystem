@@ -42,7 +42,8 @@ builder.Services.AddMemoryCache();
 var jwtOptions = new JwtOptions
 {
     Secret = builder.Configuration["Jwt:Secret"] ?? "",
-    ExpirationMs = builder.Configuration.GetValue<long?>("Jwt:ExpirationMs") ?? 86_400_000,
+    AccessTokenMinutes = builder.Configuration.GetValue("Jwt:AccessTokenMinutes", 15),
+    RefreshTokenDays = builder.Configuration.GetValue("Jwt:RefreshTokenDays", 30),
 };
 builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton<IJwtService, JwtService>();
@@ -103,6 +104,9 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .AllowCredentials()));
 
 builder.Services.ConfigureHttpJsonOptions(options => JsonSetup.Configure(options.SerializerOptions));
+// JSON roto o tipos mal formados lanzan BadHttpRequestException en todos los entornos: el middleware responde 400 BAD_INPUT
+// con el cuerpo único en vez de un 400 vacío.
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => options.CustomSchemaIds(type => type.FullName?.Replace('+', '.')));
@@ -112,6 +116,8 @@ builder.Services.AddModules();
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+// Errores sin excepción (401/403 del esquema JWT, 405, 415…) también salen con el cuerpo único.
+app.UseErrorBodiesForEmptyResponses();
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseCors();
 

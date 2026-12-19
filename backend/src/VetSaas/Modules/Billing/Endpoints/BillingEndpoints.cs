@@ -69,5 +69,5 @@ public static class BillingEndpoints
         tenant.Current?.Id ?? throw new UnauthorizedException("No se pudo identificar la empresa de la sesión");
 
     private static string ActorLabel(ITenantContext tenant, ICurrentUser user) =>
-        $"{user.Username ?? "admin"}@{tenant.Current?.Slug ?? "clinic"}";
+        $"{user.Email ?? "admin"} ({tenant.Current?.Slug ?? "clinic"})";
 }

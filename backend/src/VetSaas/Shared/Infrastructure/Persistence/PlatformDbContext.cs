@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using VetSaas.Modules.Billing.Domain;
+using VetSaas.Modules.Notifications;
 using VetSaas.Modules.Platform.Domain;
 using VetSaas.Shared.Infrastructure.Json;
 
@@ -28,6 +29,9 @@ public class PlatformDbContext : DbContext
     public DbSet<UsageCounter> UsageCounters => Set<UsageCounter>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<SubscriptionPayment> SubscriptionPayments => Set<SubscriptionPayment>();
+    public DbSet<PlatformRefreshToken> RefreshTokens => Set<PlatformRefreshToken>();
+    public DbSet<PlatformPasswordResetToken> PasswordResetTokens => Set<PlatformPasswordResetToken>();
+    public DbSet<EmailMessage> EmailOutbox => Set<EmailMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -47,6 +51,40 @@ public class PlatformDbContext : DbContext
             e.HasIndex(a => a.Email).IsUnique();
             // Los superadmins que ya existían quedan como dueños.
             e.Property(a => a.Role).HasConversion<string>().HasMaxLength(20).HasDefaultValue(PlatformRole.OWNER).HasSentinel((PlatformRole)(-1));
+        });
+
+        // Sesiones y recuperación de superadmins, y bandeja de salida de correo: marcas en UTC (timestamptz).
+        modelBuilder.Entity<PlatformRefreshToken>(e =>
+        {
+            e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => t.FamilyId);
+            e.HasIndex(t => t.AdminId);
+            e.HasOne<PlatformAdmin>().WithMany().HasForeignKey(t => t.AdminId).OnDelete(DeleteBehavior.Cascade);
+            Utc(e.Property(t => t.CreatedAt), e.Property(t => t.ExpiresAt), e.Property(t => t.RevokedAt));
+        });
+
+        modelBuilder.Entity<PlatformPasswordResetToken>(e =>
+        {
+            e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => t.AdminId);
+            e.HasOne<PlatformAdmin>().WithMany().HasForeignKey(t => t.AdminId).OnDelete(DeleteBehavior.Cascade);
+            Utc(e.Property(t => t.CreatedAt), e.Property(t => t.ExpiresAt), e.Property(t => t.UsedAt),
+                e.Property(t => t.InvalidatedAt));
+        });
+
+        modelBuilder.Entity<EmailMessage>(e =>
+        {
+            e.Property(m => m.Kind).HasMaxLength(60);
+            e.Property(m => m.TenantSlug).HasMaxLength(40);
+            e.Property(m => m.ToEmail).HasMaxLength(160);
+            e.Property(m => m.ToName).HasMaxLength(160);
+            e.Property(m => m.Subject).HasMaxLength(300);
+            e.Property(m => m.LastError).HasMaxLength(1000);
+            e.Property(m => m.ProviderMessageId).HasMaxLength(200);
+            e.Property(m => m.Status).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(m => new { m.Status, m.NextAttemptAt });
+            Utc(e.Property(m => m.NextAttemptAt), e.Property(m => m.LockedUntil), e.Property(m => m.CreatedAt),
+                e.Property(m => m.SentAt));
         });
 
         modelBuilder.Entity<PlatformAuditLog>(e =>
@@ -115,6 +153,11 @@ public class PlatformDbContext : DbContext
             e.HasIndex(p => new { p.Status, p.CreatedAt });
             e.HasIndex(p => p.InvoiceNumber).IsUnique().HasFilter("invoice_number IS NOT NULL");
         });
+    }
+
+    private static void Utc(params Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder[] properties)
+    {
+        foreach (var property in properties) property.HasColumnType("timestamp with time zone");
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

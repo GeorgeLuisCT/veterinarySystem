@@ -21,13 +21,17 @@ public static class AccessRules
 
     private static readonly Rule[] Rules =
     {
-        Public("/api/auth/login"),
+        // Autenticación sin sesión (la empresa llega en X-Tenant). /api/auth/me, select-branch y change-password exigen sesión.
+        Public("/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/forgot-password",
+            "/api/auth/reset-password"),
         // API pública de la plataforma (sin empresa / X-Tenant): planes, cotización y registro de nuevas clínicas.
         Public("/api/public/plans", "/api/public/plans/**", "/api/public/signup", "/api/public/signup/**"),
         // Portal público de cada clínica (resuelve empresa por X-Tenant).
         Public("/api/public/**"),
         Public("/api/document-types/**"),
-        Public("/api/platform/auth/login"),
+        Public("/api/platform/auth/login", "/api/platform/auth/refresh", "/api/platform/auth/logout",
+            "/api/platform/auth/forgot-password", "/api/platform/auth/reset-password",
+            "/api/platform/auth/2fa/setup", "/api/platform/auth/2fa/activate"),
         Public("/api/health"),
 
         Any(P("/api/admin/**"), ROLE_ADMIN),
@@ -89,7 +93,13 @@ public static class AccessRules
         if (rule is { Anonymous: true }) return;
 
         if (context.User.Identity?.IsAuthenticated != true)
-            throw new UnauthorizedException("No se pudo autenticar la solicitud");
+        {
+            // Trajo un token pero no vale (vencido, mal firmado): el frontend lo renueva con el refresh.
+            if (context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                throw new CodedException(StatusCodes.Status401Unauthorized, ErrorCodes.TokenInvalid,
+                    "La sesión venció. Vuelve a iniciar sesión");
+            throw new UnauthorizedException();
+        }
 
         // El panel de plataforma se protege con su propia política (SuperAdmin) en los endpoints.
         if (context.Request.Path.StartsWithSegments("/api/platform")) return;

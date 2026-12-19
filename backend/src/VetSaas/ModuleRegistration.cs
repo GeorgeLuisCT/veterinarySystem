@@ -16,6 +16,7 @@ using VetSaas.Modules.Fieldwork.Application;
 using VetSaas.Modules.Fieldwork.Endpoints;
 using VetSaas.Modules.Inventory.Application;
 using VetSaas.Modules.Inventory.Endpoints;
+using VetSaas.Modules.Notifications;
 using VetSaas.Modules.Platform;
 using VetSaas.Modules.Platform.Application;
 using VetSaas.Modules.Preferences;
@@ -50,15 +51,26 @@ public static class ModuleRegistration
         services.AddScoped<IBillingJobService, BillingJobService>();
         services.AddHostedService<BillingBackgroundService>();
         services.AddScoped<IPlatformService, PlatformService>();
+        services.AddScoped<IPlatformAuthService, PlatformAuthService>();
         services.AddScoped<IPublicPlatformService, PublicPlatformService>();
         services.AddScoped<IPlatformTeamService, PlatformTeamService>();
         services.AddScoped<IPlatformTenantService, PlatformTenantService>();
         services.AddScoped<IPlatformSystemService, PlatformSystemService>();
 
+        // Correo transaccional: bandeja de salida (platform.email_outbox) y envío en segundo plano
+        services.AddSingleton<EmailSignal>();
+        services.AddSingleton<IEmailSender, OutboxEmailSender>();
+        services.AddSingleton<AppLinks>();
+        services.AddScoped<ConsoleEmailTransport>();
+        services.AddScoped<SmtpEmailTransport>();
+        services.AddHttpClient<ResendEmailTransport>(client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<EmailTransportSelector>();
+        services.AddHostedService<EmailDispatcher>();
+
         // Núcleo: usuarios, empleados, sucursales
         services.AddScoped<ITenantSeeder, CoreTenantSeeder>();
         services.AddScoped<IAuthService, AuthService>();
-        services.TryAddSingleton<AttemptLimiter>(); // login y portal público
+        services.TryAddSingleton<AttemptLimiter>(); // login, recuperación de contraseña y portal público
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<IBranchService, BranchService>();

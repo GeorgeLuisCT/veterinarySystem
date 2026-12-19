@@ -9,32 +9,47 @@ namespace VetSaas.Modules.Users.Endpoints;
 
 public static class UserEndpoints
 {
-    private static readonly TimeSpan LoginWindow = TimeSpan.FromMinutes(15);
-
     public static void MapUserEndpoints(this WebApplication app)
     {
+        // Autenticación (ADR 0003 §1). La empresa llega en X-Tenant (la URL); el BFF del frontend guarda los tokens en
+        // cookies HttpOnly y los envía aquí: el navegador nunca los lee.
         var auth = app.MapGroup("/api/auth").WithTags("Auth");
 
-        auth.MapPost("/login", async (LoginRequest request, HttpContext context, AttemptLimiter limiter, IAuthService service,
-            CancellationToken ct) =>
+        auth.MapPost("/login", async (LoginRequest request, IAuthService service, CancellationToken ct) =>
+            Results.Ok(await service.LoginAsync(request, ct)));
+
+        auth.MapPost("/refresh", async (RefreshRequest request, IAuthService service, CancellationToken ct) =>
+            Results.Ok(await service.RefreshAsync(request, ct)));
+
+        auth.MapPost("/logout", async (LogoutRequest request, IAuthService service, CancellationToken ct) =>
         {
-            // La empresa de la URL no es un secreto: lo que protege son las credenciales, así que se frena la fuerza bruta
-            // por IP y por usuario de cada empresa (cuentan todos los intentos, no solo los fallidos).
-            string tenant = context.Request.Headers["X-Tenant"].FirstOrDefault()?.Trim().ToLowerInvariant() ?? request.Company ?? "";
-            limiter.Check($"login-ip:{context.Connection.RemoteIpAddress}", 30, LoginWindow);
-            string? userKey = string.IsNullOrWhiteSpace(request.Username)
-                ? null
-                : $"login-user:{tenant}:{request.Username.Trim().ToLowerInvariant()}";
-            if (userKey is not null)
-                limiter.Check(userKey, 10, LoginWindow);
-            AuthResponse response = await service.AuthenticateAsync(context, request, ct);
-            if (userKey is not null)
-                limiter.Reset(userKey);
-            return Results.Ok(response);
+            await service.LogoutAsync(request, ct);
+            return Results.Ok(new MessageResponse("Sesión cerrada"));
         });
 
-        auth.MapPost("/select-branch", async (BranchSelectionRequest request, IAuthService service, CancellationToken ct) =>
-            Results.Ok(await service.SelectBranchAsync(request.BranchId, ct)));
+        auth.MapGet("/me", async (ICurrentUser current, IUserService service, CancellationToken ct) =>
+            Results.Ok(await service.GetUserInfoAsync(current.RequireUserId(), current.BranchId, ct)));
+
+        auth.MapPost("/select-branch", async (SelectBranchRequest request, IAuthService service, CancellationToken ct) =>
+            Results.Ok(await service.SelectBranchAsync(request, ct)));
+
+        auth.MapPost("/change-password", async (ChangePasswordRequest request, IAuthService service, CancellationToken ct) =>
+        {
+            await service.ChangePasswordAsync(request, ct);
+            return Results.Ok(new MessageResponse("Contraseña actualizada. Cerramos tus otras sesiones"));
+        }).Validate<ChangePasswordRequest>();
+
+        auth.MapPost("/forgot-password", async (ForgotPasswordRequest request, IAuthService service, CancellationToken ct) =>
+        {
+            await service.ForgotPasswordAsync(request, ct);
+            return Results.Ok(new MessageResponse(AuthService.ForgotPasswordMessage));
+        });
+
+        auth.MapPost("/reset-password", async (ResetPasswordRequest request, IAuthService service, CancellationToken ct) =>
+        {
+            await service.ResetPasswordAsync(request, ct);
+            return Results.Ok(new MessageResponse("Contraseña actualizada. Ya puedes iniciar sesión"));
+        }).Validate<ResetPasswordRequest>();
 
         var users = app.MapGroup("/api/user").WithTags("Users");
 
@@ -54,6 +69,12 @@ public static class UserEndpoints
                 IUserService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateUserStatusAsync(userId, request.Active!.Value, current.UserId, ct)))
             .Validate<UserStatusUpdateRequest>()
+            .RequireRoles(RoleName.ROLE_ADMIN);
+
+        users.MapPatch("/{userId:long}/email", async (long userId, UserEmailUpdateRequest request, IUserService service,
+                CancellationToken ct) =>
+            Results.Ok(await service.UpdateUserEmailAsync(userId, request.Email!, ct)))
+            .Validate<UserEmailUpdateRequest>()
             .RequireRoles(RoleName.ROLE_ADMIN);
 
         users.MapDelete("/{userId:long}", async (long userId, ICurrentUser current, IUserService service, CancellationToken ct) =>
