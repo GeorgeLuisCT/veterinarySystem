@@ -25,7 +25,8 @@ public static class EmployeeEndpoints
 
         group.MapGet("/", async (IEmployeeService service, IBranchScope scope, CancellationToken ct,
                 int page = 0, int size = 10, string? q = null, Guid? branchId = null, bool? active = null) =>
-            Results.Ok(await service.ListAsync(page, size, q, await scope.FilterAsync(branchId, ct), active, ct)));
+            Results.Ok(await service.ListAsync(page, size, q, await scope.FilterAsync(branchId, ct), await scope.ReferenceAsync(null, ct),
+                active, ct)));
 
         // Selector de personal (catálogo de referencia): sin sucursal, el personal de las sucursales del usuario.
         group.MapGet("/quick-search", async (string name, IEmployeeService service, IBranchScope scope, CancellationToken ct,

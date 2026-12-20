@@ -73,18 +73,20 @@ public static class BranchRecords
         (db, id) => db.InventoryMovements.IgnoreQueryFilters().Where(x => x.Id == id).Select(x => (Guid?)x.SourceBranchId)
             .Concat(db.InventoryMovements.IgnoreQueryFilters().Where(x => x.Id == id).Select(x => x.TargetBranchId)));
 
-    /// <summary>Empleado: visible si está activo en alguna sucursal del usuario (dado de baja en todas: cuentan todos sus vínculos).</summary>
+    /// <summary>
+    /// Empleado: es de las sucursales donde está activo (se crea vinculado a todas e inactivo en las no elegidas). Un vínculo inactivo
+    /// cuenta como «ninguna sucursal» (<see cref="Guid.Empty"/>, que nunca es del usuario): sin ninguna sede activa del usuario → 404,
+    /// también para activarlo o restaurarlo (activarlo en una sede equivale a darle acceso a ella). El administrador abarca todo.
+    /// </summary>
     public static readonly BranchRecordKind Employee = new("empleado", "Empleado no encontrado",
-        (db, id) => db.EmployeeBranches.IgnoreQueryFilters()
-            .Where(x => x.EmployeeId == id && (x.Active || !db.EmployeeBranches.Any(o => o.EmployeeId == id && o.Active)))
-            .Select(x => (Guid?)x.BranchId));
+        (db, id) => db.EmployeeBranches.IgnoreQueryFilters().Where(x => x.EmployeeId == id)
+            .Select(x => x.Active ? (Guid?)x.BranchId : (Guid?)Guid.Empty));
 
     /// <summary>Usuario: las sucursales de su empleado (con la misma regla que el empleado).</summary>
     public static readonly BranchRecordKind User = new("usuario", "Usuario no encontrado",
         (db, id) => db.Users.IgnoreQueryFilters().Where(x => x.Id == id)
             .SelectMany(x => x.Employee.EmployeeBranches)
-            .Where(x => x.Active || !db.EmployeeBranches.Any(o => o.EmployeeId == x.EmployeeId && o.Active))
-            .Select(x => (Guid?)x.BranchId));
+            .Select(x => x.Active ? (Guid?)x.BranchId : (Guid?)Guid.Empty));
 
     public static readonly BranchRecordKind Laboratory = new("laboratorio", "Laboratorio no encontrado",
         (db, id) => db.Laboratories.IgnoreQueryFilters().Where(x => x.Id == id).Select(x => (Guid?)x.BranchId));
@@ -129,8 +131,6 @@ public static class BranchRecords
         ["/api/surgical-orders/pending/by-animal/"] = "órdenes pendientes del paciente: la historia del paciente es de toda la clínica",
         ["/api/laboratory-tests/"] = "catálogo de exámenes (su activación por laboratorio no cambia de sede)",
         ["/api/products/"] = "catálogo de productos: se vincula a todas las sedes (activo o no en cada una); el detalle muestra solo las existencias de las sedes del usuario y la activación por sede pasa por IBranchScope",
-        ["/api/employees/soft-delete"] = "acción por sede (desactivar en una sucursal): la sucursal pasa por IBranchScope (403)",
-        ["/api/employees/restore"] = "acción por sede (activar en una sucursal): la sucursal pasa por IBranchScope (403)",
         ["/api/customers/"] = "clientes: de toda la clínica",
         ["/api/animals/"] = "pacientes: de toda la clínica",
         ["/api/suppliers/"] = "proveedores: de toda la clínica",

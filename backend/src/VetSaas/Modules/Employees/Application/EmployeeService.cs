@@ -80,7 +80,12 @@ public interface IEmployeeService
 {
     Task<EmployeeSummaryResponse> CreateAsync(EmployeeCreateRequest request, CancellationToken ct = default);
     Task<EmployeeResponse> GetAsync(Guid id, CancellationToken ct = default);
-    Task<PaginatedResponse<EmployeeSummaryResponse>> ListAsync(int page, int size, string? q, BranchFilter branches, bool? active, CancellationToken ct = default);
+    /// <summary>
+    /// Personal de las sucursales del filtro. <paramref name="members"/>: sucursales del usuario (sin filtro = toda la clínica); solo
+    /// aparece quien está activo en alguna de ellas, también en la lista de inactivos.
+    /// </summary>
+    Task<PaginatedResponse<EmployeeSummaryResponse>> ListAsync(int page, int size, string? q, BranchFilter branches, BranchFilter members,
+        bool? active, CancellationToken ct = default);
     Task<List<EmployeeQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches, CancellationToken ct = default);
     Task<EmployeeSummaryResponse> UpdateAsync(EmployeeUpdateRequest request, CancellationToken ct = default);
     Task SoftDeleteAsync(Guid employeeId, BranchFilter branches, CancellationToken ct = default);
@@ -137,9 +142,11 @@ public sealed class EmployeeService : IEmployeeService
     }
 
     public async Task<PaginatedResponse<EmployeeSummaryResponse>> ListAsync(int page, int size, string? q, BranchFilter branches,
-        bool? active, CancellationToken ct = default)
+        BranchFilter members, bool? active, CancellationToken ct = default)
     {
         IQueryable<Employee> query = WithBranches().AsNoTracking();
+        // Un empleado es de una sucursal si está activo en ella: quien no está activo en ninguna sede del usuario no aparece.
+        if (members.Ids is { } mine) query = query.Where(e => e.EmployeeBranches.Any(eb => eb.Active && mine.Contains(eb.BranchId)));
         if (!string.IsNullOrWhiteSpace(q))
         {
             string like = $"%{q.Trim()}%";
@@ -160,9 +167,9 @@ public sealed class EmployeeService : IEmployeeService
     public async Task<List<EmployeeQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches, CancellationToken ct = default)
     {
         // Solo empleados con alguna sucursal activa.
-        IQueryable<Employee> query = _db.Employees.AsNoTracking().Where(e => e.EmployeeBranches.Any(eb => eb.Active));
-        if (branches.Ids is { } ids)
-            query = query.Where(e => e.EmployeeBranches.Any(eb => ids.Contains(eb.BranchId)));
+        IQueryable<Employee> query = branches.Ids is { } ids
+            ? _db.Employees.AsNoTracking().Where(e => e.EmployeeBranches.Any(eb => eb.Active && ids.Contains(eb.BranchId)))
+            : _db.Employees.AsNoTracking().Where(e => e.EmployeeBranches.Any(eb => eb.Active));
         if (!string.IsNullOrWhiteSpace(name))
         {
             string like = $"%{name.Trim()}%";

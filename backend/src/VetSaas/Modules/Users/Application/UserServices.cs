@@ -98,7 +98,7 @@ public sealed class UserService : IUserService
     {
         IQueryable<User> users = _db.Users.AsNoTracking().Where(u => u.IsActive == active);
         if (branches.Ids is { } ids)
-            users = users.Where(u => u.Employee.EmployeeBranches.Any(eb => ids.Contains(eb.BranchId)));
+            users = users.Where(u => u.Employee.EmployeeBranches.Any(eb => eb.Active && ids.Contains(eb.BranchId)));
         if (!string.IsNullOrWhiteSpace(query))
         {
             string like = $"%{query.Trim()}%";
