@@ -1,5 +1,6 @@
 // app/dashboard/finance/_components/transfer-dialog.tsx
 "use client";
+import { zonedNow } from "@/lib/dates";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ export default function TransferDialog({ open, onOpenChange, onSubmit }: Props) 
             targetAccountId: undefined,
             amount: 0,
             description: "",
-            occurredAt: toLocalDateTimeInputValue(new Date()),
+            occurredAt: toLocalDateTimeInputValue(zonedNow()),
         },
         mode: "onChange",
     });
@@ -72,7 +73,7 @@ export default function TransferDialog({ open, onOpenChange, onSubmit }: Props) 
                 targetAccountId: undefined,
                 amount: 0,
                 description: "",
-                occurredAt: toLocalDateTimeInputValue(new Date()),
+                occurredAt: toLocalDateTimeInputValue(zonedNow()),
             });
             loadAccounts();
         }

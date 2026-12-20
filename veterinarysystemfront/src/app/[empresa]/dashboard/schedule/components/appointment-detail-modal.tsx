@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import EmployeeService from "@/app/[empresa]/dashboard/staff/service/employee-service";
 import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { Badge } from "@/components/ui/badge";
@@ -307,7 +308,7 @@ export function AppointmentDetailModal({ open, appointmentId, onClose }: Appoint
         appointmentId: detail.id,
         attendingEmployeeId: values.attendingEmployeeId,
         emergency: values.emergency ?? false,
-        checkInTime: format(new Date(), "yyyy-MM-dd'T'HH:mm:ss"),
+        checkInTime: format(zonedNow(), "yyyy-MM-dd'T'HH:mm:ss"),
         status: AttentionStatus.WAITING,
       };
 

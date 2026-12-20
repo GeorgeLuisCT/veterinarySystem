@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import { hasId } from "@/lib/ids";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
 import { FloatingLabelSelect } from "@/components/floating-label-select";
@@ -90,7 +91,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
   const createDefaultValues = React.useCallback(
     (): Partial<CreateAttentionRequest> => ({
       branchId: fixedBranchId,
-      checkInTime: format(new Date(), DATE_TIME_INPUT_FORMAT),
+      checkInTime: format(zonedNow(), DATE_TIME_INPUT_FORMAT),
       type: lockedType ?? AttentionType.CLINIC,
       status: AttentionStatus.WAITING,
       emergency: false,
@@ -282,7 +283,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
 
   React.useEffect(() => {
     if (!open) return;
-    form.setValue("checkInTime", format(new Date(), DATE_TIME_INPUT_FORMAT), {
+    form.setValue("checkInTime", format(zonedNow(), DATE_TIME_INPUT_FORMAT), {
       shouldDirty: false,
     });
   }, [open, form]);

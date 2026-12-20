@@ -1,6 +1,7 @@
 // app/dashboard/grooming/components/grooming/grooming-card.tsx
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import React, { useEffect, useState, useCallback } from "react";
 import { Clock, Scissors, MoveRight, Tags, PawPrint, Eye, ClipboardList } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,10 +37,10 @@ const calculateTimeInStatus = (startTime: string, now: Date) => {
 
 export default function GroomingCard({ data }: { data: GroomingCardData }) {
   const router = useRouter();
-  const [now, setNow] = useState(new Date());
+  const [now, setNow] = useState(zonedNow());
 
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15000);
+    const t = setInterval(() => setNow(zonedNow()), 15000);
     return () => clearInterval(t);
   }, []);
 

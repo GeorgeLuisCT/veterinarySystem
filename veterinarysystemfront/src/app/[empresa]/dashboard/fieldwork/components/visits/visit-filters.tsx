@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import * as React from "react";
 import { Calendar as CalendarIcon, Filter, RefreshCcw, Search } from "lucide-react";
 import { format } from "date-fns";
@@ -41,7 +42,7 @@ export default function VisitFilters({ value, onChange }: VisitFiltersProps) {
   );
 
   const today = React.useMemo(() => {
-    const d = new Date();
+    const d = zonedNow();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);
@@ -153,7 +154,7 @@ export default function VisitFilters({ value, onChange }: VisitFiltersProps) {
                 mode="range"
                 selected={dateRange}
                 onSelect={(next) => {
-                  const t = new Date();
+                  const t = zonedNow();
                   t.setHours(0, 0, 0, 0);
                   if (!next) {
                     onChange({ ...value, startDate: t, endDate: t });

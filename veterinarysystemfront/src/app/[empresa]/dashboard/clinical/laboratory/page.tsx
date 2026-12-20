@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";
@@ -35,7 +36,7 @@ export default function LabRequestsPage() {
   const selectedBranchId = userInfo?.selectedBranch?.id || undefined;
 
   const today = useMemo(() => {
-    const d = new Date();
+    const d = zonedNow();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);

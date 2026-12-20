@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import * as React from "react";
 import { AlertTriangle, Calendar as CalendarIcon, Filter, RefreshCcw } from "lucide-react";
 import { format } from "date-fns";
@@ -39,7 +40,7 @@ export default function AttentionFilters({ value, onChange }: AttentionFiltersPr
   );
 
   const today = React.useMemo(() => {
-    const d = new Date();
+    const d = zonedNow();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);

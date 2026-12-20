@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -49,7 +50,7 @@ export function AddTreatmentModal({ open, onOpenChange, hospitalizationId, onSuc
         resolver: zodResolver(createTreatmentScheduleSchema),
         defaultValues: {
             treatmentName: "",
-            scheduledTime: toLocalDateTimeString(new Date()),
+            scheduledTime: toLocalDateTimeString(zonedNow()),
             notes: "",
             frequencyValue: null,
             frequencyUnit: null,
@@ -117,7 +118,7 @@ export function AddTreatmentModal({ open, onOpenChange, hospitalizationId, onSuc
         if (open) {
             form.reset({
                 treatmentName: "",
-                scheduledTime: toLocalDateTimeString(new Date()),
+                scheduledTime: toLocalDateTimeString(zonedNow()),
                 notes: "",
                 frequencyValue: null,
                 frequencyUnit: null,

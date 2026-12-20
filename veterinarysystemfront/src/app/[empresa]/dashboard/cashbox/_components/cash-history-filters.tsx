@@ -1,7 +1,8 @@
 "use client";
 
+import { lastDaysRange } from "@/lib/dates";
 import * as React from "react";
-import { subDays, format, isEqual as isDateEqual } from "date-fns";
+import { format, isEqual as isDateEqual } from "date-fns";
 import { es } from "date-fns/locale";
 import { DateRange } from "react-day-picker";
 import { RefreshCcw, Calendar as CalendarIcon, XCircle } from "lucide-react";
@@ -16,10 +17,7 @@ import { RoleName } from "@/enums/role-name";
 
 
 const DATE_DISPLAY_FORMAT = "dd/MM/yyyy";
-export const defaultDateRange: DateRange = {
-  from: subDays(new Date(), 30),
-  to: new Date(),
-};
+export const defaultDateRange = (): DateRange => lastDaysRange(30);
 const formatDateRangeLabel = (range?: DateRange) => {
   if (!range?.from) return "Rango de fechas";
   if (!range.to) return format(range.from, DATE_DISPLAY_FORMAT, { locale: es });
@@ -43,7 +41,7 @@ type Props = {
 export const DEFAULTS: FiltersShape = {
   branchId: undefined,
   cashierId: undefined,
-  dateRange: defaultDateRange,
+  dateRange: defaultDateRange(),
 };
 
 const ALL = "__ALL__";

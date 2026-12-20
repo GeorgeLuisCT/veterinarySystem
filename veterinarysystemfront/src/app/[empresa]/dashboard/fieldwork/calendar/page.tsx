@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import React, { useEffect, useMemo, useState } from "react";
 import { addMinutes, endOfDay, endOfMonth, endOfWeek, format, isValid, parseISO, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -40,7 +41,7 @@ const parseDateTime = (value: string): Date => {
   const parsed = parseISO(value);
   if (isValid(parsed)) return parsed;
   const fallback = new Date(value);
-  return isValid(fallback) ? fallback : new Date();
+  return isValid(fallback) ? fallback : zonedNow();
 };
 
 const mapVisitToEvent = (v: FieldVisitSummaryResponse): CalendarEvent => {
@@ -93,7 +94,7 @@ export default function FieldCalendarPage() {
   const [modals, setModals] = useState({ search: false, settings: false, filter: false, analytics: false });
 
   const statusCalendars: Calendar[] = useMemo(() => {
-    const now = new Date();
+    const now = zonedNow();
     return (Object.values(FieldVisitStatus) as FieldVisitStatus[]).map((status) => ({
       id: getStatusCalendarId(status),
       name: FieldVisitStatusLabels[status],

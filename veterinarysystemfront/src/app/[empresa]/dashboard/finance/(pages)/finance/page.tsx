@@ -1,4 +1,5 @@
 "use client";
+import { toWallSeconds } from "@/lib/dates";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import DashboardLayoutSection from "@/app/[empresa]/dashboard/dashboard-layout-section";
 import { Card, CardContent } from "@/components/ui/card";
@@ -164,7 +165,7 @@ export default function TreasuryAccountsPage() {
         targetAccountId: values.targetAccountId,
         amount: values.amount,
         description: values.description?.trim() || undefined,
-        occurredAt: values.occurredAt ? new Date(values.occurredAt).toISOString() : undefined,
+        occurredAt: values.occurredAt ? toWallSeconds(values.occurredAt) : undefined,
       });
       toast({ title: "Transferencia registrada" });
       setTransferOpen(false);
@@ -184,7 +185,7 @@ export default function TreasuryAccountsPage() {
         treasuryAccountId: values.treasuryAccountId,
         description: values.description.trim(),
         amount: values.amount,
-        occurredAt: values.occurredAt ? new Date(values.occurredAt).toISOString() : undefined,
+        occurredAt: values.occurredAt ? toWallSeconds(values.occurredAt) : undefined,
       });
       toast({ title: "Gasto registrado" });
       setExpenseOpen(false);

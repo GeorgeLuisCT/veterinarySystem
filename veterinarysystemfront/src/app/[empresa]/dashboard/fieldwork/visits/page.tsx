@@ -1,6 +1,7 @@
 // app/dashboard/fieldwork/visits/page.tsx
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/lib/navigation";
@@ -60,7 +61,7 @@ const parseLocalDate = (v?: string | null): Date | null => {
   const m = Number(mStr);
   const d = Number(dStr);
   if (!y || !m || !d) return null;
-  const dt = new Date();
+  const dt = zonedNow();
   dt.setFullYear(y, m - 1, d);
   dt.setHours(0, 0, 0, 0);
   return dt;
@@ -76,7 +77,7 @@ export default function FieldworkVisitsPage() {
   const vetId = userInfo?.employeeId || undefined;
 
   const today = React.useMemo(() => {
-    const d = new Date();
+    const d = zonedNow();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);

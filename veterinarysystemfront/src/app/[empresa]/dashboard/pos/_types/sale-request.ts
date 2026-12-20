@@ -37,7 +37,7 @@ const positive = (field: string) =>
 const optionalId = (label: string) =>
   z.string({ invalid_type_error: `${label} no es válido` }).min(1, `${label} no es válido`).optional();
 
-const optionalIsoDateTime = z.string().datetime({ message: "Fecha/hora inválida (usar ISO 8601)" }).optional();
+const optionalIsoDateTime = z.string().datetime({ local: true, offset: true, message: "Fecha/hora inválida (usar ISO 8601)" }).optional();
 
 const optionalNonEmptyString = (max: number) =>
   z.preprocess(

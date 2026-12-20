@@ -58,7 +58,7 @@ export default function MainSales() {
     const [filters, setFilters] = useState<FiltersShape>({
         ...DEFAULTS,
         branchId: normalizedBranchId,
-        dateRange: defaultDateRange,
+        dateRange: defaultDateRange(),
     });
 
     const [pageIndex, setPageIndex] = useState(0);
@@ -194,7 +194,7 @@ export default function MainSales() {
                     const next: FiltersShape = {
                         ...DEFAULTS,
                         branchId: normalizedBranchId,
-                        dateRange: defaultDateRange,
+                        dateRange: defaultDateRange(),
                     };
                     setFilters((prev) => (shallowEqualFilters(prev, next) ? prev : next));
                     setPageIndex(0);

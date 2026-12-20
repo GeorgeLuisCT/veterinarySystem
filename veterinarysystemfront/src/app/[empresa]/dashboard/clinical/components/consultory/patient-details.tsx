@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import React from "react";
 import Image from "next/image";
 import { Loader2, AlertCircle, PawPrint, CalendarDays, Barcode, User2, ShieldCheck } from "lucide-react";
@@ -19,7 +20,7 @@ function calcAge(iso?: string) {
   if (!iso) return "—";
   const birth = new Date(iso);
   if (isNaN(birth.getTime())) return "—";
-  const now = new Date();
+  const now = zonedNow();
   let years = now.getFullYear() - birth.getFullYear();
   let months = now.getMonth() - birth.getMonth();
   let days = now.getDate() - birth.getDate();

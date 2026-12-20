@@ -1,5 +1,6 @@
 // app/dashboard/finance/_components/account-payable-create-dialog.tsx
 "use client";
+import { zonedNow } from "@/lib/dates";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export default function AccountPayableCreateDialog({ open, onOpenChange, onSubmi
     defaultValues: {
       supplierId: undefined,
       description: "",
-      issueDateTime: toLocalDateTimeInputValue(new Date()),
+      issueDateTime: toLocalDateTimeInputValue(zonedNow()),
       totalAmount: 0,
     },
     mode: "onChange",
@@ -49,7 +50,7 @@ export default function AccountPayableCreateDialog({ open, onOpenChange, onSubmi
       form.reset({
         supplierId: undefined,
         description: "",
-        issueDateTime: toLocalDateTimeInputValue(new Date()),
+        issueDateTime: toLocalDateTimeInputValue(zonedNow()),
         totalAmount: 0,
       });
       setSupplierOptions([]);

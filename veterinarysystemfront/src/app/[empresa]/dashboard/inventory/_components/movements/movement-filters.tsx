@@ -1,8 +1,9 @@
 // movements/MovementFilters.tsx
 "use client";
 
+import { lastDaysRange } from "@/lib/dates";
 import * as React from "react";
-import { subDays, format } from "date-fns";
+import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { DateRange } from "react-day-picker";
 import { Calendar as CalendarIcon, RefreshCcw, XCircle } from "lucide-react";
@@ -13,10 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const DATE_DISPLAY_FORMAT = "dd/MM/yyyy";
 
-const defaultDateRange: DateRange = {
-  from: subDays(new Date(), 30),
-  to: new Date(),
-};
+const defaultDateRange = (): DateRange => lastDaysRange(30);
 
 export type MovementFilters = {
   dateRange?: DateRange;
@@ -38,13 +36,13 @@ const formatDateRangeLabel = (range?: DateRange) => {
 
 export default function MovementFiltersBar({ value, onChange, onReset, onRefresh }: Props) {
   const [state, setState] = React.useState<MovementFilters>({
-    dateRange: value?.dateRange ?? defaultDateRange,
+    dateRange: value?.dateRange ?? defaultDateRange(),
     typeUi: value?.typeUi ?? "ALL",
   });
 
   React.useEffect(() => {
     setState({
-      dateRange: value?.dateRange ?? defaultDateRange,
+      dateRange: value?.dateRange ?? defaultDateRange(),
       typeUi: value?.typeUi ?? "ALL",
     });
   }, [JSON.stringify(value)]);
@@ -59,7 +57,7 @@ export default function MovementFiltersBar({ value, onChange, onReset, onRefresh
   };
 
   const handleReset = () => {
-    const clean: MovementFilters = { dateRange: defaultDateRange, typeUi: "ALL" };
+    const clean: MovementFilters = { dateRange: defaultDateRange(), typeUi: "ALL" };
     apply(clean);
     onReset?.();
   };

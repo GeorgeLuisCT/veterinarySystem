@@ -1,5 +1,6 @@
 "use client";
 
+import { toWallSeconds } from "@/lib/dates";
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -25,8 +26,7 @@ import { FieldTaskStatus } from "../../enums/field-task-status";
 function normalizeLocalDateTimeInputSeconds(value: string): string {
   if (!value) return value;
   if (/[zZ]|[+\-]\d{2}:?\d{2}$/.test(value)) {
-    const d = new Date(value);
-    if (!Number.isNaN(d.valueOf())) return d.toISOString().slice(0, 19);
+    return toWallSeconds(value);
   }
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return `${value}:00`;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/.test(value)) return value.slice(0, 19);

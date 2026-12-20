@@ -1,7 +1,7 @@
 "use client";
 
+import { dayKey, lastDaysRange } from "@/lib/dates";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { subDays } from "date-fns";
 
 import DashboardLayoutSection from "../dashboard-layout-section";
 import { useUser } from "@/context/user-context";
@@ -11,10 +11,7 @@ import { fetchReportsDashboard } from "@/services/reporting/reporting-service";
 import { ReportModule, ReportsDashboard, ReportsFiltersState } from "@/types/reporting";
 import { UserInfo } from "@/app/[empresa]/dashboard/security/users/types/user-info";
 
-const DEFAULT_RANGE = {
-  from: subDays(new Date(), 29),
-  to: new Date(),
-};
+const defaultRange = () => lastDaysRange(29);
 
 export default function ReportsPage() {
   const { userInfo } = useUser();
@@ -29,8 +26,8 @@ export default function ReportsPage() {
       JSON.stringify({
         ...filters,
         dateRange: {
-          from: filters.dateRange?.from?.toISOString(),
-          to: filters.dateRange?.to?.toISOString(),
+          from: filters.dateRange?.from ? dayKey(filters.dateRange.from) : undefined,
+          to: filters.dateRange?.to ? dayKey(filters.dateRange.to) : undefined,
         },
       }),
     [filters],
@@ -99,7 +96,7 @@ function buildDefaultFilters(userInfo: UserInfo | null | undefined): ReportsFilt
   const preferredBranch = userInfo?.selectedBranch?.id ? [userInfo.selectedBranch.id] : [];
   return {
     branchIds: preferredBranch,
-    dateRange: DEFAULT_RANGE,
+    dateRange: defaultRange(),
     statuses: [],
     modules: Object.values(ReportModule),
   };

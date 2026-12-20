@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow, wallNow } from "@/lib/dates";
 import { routeId } from "@/lib/ids";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
@@ -77,7 +78,7 @@ export default function HospitalizationChartPage() {
     return new Date(year, (month || 1) - 1, day || 1);
   }, []);
 
-  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => toDateKey(zonedNow()));
 
   const formatTimeSlot = useCallback((isoDate: string) => {
     const date = new Date(isoDate);
@@ -296,7 +297,7 @@ export default function HospitalizationChartPage() {
       await HospitalizationService.patch(hospitalization.id, {
         version: hospitalization.version,
         status: HospitalizationStatus.DISCHARGED,
-        dischargeDate: new Date().toISOString(),
+        dischargeDate: wallNow(),
       });
       const updated = await HospitalizationService.getById(hospitalization.id);
       setHospitalization(updated);
@@ -439,7 +440,7 @@ export default function HospitalizationChartPage() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    onClick={() => setSelectedDate(toDateKey(new Date()))}
+                    onClick={() => setSelectedDate(toDateKey(zonedNow()))}
                   >
                     Hoy
                   </Button>

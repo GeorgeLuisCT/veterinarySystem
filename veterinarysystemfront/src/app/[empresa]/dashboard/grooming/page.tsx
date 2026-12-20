@@ -1,6 +1,7 @@
 // app/dashboard/grooming/page.tsx
 "use client";
 
+import { zonedNow, wallNow } from "@/lib/dates";
 import { compareIds } from "@/lib/ids";
 import { AnimalBasicResponse } from "@/app/[empresa]/dashboard/crm/patients/types/animal-basic-response";
 import NewAttentionModal from "@/app/[empresa]/dashboard/schedule/components/new-attention-modal";
@@ -54,7 +55,7 @@ type UnifiedCardData = {
 
 export default function GroomingPage() {
   const today = useMemo(() => {
-    const d = new Date();
+    const d = zonedNow();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);
@@ -186,7 +187,7 @@ export default function GroomingPage() {
       animalBasicResponse: s.animalBasicResponse,
       reason: s.serviceName ?? "Servicio de peluquería",
       professionalName: s.assignedProfessionalFullName ?? null,
-      startTime: s.startedAt ?? new Date().toISOString(),
+      startTime: s.startedAt ?? wallNow(),
       attentionId: s.attentionId,
       statusLabel: GroomingStatusLabels[s.status],
     }));

@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import { AnimalSpecies, AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import DataTable, { type Action } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -80,7 +81,7 @@ function formatDate(value?: string | null) {
 }
 
 function formatRelativeDue(dueDate: string) {
-  const today = new Date();
+  const today = zonedNow();
   const due = new Date(dueDate);
   const diff = differenceInDays(due, today);
   if (Number.isNaN(diff)) return "";

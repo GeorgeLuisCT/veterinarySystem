@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import React, { useEffect, useMemo, useState } from "react";
 import { addMinutes, endOfDay, endOfMonth, endOfWeek, format, isValid, parseISO, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 
@@ -59,7 +60,7 @@ const parseDateTime = (value: string): Date => {
   const parsed = parseISO(value);
   if (isValid(parsed)) return parsed;
   const fallback = new Date(value);
-  return isValid(fallback) ? fallback : new Date();
+  return isValid(fallback) ? fallback : zonedNow();
 };
 
 const mapAppointmentToEvent = (appointment: AppointmentSummaryResponse): CalendarEvent => {
@@ -154,7 +155,7 @@ export default function CalendarPage() {
   });
   const [reloadCounter, setReloadCounter] = useState(0);
   const { typeCalendars, statusCalendars } = useMemo(() => {
-    const now = new Date();
+    const now = zonedNow();
 
     const typeCalendars: Calendar[] = (Object.values(AppointmentType) as AppointmentType[]).map(
       (type, index) => ({

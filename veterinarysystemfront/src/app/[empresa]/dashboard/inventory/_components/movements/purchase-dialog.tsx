@@ -1,4 +1,5 @@
 "use client";
+import { zonedNow } from "@/lib/dates";
 import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,7 +27,7 @@ import { useDebouncedSearch } from "./use-debounced-search";
 
 function pad2(n: number) { return String(n).padStart(2, "0"); }
 function nowLocal(): string {
-  const d = new Date();
+  const d = zonedNow();
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 function normalizeLocalDateTimeStrict(v?: string): string {

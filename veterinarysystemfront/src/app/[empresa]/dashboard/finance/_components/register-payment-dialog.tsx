@@ -1,5 +1,6 @@
 // app/dashboard/finance/_components/register-payment-dialog.tsx
 "use client";
+import { zonedNow } from "@/lib/dates";
 import { useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ export default function RegisterPaymentDialog({ open, onOpenChange, outstanding,
     defaultValues: {
       amount: 0,
       treasuryAccountId: undefined,
-      paymentDateTime: toLocalDateTimeInputValue(new Date()),
+      paymentDateTime: toLocalDateTimeInputValue(zonedNow()),
       notes: "",
     },
     mode: "onChange",
@@ -49,7 +50,7 @@ export default function RegisterPaymentDialog({ open, onOpenChange, outstanding,
       form.reset({
         amount: Number(outstanding.toFixed(2)),
         treasuryAccountId: accounts[0]?.id,
-        paymentDateTime: toLocalDateTimeInputValue(new Date()),
+        paymentDateTime: toLocalDateTimeInputValue(zonedNow()),
         notes: "",
       });
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { wallNowMinutes } from "@/lib/dates";
 import React, { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormMessage, FormLabel } from "@/components/ui/form";
@@ -129,8 +130,7 @@ export function PrescriptionTemplateApplyModal({ id, onClose, onAdded }: CommonP
     setSelectedTemplate(detail);
 
     // Fecha local ISO para <input type="datetime-local">
-    const now = new Date();
-    const nowISO = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const nowISO = wallNowMinutes();
 
     const mapped = detail.medications.map((m) => ({
       include: true,

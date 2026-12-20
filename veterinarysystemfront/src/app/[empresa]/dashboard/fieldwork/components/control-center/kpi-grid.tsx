@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import * as React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import VisitService from "../../services/visit-service";
@@ -27,7 +28,7 @@ export default function KpiGrid() {
   const [{ planned, inProgress, completed }, setKpis] = React.useState({ planned: 0, inProgress: 0, completed: 0 });
 
   React.useEffect(() => {
-    const now = new Date();
+    const now = zonedNow();
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
     const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
     VisitService.list({ from: toLocalDateTimeStringSeconds(start), to: toLocalDateTimeStringSeconds(end), size: 200 })

@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useRouter } from "@/lib/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -36,10 +37,10 @@ const calculateTimeInStatus = (startTime: string, now: Date) => {
 
 export default function LaboratoryCard({ data }: { data: LaboratoryCardData }) {
     const router = useRouter();
-    const [now, setNow] = useState(new Date());
+    const [now, setNow] = useState(zonedNow());
 
     useEffect(() => {
-        const t = setInterval(() => setNow(new Date()), 15000);
+        const t = setInterval(() => setNow(zonedNow()), 15000);
         return () => clearInterval(t);
     }, []);
 

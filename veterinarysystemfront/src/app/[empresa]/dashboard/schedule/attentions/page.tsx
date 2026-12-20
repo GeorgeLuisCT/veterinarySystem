@@ -1,6 +1,7 @@
 // app/dashboard/clinical/attentions/page.tsx
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import { hasId } from "@/lib/ids";
 import * as React from "react";
 import { PlusCircle } from "lucide-react";
@@ -51,7 +52,7 @@ const parseLocalDate = (v?: string | null): Date | null => {
   const m = Number(mStr);
   const d = Number(dStr);
   if (!y || !m || !d) return null;
-  const dt = new Date();
+  const dt = zonedNow();
   dt.setFullYear(y, m - 1, d);
   dt.setHours(0, 0, 0, 0);
   return dt;
@@ -68,7 +69,7 @@ export default function AttentionsPage() {
   const branchFilter = hasId(selectedBranchId) ? selectedBranchId : undefined;
 
   const today = React.useMemo(() => {
-    const d = new Date();
+    const d = zonedNow();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);

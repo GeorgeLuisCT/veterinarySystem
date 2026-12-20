@@ -1,5 +1,6 @@
 "use client";
 
+import { lastDaysRange } from "@/lib/dates";
 import { hasId } from "@/lib/ids";
 import DataTable, { Action } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,7 @@ export default function MainInventoryPurchases() {
   const [loading, setLoading] = useState(false);
 
   const [filters, setFilters] = useState<PurchaseFilters>({
-    dateRange: { from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), to: new Date() },
+    dateRange: lastDaysRange(30),
   });
 
   const [purchaseOpen, setPurchaseOpen] = useState(false);
@@ -163,7 +164,7 @@ export default function MainInventoryPurchases() {
         }}
         onReset={() => {
           setFilters({
-            dateRange: { from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), to: new Date() },
+            dateRange: lastDaysRange(30),
           });
           setPageIndex(0);
         }}

@@ -1,6 +1,7 @@
 // app/dashboard/grooming/components/grooming/grooming-filters.tsx
 "use client";
 
+import { zonedNow } from "@/lib/dates";
 import * as React from "react";
 import { Calendar as CalendarIcon, Filter, RefreshCcw } from "lucide-react";
 import { format } from "date-fns";
@@ -41,7 +42,7 @@ const STATUS_FILTER_OPTIONS = [
 
 export default function GroomingFilters({ value, onChange }: GroomingFiltersProps) {
   const today = React.useMemo(() => {
-    const d = new Date();
+    const d = zonedNow();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);

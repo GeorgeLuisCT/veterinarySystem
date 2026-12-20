@@ -1,5 +1,6 @@
 "use client";
 
+import { wallNowMinutes } from "@/lib/dates";
 import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,7 +43,7 @@ export function MedicationModal({ id, onClose, onAdded }: CommonProps) {
     resolver: zodResolver(addClinicalAttentionMedicationSchema),
     defaultValues: {
       productId: undefined,
-      administeredAt: new Date().toISOString().slice(0, 16),
+      administeredAt: wallNowMinutes(),
       doseAmount: null,
       doseUnit: null,
       route: null,

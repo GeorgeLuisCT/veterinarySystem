@@ -1,4 +1,5 @@
 "use client";
+import { wallNow } from "@/lib/dates";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -37,7 +38,7 @@ export function LaboratoryRequestModal({ id, onClose, onAdded }: CommonProps) {
         defaultValues: {
             requestingEmployeeId: userInfo?.employeeId || null,
             status: LabRequestStatus.REQUESTED,
-            createdAt: new Date().toISOString(),
+            createdAt: wallNow(),
             laboratoryId: undefined,
             clinicalNotes: "",
             items: [],

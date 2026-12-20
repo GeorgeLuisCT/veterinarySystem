@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedNow, wallNow } from "@/lib/dates";
 import { compareIds } from "@/lib/ids";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/context/user-context";
@@ -50,7 +51,7 @@ export default function OperatingRoomPage() {
   const selectedBranchId = userInfo?.selectedBranch?.id || undefined;
 
   const today = useMemo(() => {
-    const d = new Date();
+    const d = zonedNow();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);
@@ -164,7 +165,7 @@ export default function OperatingRoomPage() {
       breed: att.animalBasicResponse?.animalBreed,
       vetName: att.attendingEmployeeFullName ?? null,
       reason: att.clinicalServiceName ?? "Procedimiento quirúrgico",
-      startTime: att.checkInTime ?? new Date().toISOString(),
+      startTime: att.checkInTime ?? wallNow(),
       badgeLabel: "Sala de Espera",
     }));
 
@@ -177,7 +178,7 @@ export default function OperatingRoomPage() {
       breed: r.animalBasicResponse?.animalBreed,
       vetName: r.surgeonFullName ?? null,
       reason: r.clinicalServiceName ?? "Reporte quirúrgico",
-      startTime: r.surgeryStartAt ?? new Date().toISOString(),
+      startTime: r.surgeryStartAt ?? wallNow(),
       badgeLabel:
         r.status === SurgicalReportStatus.IN_PROGRESS
           ? "En curso"

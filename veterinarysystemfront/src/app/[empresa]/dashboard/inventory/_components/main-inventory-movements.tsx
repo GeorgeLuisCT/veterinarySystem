@@ -1,5 +1,6 @@
 "use client";
 
+import { lastDaysRange } from "@/lib/dates";
 import { hasId } from "@/lib/ids";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
@@ -54,7 +55,7 @@ export default function MainInventoryMovements() {
   const [loading, setLoading] = useState(false);
 
   const [filters, setFilters] = useState<MovementFilters>({
-    dateRange: { from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), to: new Date() },
+    dateRange: lastDaysRange(30),
     typeUi: "ALL",
   });
   const [transferOpen, setTransferOpen] = useState(false);
@@ -219,7 +220,7 @@ export default function MainInventoryMovements() {
         }}
         onReset={() => {
           setFilters({
-            dateRange: { from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), to: new Date() },
+            dateRange: lastDaysRange(30),
             typeUi: "ALL",
           });
           setPageIndex(0);

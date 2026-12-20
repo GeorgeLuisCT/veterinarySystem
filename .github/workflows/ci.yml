@@ -73,5 +73,8 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Pruebas unitarias (solo la app de la clínica)
+        if: matrix.app == 'veterinarysystemfront'
+        run: npm test
       - name: Compilar
         run: npm run build
