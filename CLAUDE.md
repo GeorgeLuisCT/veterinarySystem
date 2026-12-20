@@ -50,6 +50,8 @@ cd backend
 - Migraciones EF Core por contexto (`PlatformDbContext`, `TenantDbContext`), en `Shared/Infrastructure/Persistence/Migrations/`. Se
   aplican al arrancar a `platform` y a cada schema de clínica. Generarlas con `./build.sh "tool run dotnet-ef migrations add <Nombre> ..."`.
 - Base local de desarrollo: contenedor `vet_pg_dev` (puerto 5544, `vet/vet`, base `vet_dev`); `appsettings.Development.json` apunta ahí.
+  Con la base vacía, al arrancar se crean el superadmin `super@vet.local` / `superadmin-dev-1234` (pide 2FA la primera vez) y la clínica
+  `coryvet` con su admin `admin@coryvet.local` / `coryvet-dev-1234` (`Tenancy:BootstrapTenant`).
 - Frontends: `npm run lint` y `npm run build` en cada carpeta. En local la app usa `NEXT_PUBLIC_API_URL`/`INTERNAL_API_URL` hacia el
   backend (8085 en desarrollo).
 - Todo junto: `docker compose up -d --build` (ver `README.md` para las variables). Nginx no expone `/api/auth/*` ni
@@ -59,8 +61,14 @@ cd backend
 ## Convenciones
 
 - C#: PascalCase, interfaces con `I`, servicios por módulo en `Modules/<Módulo>/{Application,Domain,Endpoints,Infrastructure}`.
-- DB: `snake_case`; tablas nuevas con UUID v7 (`Guid.CreateVersion7()`) y `timestamptz` en UTC. Las tablas antiguas usan ids `long`
-  (pasar a UUID es una fase posterior del ADR 0003 §8).
+- **Ids: UUID v7 en todas las tablas** (PK y FK `uuid`, ADR 0003 §8). Se generan en la app con `Ids.New()` (monótono: ordenar por id
+  = orden de creación); EF los asigna solo a toda PK `Guid` (`UuidV7Keys`) y un `INSERT` a mano debe pasar el id. Rutas con
+  `{id:guid}`; un id mal formado responde 400 `BAD_INPUT` con el campo, uno inexistente 404. «Sin id» es `null` (`Ids.Has`), nunca
+  `0`; «Todas las sucursales» es `Guid.Empty`. En el frontend los ids son `string` (`lib/ids.ts`): prohibido `Number(id)`/`parseInt`.
+- **Instantes en `timestamptz` UTC** y fechas de calendario en `date` (ADR 0003 §5). La API responde los instantes con `Z`; un valor
+  recibido sin zona se toma como hora de pared de la sucursal de la sesión. Filtros por día con `IBranchClock.DayStartUtc`, SQL de
+  reportes que agrupa por día con `ReportSql.Day(...)`. Ver `docs/zona-horaria.md`.
+- DB: `snake_case`; migraciones EF desde cero (una inicial por contexto, diciembre 2026).
 - Textos para el usuario en español; código e identificadores en inglés.
 - Commits: Conventional Commits en español.
 
