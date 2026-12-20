@@ -98,14 +98,28 @@ jaula, laboratorio, quirófano, atención, atención clínica, cita, orden quir�
   historia, recordatorios, proveedores, cuentas por pagar y de tesorería, catálogos, roles, planes, plantillas, exámenes y servicios
   (su activación por sede sí pasa por `IBranchScope`), trabajo de campo, personal citado en un cuerpo (vendedor, veterinario…) y el
   **catálogo de productos**: un producto se vincula a todas las sedes (activo o no en cada una), así que su detalle no responde 404,
-  pero `GET /api/products/get` y `POST /api/products/by-ids` muestran **solo las existencias de las sedes del usuario**. Desactivar o
-  activar un empleado en una sede es una acción por sede (la sucursal pasa por `IBranchScope`, 403).
+  pero `GET /api/products/get` y `POST /api/products/by-ids` muestran **solo las existencias de las sedes del usuario**.
 - **Imposible olvidarlo**: `BranchRecordGuard.Verify` **impide arrancar la API** si un id de ruta, el `id` de la query o una
   propiedad `…Id` de un cuerpo no está clasificado (registro de una sucursal o de toda la clínica). Al agregar un endpoint o un campo
   con un id nuevo: clasificarlo en `BranchRecords`.
 - Pruebas (`BranchRecordTests.cs`, PostgreSQL real): recorre todas las rutas con id de los tipos creados en otra sede (404 en cada
   una, también al escribir, y nada cambia), registro propio con dos sedes, referencias del cuerpo, traslados, la verificación de
   arranque y que la consulta de sucursal de cada tipo se traduce a SQL.
+
+### Empleados y usuarios por sede
+
+Decisión del orquestador (por delegación del Responsable): un empleado **es de las sedes donde está activo** (se crea vinculado a todas
+las sedes e inactivo en las no elegidas, así que un vínculo inactivo no cuenta). Activar o restaurar a un empleado en una sede equivale
+a darle acceso a ella, por eso:
+
+- `PUT /api/employees/restore` y `DELETE /api/employees/soft-delete` (como `get`, `update`, `hard-delete` y las rutas de
+  `/api/user/{userId}`) exigen que el empleado **ya esté activo en alguna sede del usuario**; si no, 404. Quien tiene
+  `branches.manage` puede siempre. La sucursal donde se activa pasa además por `IBranchScope` (403 si no es del usuario).
+- Las listas de personal (`GET /api/employees`, también con `active=false`), el buscador (`quick-search`) y la lista de usuarios
+  muestran solo a quien está activo en alguna sede del usuario. Un gerente con dos sedes ve como «inactivo» en una sede al empleado
+  activo en su otra sede y puede activarlo allí.
+- Consecuencia: si un gerente da de baja a un empleado en la única sede suya donde estaba activo, ese empleado deja de ser suyo (no
+  lo ve ni lo reactiva); solo el administrador puede reactivarlo.
 
 ### Traslados de inventario
 

@@ -37,7 +37,8 @@ inventario, trabajo de campo), SaaS multi-tenant. Peruano: soles, IGV, RUC.
 - **Un registro por id (o referenciado en el cuerpo) de otra sede responde 404**, igual que si no existiera: lo aplica solo
   `BranchRecordFilter` con el mapa `BranchRecords`. **Id nuevo en una ruta, en `?id=` o como `…Id` de un cuerpo → clasificarlo en
   `BranchRecords`** (registro de una sucursal o de toda la clínica, con motivo); si no, la API no arranca (`BranchRecordGuard`).
-  Traslados: origen del usuario, destino cualquier sede de la clínica.
+  Traslados: origen del usuario, destino cualquier sede de la clínica. Un empleado es de las sedes donde está **activo**: activarlo o
+  restaurarlo exige que ya sea de una sede del usuario (o `branches.manage`), y las listas de personal y usuarios solo muestran a esos.
 - **Operación que mueva dinero, cambie accesos (usuarios, roles, contraseñas, correo de acceso) o datos de clientes/pacientes →
   evento de auditoría** con `IAuditLog.Stage` antes del `SaveChanges` (misma transacción), código del catálogo `AuditEvents`.
   `audit_logs` es solo de anexado (trigger). Ver `docs/trazabilidad.md`.

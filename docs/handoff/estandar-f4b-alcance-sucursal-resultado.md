@@ -98,10 +98,19 @@ pacientes, proveedores, catálogos, historia clínica.
 14. **Productos**: un producto se vincula a **todas** las sedes al crearse (activo solo en las elegidas), y el listado los muestra en
     todas; por eso el detalle **no** responde 404, pero `GET /api/products/get` y `POST /api/products/by-ids` muestran solo las
     existencias de las sedes del usuario (el total pasa a ser la suma de esas sedes).
-15. **Empleados**: `get`, `update`, `hard-delete` y las rutas de usuario (`/api/user/{userId}`) comparan con las sedes **activas** del
-    empleado → 404. `soft-delete` y `restore` son acciones por sede (la sede pasa por `IBranchScope`, 403) y no se cierran con 404,
-    porque «activar en mi sede» es como hoy se asigna un empleado de la clínica a otra sede (los empleados se crean vinculados a todas
-    las sedes, inactivos en las no elegidas).
+15. **Empleados** (tercera entrega, decisión del orquestador por delegación del Responsable): un empleado es de las sedes donde está
+    **activo** (un vínculo inactivo cuenta como «ninguna sede»). `get`, `update`, `hard-delete`, `soft-delete`, `restore` y las rutas
+    de usuario (`/api/user/{userId}`) responden 404 si el empleado no está activo en ninguna sede del usuario; `branches.manage` puede
+    siempre. Así un gerente no puede activar en su sede a personal de otra sede (equivale a darle acceso). Las listas de personal
+    (también la de inactivos), el buscador y la lista de usuarios muestran solo a quien está activo en alguna sede del usuario.
+    Consecuencia anotada en `docs/autorizacion.md`: si el gerente da de baja a un empleado en su única sede, solo el administrador lo
+    reactiva.
+16. **Hospitalizaciones** (tercera entrega): `POST /api/hospitalizations` respondía con la **jaula**; ahora responde con la
+    hospitalización (`HospitalizationResponse`, 201). El modal de ingreso del tablero de jaulas (`new-hospitalization-modal.tsx`) usaba
+    la jaula devuelta para refrescar la tarjeta: ahora la vuelve a leer con `CageService.getById(created.cageId)`; el modal de derivación
+    no usaba la respuesta. El segundo «error» (`GET /api/hospitalizations/{id}` con 404 sin servicio clínico) **no existía**: el 404 que
+    vi en la segunda entrega venía de pedir la hospitalización con el id de la jaula que devolvía el alta. Se dejó una prueba que lo
+    confirma (alta sin servicio clínico → `GET` 200).
 
 ## Commits
 
@@ -112,7 +121,12 @@ pacientes, proveedores, catálogos, historia clínica.
 - `25a3566` fix(api): registros por id de otra sede responden 404 (BranchRecords)
 - `20f3958` feat(api): traslados con origen del usuario y destino en cualquier sede
 - `b8dda7a` test(api): registros por id, referencias y traslados por sede con PostgreSQL real
-- `docs: registros por id con 404 por sede y regla de traslados` (autorización y CLAUDE.md) y este documento, en commits siguientes.
+- `e8b5237` docs: registros por id con 404 por sede y regla de traslados
+- `6348cf8` docs: resultado de la fase 4b con registros por id y traslados
+- `619bc0b` fix(api): un gerente no activa en su sede a un empleado de otra sede
+- `eccae79` fix(clinica): el alta de hospitalización devuelve la hospitalización
+- `94773ad` test(api): activación de empleados por sede y alta de hospitalización
+- la documentación de la tercera entrega, en el commit siguiente.
 
 ## Verificación (cifras reales)
 
@@ -149,18 +163,24 @@ Segunda entrega:
   - `BranchRecordGuard` pasa con las rutas reales y falla con `GET /api/sin-clasificar/{id:guid}` y con un cuerpo con `KennelId`.
   - La consulta de sucursal de los 17 tipos se ejecuta en PostgreSQL real.
 
+Tercera entrega:
+
+- `./build.sh test`: **103/103** en 47 s (+2). Las pruebas de alcance reutilizan un usuario por rol y sedes: con usuarios nuevos en
+  cada prueba se llegaba al tope de 20 usuarios activos de la prueba gratis y fallaba `PermissionsTests`.
+  - Empleado solo de C: no aparece para un gerente de A (activos ni inactivos) ni para uno de A y B (inactivos de B), ni en el
+    buscador; activarlo o desactivarlo en A → 404 y el vínculo sigue inactivo. Empleado de A: el gerente de A y B lo activa en B (200).
+    Dado de baja en A y B, desaparece para el gerente de A y reactivarlo → 404. El administrador activa al de C en A (200) y lo ve.
+  - Alta de hospitalización sin servicio clínico: 201 con el `id` de la hospitalización (el de la base), `cageId`, `animalId`, estado
+    `ADMITTED`; `GET /api/hospitalizations/{id}` → 200.
+- Frontend compilado en una copia aparte (`npm ci` fuera de `veterinarysystemfront`): `tsc --noEmit` sin errores, eslint sin avisos en
+  los dos archivos tocados y `next build` correcto.
+
 ## No verificado / pendiente
 
 - **Registros por id con datos reales de cada tipo**: el recorrido crea jaula, caja, atención, atención clínica, hospitalización, cita y
   empleado; ventas, solicitudes de laboratorio, peluquería, órdenes/informes quirúrgicos y usuarios se cubren por el mapa (misma
   ruta del filtro) y por la prueba que ejecuta su consulta de sucursal, no con un registro creado en otra sede.
-- **Pregunta para el analista (empleados)**: el listado de personal de una sede muestra también a los empleados inactivos en ella
-  (todos están vinculados a todas las sedes), pero el detalle de uno que no está activo en ninguna sede del usuario ahora responde 404.
-  ¿Un gerente debe poder ver y «activar en su sede» a personal de otras sedes? Hoy puede activarlo (acción por sede); si no debe,
-  `restore` debería exigir que el empleado ya sea de una sede del usuario.
-- **Observaciones de la API encontradas al probar** (no corregidas, fuera del encargo): `POST /api/hospitalizations` responde con la
-  **jaula** (`CageResponse`), no con la hospitalización; `GET /api/hospitalizations/{id}` responde 404 si la hospitalización no tiene
-  servicio clínico (la consulta incluye el servicio como obligatorio).
+- **Navegador**: no se probó el ingreso a hospitalización desde el tablero de jaulas ni la pantalla de personal con un gerente.
 - **Navegador**: no se probó a mano. Revisar con un usuario de una sede y otro de dos sedes (con y sin `settings.branch`): agenda,
   historial de ventas y de caja en «Todas», traslados entre sedes (origen propio, destino cualquiera), selector de laboratorio en el consultorio.
 - No se levantó la API contra `vet_pg_dev`: la verificación de arranque y las reglas se ejercitan en las pruebas (la fábrica de pruebas
