@@ -120,7 +120,7 @@ export interface PlatformDashboard {
 // ---- Tenants ----
 
 export interface TenantUserItem {
-  id: number
+  id: string
   /** Correo con el que inicia sesión. */
   loginEmail: string
   employeeName: string
@@ -130,7 +130,7 @@ export interface TenantUserItem {
 }
 
 export interface TenantBranchItem {
-  id: number
+  id: string
   name: string
   location: string
 }

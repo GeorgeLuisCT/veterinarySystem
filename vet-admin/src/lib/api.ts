@@ -212,7 +212,7 @@ export const platformApi = {
     }),
   revokeTenantSessions: (id: string) =>
     request<MessageResponse>(`/api/platform/tenants/${id}/revoke-sessions`, { method: 'POST' }),
-  setTenantUserEnabled: (tenantId: string, userId: number, isEnabled: boolean) =>
+  setTenantUserEnabled: (tenantId: string, userId: string, isEnabled: boolean) =>
     request<MessageResponse>(`/api/platform/tenants/${tenantId}/users/${userId}/enabled`, {
       method: 'PUT',
       body: { isEnabled },

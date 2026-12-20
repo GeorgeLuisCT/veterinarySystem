@@ -11,14 +11,21 @@ export function formatMoney(amount: number | null | undefined, currency = 'PEN')
   })}`
 }
 
-/** Interpreta fechas sin zona horaria provenientes del backend (UTC) o ISO con zona. */
+/** Instantes del backend: llegan en UTC con `Z` (ADR 0003 §5); un valor sin zona también se toma como UTC. */
 function parseUtcDate(value: string): Date {
   const hasTz = /[zZ]|[+-]\d{2}:?\d{2}$/.test(value)
   return new Date(hasTz ? value : `${value}Z`)
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—'
+  // Fecha de calendario (sin hora): se muestra tal cual, sin pasar por UTC (si no, en Lima saldría el día anterior).
+  if (DATE_ONLY.test(value)) {
+    const [y, m, d] = value.split('-').map(Number)
+    return new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d))
+  }
   const date = parseUtcDate(value)
   if (Number.isNaN(date.getTime())) return value
   return new Intl.DateTimeFormat('es-PE', {

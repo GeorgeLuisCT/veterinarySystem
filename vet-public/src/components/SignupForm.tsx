@@ -38,12 +38,14 @@ function slugifyClinicName(name: string): string {
 
 function formatTrialDate(iso: string | null): string | null {
   if (!iso) return null
-  const date = new Date(iso.endsWith('Z') ? iso : `${iso}Z`)
+  // Instante en UTC (ADR 0003 §5): se muestra en la zona por defecto de las clínicas, no en la del navegador.
+  const date = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`)
   if (Number.isNaN(date.getTime())) return null
   return date.toLocaleDateString('es-PE', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'America/Lima',
   })
 }
 
