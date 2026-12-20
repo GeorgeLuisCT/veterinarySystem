@@ -172,7 +172,7 @@ export function CreateSurgicalOrderModal({ open, onClose, onCreated }: CreateSur
                         label="Mascota"
                         options={animalOptions}
                         value={field.value ? String(field.value) : ""}
-                        onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
+                        onValueChange={(value) => field.onChange(value || undefined)}
                         onSearch={searchAnimals}
                         disabled={loadingOptions}
                         emptyMessage="Busque y seleccione una mascota"
@@ -197,7 +197,7 @@ export function CreateSurgicalOrderModal({ open, onClose, onCreated }: CreateSur
                         label="Servicio recomendado"
                         options={serviceOptions}
                         value={field.value ? String(field.value) : ""}
-                        onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
+                        onValueChange={(value) => field.onChange(value || undefined)}
                         onSearch={searchServices}
                         disabled={loadingOptions}
                         emptyMessage="Busque y seleccione un servicio"
@@ -221,7 +221,7 @@ export function CreateSurgicalOrderModal({ open, onClose, onCreated }: CreateSur
                         label="Profesional solicitante"
                         options={requestedByOptions}
                         value={field.value ? String(field.value) : ""}
-                        onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
+                        onValueChange={(value) => field.onChange(value || undefined)}
                         disabled={loadingOptions}
                         emptyMessage="No hay profesionales disponibles"
                       />
@@ -241,7 +241,7 @@ export function CreateSurgicalOrderModal({ open, onClose, onCreated }: CreateSur
                         label="Sala de operaciones"
                         options={operatingRoomOptions}
                         value={field.value ? String(field.value) : ""}
-                        onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
+                        onValueChange={(value) => field.onChange(value || undefined)}
                         disabled={loadingOptions}
                         emptyMessage="No hay quirófanos configurados"
                       />

@@ -1,5 +1,5 @@
 export interface InventoryProductSummary {
-  id: number;
+  id: string;
   name: string;
   sku?: string | null;
 }

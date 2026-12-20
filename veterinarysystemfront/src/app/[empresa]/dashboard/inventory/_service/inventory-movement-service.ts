@@ -14,15 +14,15 @@ import { ProductBatchSearchResponse } from "../_types/product-batch-response";
 export interface KardexHistoryParams {
   page?: number;
   size?: number;
-  productId: number;
-  branchId?: number;
-  batchId?: number;
+  productId: string;
+  branchId?: string;
+  batchId?: string;
   startDate?: string;
   endDate?: string;
 }
 
 export interface BatchSearchParams {
-  productId: number;
+  productId: string;
   query: string;
 }
 
@@ -71,7 +71,7 @@ export const InventoryMovementService = {
     return response.data;
   },
 
-  getMovement: async (id: number): Promise<InventoryMovementResponse> => {
+  getMovement: async (id: string): Promise<InventoryMovementResponse> => {
     const response = await api.get<InventoryMovementResponse>(`/inventory-movements/${id}`);
     return response.data;
   },

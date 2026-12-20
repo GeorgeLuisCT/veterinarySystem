@@ -19,7 +19,7 @@ export default function InventoryPage() {
 
   const [openProduct, setOpenProduct] = React.useState(false);
 
-  const branchId = userInfo?.selectedBranch?.id ?? 0;
+  const branchId = userInfo?.selectedBranch?.id ?? "";
 
   return (
     <ProductProvider>

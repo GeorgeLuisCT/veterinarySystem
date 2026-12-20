@@ -1,13 +1,13 @@
 export interface HealthPlanServiceItemResponse {
-  id: number;
-  clinicalServiceId: number;
+  id: string;
+  clinicalServiceId: string;
   clinicalServiceName: string;
   quantity: number;
   notes?: string | null;
 }
 
 export interface HealthPlanResponse {
-  id: number;
+  id: string;
   name: string;
   description?: string | null;
   price: number;

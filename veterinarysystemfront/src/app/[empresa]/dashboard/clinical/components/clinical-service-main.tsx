@@ -33,7 +33,7 @@ import { getAaxiosErrorMessage } from "@/helpers/error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 
-type PendingKey = `${number}-${number}`;
+type PendingKey = `${string}-${string}`;
 
 export default function ClinicalServicesMain() {
   const { userInfo } = useUser();
@@ -48,8 +48,8 @@ export default function ClinicalServicesMain() {
 
   const [activeModal, setActiveModal] = useState<"create" | "edit" | "detail" | null>(null);
   const [selectedService, setSelectedService] = useState<ClinicalServiceSummaryResponse | null>(null);
-  const [serviceIdForDetail, setServiceIdForDetail] = useState<number | null>(null);
-  const [serviceIdForDelete, setServiceIdForDelete] = useState<number | null>(null);
+  const [serviceIdForDetail, setServiceIdForDetail] = useState<string | null>(null);
+  const [serviceIdForDelete, setServiceIdForDelete] = useState<string | null>(null);
   const [servicePendingDelete, setServicePendingDelete] = useState<ClinicalServiceSummaryResponse | null>(null);
   const [pending, setPending] = useState<Record<PendingKey, boolean>>({});
 

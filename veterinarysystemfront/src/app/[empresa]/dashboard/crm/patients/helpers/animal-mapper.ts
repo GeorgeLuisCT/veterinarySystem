@@ -6,7 +6,7 @@ export function mapToCreateAnimalRequest(form: AnimalRequest): AnimalCreateReque
   };
 }
 
-export function mapToUpdateAnimalRequest(form: AnimalRequest, id: number): AnimalUpdateRequest {
+export function mapToUpdateAnimalRequest(form: AnimalRequest, id: string): AnimalUpdateRequest {
   return {
     ...form,
     id,

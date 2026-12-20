@@ -11,7 +11,7 @@ export const GeoZoneService = {
     return response.data;
   },
 
-  get: async (id: number): Promise<GeoZoneResponse> => {
+  get: async (id: string): Promise<GeoZoneResponse> => {
     const response = await api.get<GeoZoneResponse>('/geo-zones/detail', {
       params: { id },
     });
@@ -24,7 +24,7 @@ export const GeoZoneService = {
   },
 
   update: async (
-    id: number,
+    id: string,
     data: UpdateGeoZoneRequest
   ): Promise<GeoZoneResponse> => {
     const response = await api.put<GeoZoneResponse>('/geo-zones', data, {
@@ -33,7 +33,7 @@ export const GeoZoneService = {
     return response.data;
   },
 
-  delete: async (id: number): Promise<GeoZoneSummaryResponse> => {
+  delete: async (id: string): Promise<GeoZoneSummaryResponse> => {
     const response = await api.delete<GeoZoneSummaryResponse>('/geo-zones', {
       params: { id },
     });

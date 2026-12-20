@@ -43,7 +43,7 @@ export const AnimalService = {
     return response.data;
   },
 
-  getAnimal: async (id: number): Promise<AnimalResponse> => {
+  getAnimal: async (id: string): Promise<AnimalResponse> => {
     const response = await api.get<AnimalResponse>(`/animals/get?id=${id}`);
     return response.data;
   },
@@ -79,7 +79,7 @@ export const AnimalService = {
     return response.data;
   },
 
-  softDeleteAnimal: async (id: number): Promise<{ message: string }> => {
+  softDeleteAnimal: async (id: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>(
       "/animals/soft-delete",
       { params: { id } }
@@ -87,14 +87,14 @@ export const AnimalService = {
     return response.data;
   },
 
-  hardDeleteAnimal: async (id: number): Promise<{ message: string }> => {
+  hardDeleteAnimal: async (id: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>(
       `/animals/hard-delete?id=${id}`
     );
     return response.data;
   },
 
-  restoreAnimal: async (id: number): Promise<AnimalSummaryResponse> => {
+  restoreAnimal: async (id: string): Promise<AnimalSummaryResponse> => {
     const response = await api.put<AnimalSummaryResponse>(
       "/animals/restore",
       null,
@@ -104,7 +104,7 @@ export const AnimalService = {
   },
 
   getAnimalClinicalHistory: async (
-    animalId: number
+    animalId: string
   ): Promise<ClinicalHistoryResponse> => {
     const response = await api.get<ClinicalHistoryResponse>(
       "/animals/clinical-history",

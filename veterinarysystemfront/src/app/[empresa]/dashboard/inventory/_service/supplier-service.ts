@@ -38,7 +38,7 @@ export const SupplierService = {
     return response.data;
   },
 
-  getSupplier: async (id: number): Promise<SupplierResponse> => {
+  getSupplier: async (id: string): Promise<SupplierResponse> => {
     const response = await api.get<SupplierResponse>(`/suppliers/get`, {
       params: { id },
     });
@@ -81,21 +81,21 @@ export const SupplierService = {
     return response.data;
   },
 
-  softDeleteSupplier: async (id: number): Promise<{ message: string }> => {
+  softDeleteSupplier: async (id: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>("/suppliers/soft-delete", {
       params: { id },
     });
     return response.data;
   },
 
-  hardDeleteSupplier: async (id: number): Promise<{ message: string }> => {
+  hardDeleteSupplier: async (id: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>(`/suppliers/hard-delete`, {
       params: { id },
     });
     return response.data;
   },
 
-  restoreSupplier: async (id: number): Promise<SupplierSummaryResponse> => {
+  restoreSupplier: async (id: string): Promise<SupplierSummaryResponse> => {
     const response = await api.put<SupplierSummaryResponse>("/suppliers/restore", null, {
       params: { id },
     });

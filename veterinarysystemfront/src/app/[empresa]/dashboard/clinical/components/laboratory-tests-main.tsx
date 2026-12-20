@@ -32,13 +32,13 @@ export function LaboratoryTestsMain() {
     const [searchQuery, setSearchQuery] = useState<string>("");
     const [pageIndex, setPageIndex] = useState(0);
     const [pageSize, setPageSize] = useState(10);
-    const [laboratoryFilter, setLaboratoryFilter] = useState<number | undefined>(undefined);
+    const [laboratoryFilter, setLaboratoryFilter] = useState<string | undefined>(undefined);
     const [allLaboratories, setAllLaboratories] = useState<LaboratoryResponse[]>([]);
 
     const [activeModal, setActiveModal] = useState<"create" | "edit" | "detail" | null>(null);
     const [selectedTest, setSelectedTest] = useState<LaboratoryTestSummaryResponse | null>(null);
-    const [testIdForDetail, setTestIdForDetail] = useState<number | null>(null);
-    const [testIdForDelete, setTestIdForDelete] = useState<number | null>(null);
+    const [testIdForDetail, setTestIdForDetail] = useState<string | null>(null);
+    const [testIdForDelete, setTestIdForDelete] = useState<string | null>(null);
     const [testPendingDelete, setTestPendingDelete] = useState<LaboratoryTestSummaryResponse | null>(null);
 
     const { toast } = useToast();
@@ -206,7 +206,7 @@ export function LaboratoryTestsMain() {
                     onPageSizeChange={handlePageSizeChange}
                     searchPlaceholder="Buscar por código o nombre…"
                     headerSlotLeft={
-                        <Select onValueChange={(value) => setLaboratoryFilter(value === "all" ? undefined : Number(value))}>
+                        <Select onValueChange={(value) => setLaboratoryFilter(value === "all" ? undefined : value)}>
                             <SelectTrigger className="w-full sm:w-[240px]" aria-label="Filtrar por laboratorio">
                                 <SelectValue placeholder="Todos los laboratorios" />
                             </SelectTrigger>

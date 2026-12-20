@@ -11,14 +11,14 @@ import type { AnimalBasicResponse } from "@/app/[empresa]/dashboard/crm/patients
 import { toneBorderLeft, type StatusTone } from "@/components/page/status-tone";
 
 export type ConsultationCardData = {
-  id: number;
+  id: string;
   source: "RECEPCION" | "CLINICA";
   animalBasicResponse: AnimalBasicResponse;
   ownerName?: string;
   reason: string;
   vetName: string | null;
   startTime: string;
-  attentionId: number;
+  attentionId: string;
   statusLabel: string;
 };
 

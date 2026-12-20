@@ -1,6 +1,7 @@
 // app/dashboard/grooming/[id]/page.tsx
 "use client";
 
+import { routeId } from "@/lib/ids";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Loader2, Save, ArrowLeft } from "lucide-react";
@@ -17,9 +18,9 @@ import GroomingSessionService from "../service/grooming-session-service";
 import { GroomingStatusLabels } from "../enums/grooming-status";
 import PatientDetails from "../../clinical/components/consultory/patient-details";
 
-const ensureOption = (options: Option[], id: number | null, label: string | null) => {
+const ensureOption = (options: Option[], id: string | null, label: string | null) => {
   if (!id || !label) return options;
-  const exists = options.some((option) => Number(option.value) === id);
+  const exists = options.some((option) => option.value === id);
   if (exists) return options;
   return [...options, { value: String(id), label }];
 };
@@ -29,7 +30,7 @@ export default function GroomingSessionDetailPage() {
   const idParam = params?.id;
   const { toast } = useToast();
 
-  const [attentionId, setAttentionId] = useState<number | null>(null);
+  const [attentionId, setAttentionId] = useState<string | null>(null);
   const [detail, setDetail] = useState<GroomingSessionDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -39,7 +40,7 @@ export default function GroomingSessionDetailPage() {
 
   const formRef = useRef<GroomingSessionFormHandle>(null);
 
-  const fetchDetail = useCallback(async (attId: number) => {
+  const fetchDetail = useCallback(async (attId: string) => {
     setLoading(true);
     try {
       const response = await GroomingSessionService.getOrCreateByAttention(attId);
@@ -57,14 +58,9 @@ export default function GroomingSessionDetailPage() {
       toast({ variant: "destructive", title: "Sesión no encontrada", description: "No se proporcionó un identificador válido." });
       return;
     }
-    const numericId = Number(Array.isArray(idParam) ? idParam[0] : idParam);
-    if (Number.isNaN(numericId)) {
-      setLoading(false);
-      toast({ variant: "destructive", title: "Identificador inválido", description: "El identificador no es un número válido." });
-      return;
-    }
-    setAttentionId(numericId);
-    void fetchDetail(numericId);
+    const id = routeId(idParam)!;
+    setAttentionId(id);
+    void fetchDetail(id);
   }, [idParam, fetchDetail, toast]);
 
   useEffect(() => {

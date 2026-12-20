@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
 import { FloatingLabelSelect } from "@/components/floating-label-select";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ import {
 import { AttentionResponse } from "../types/attention-response";
 
 type Option = {
-  id: number;
+  id: string;
   label: string;
 };
 
@@ -67,7 +68,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
 
   const selectedBranch = userInfo?.selectedBranch ?? null;
   const selectedBranchId = selectedBranch?.id ?? null;
-  const hasFixedBranch = selectedBranchId !== null && selectedBranchId !== 0;
+  const hasFixedBranch = selectedBranchId !== null && hasId(selectedBranchId);
   const fixedBranchId = hasFixedBranch ? selectedBranchId : undefined;
   const lockedType = React.useMemo(() => {
     if (origin === "GROOMING") return AttentionType.GROOMING;
@@ -135,7 +136,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
   );
 
   const loadEmployees = React.useCallback(
-    async (branch?: number, query?: string) => {
+    async (branch?: string, query?: string) => {
       if (!branch) {
         setEmployeeOptions([]);
         return [];
@@ -303,7 +304,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
 
     if (!branchId) {
       setEmployeeOptions([]);
-      form.setValue("attendingEmployeeId", 0, { shouldValidate: false });
+      form.setValue("attendingEmployeeId", "", { shouldValidate: false });
       return;
     }
 
@@ -315,7 +316,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
       return;
     }
 
-    form.setValue("clinicalServiceId", 0, { shouldValidate: false });
+    form.setValue("clinicalServiceId", "", { shouldValidate: false });
     void loadServices(attentionType);
   }, [attentionType, open, form, loadServices]);
 
@@ -441,7 +442,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
                               id="attention-branchId"
                               label="Sucursal"
                               value={field.value ? String(field.value) : ""}
-                              onValueChange={(value) => field.onChange(Number(value))}
+                              onValueChange={(value) => field.onChange(value)}
                               options={branchOptions.map((branch) => ({
                                 value: String(branch.id),
                                 label: branch.label,
@@ -545,7 +546,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
                             id="attention-attendingEmployeeId"
                             label="Profesional responsable"
                             value={field.value ? String(field.value) : ""}
-                            onValueChange={(value) => field.onChange(Number(value))}
+                            onValueChange={(value) => field.onChange(value)}
                             options={employeeOptions.map((employee) => ({
                               value: String(employee.id),
                               label: employee.label,
@@ -572,7 +573,7 @@ export function NewAttentionModal({ open, onOpenChange, onCreated, origin = "DEF
                             id="attention-clinicalServiceId"
                             label="Servicio"
                             value={field.value ? String(field.value) : ""}
-                            onValueChange={(value) => field.onChange(Number(value))}
+                            onValueChange={(value) => field.onChange(value)}
                             options={serviceOptions.map((service) => ({
                               value: String(service.id),
                               label: service.label,

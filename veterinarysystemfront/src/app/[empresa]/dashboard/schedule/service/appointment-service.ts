@@ -34,7 +34,7 @@ export const AppointmentService = {
     return response.data;
   },
 
-  getById: async (id: number): Promise<AppointmentDetailResponse> => {
+  getById: async (id: string): Promise<AppointmentDetailResponse> => {
     const response = await api.get<AppointmentDetailResponse>(`/appointments/${id}`);
     return response.data;
   },
@@ -54,22 +54,22 @@ export const AppointmentService = {
     return response.data;
   },
 
-  reschedule: async (id: number, data: RescheduleAppointmentRequest): Promise<AppointmentDetailResponse> => {
+  reschedule: async (id: string, data: RescheduleAppointmentRequest): Promise<AppointmentDetailResponse> => {
     const response = await api.patch<AppointmentDetailResponse>(`/appointments/${id}/reschedule`, data);
     return response.data;
   },
 
-  updateStatus: async (id: number, data: UpdateAppointmentStatusRequest): Promise<AppointmentDetailResponse> => {
+  updateStatus: async (id: string, data: UpdateAppointmentStatusRequest): Promise<AppointmentDetailResponse> => {
     const response = await api.patch<AppointmentDetailResponse>(`/appointments/${id}/status`, data);
     return response.data;
   },
 
-  assignEmployee: async (id: number, data: AssignAppointmentEmployeeRequest): Promise<AppointmentDetailResponse> => {
+  assignEmployee: async (id: string, data: AssignAppointmentEmployeeRequest): Promise<AppointmentDetailResponse> => {
     const response = await api.patch<AppointmentDetailResponse>(`/appointments/${id}/assign-employee`, data);
     return response.data;
   },
 
-  delete: async (id: number): Promise<void> => {
+  delete: async (id: string): Promise<void> => {
     await api.delete<void>(`/appointments/${id}`);
   },
 };

@@ -12,7 +12,7 @@ const productSchemaBase = z.object({
     z.number({ required_error: "El stock mínimo es obligatorio" }).min(0, "El stock mínimo debe ser al menos 0")
   ),
   categoryId: z
-    .number({ required_error: "El ID de la categoría es obligatorio" })
+    .string({ required_error: "El ID de la categoría es obligatorio" })
     .min(1, "Debes seleccionar una categoría"),
   sku: z.string().min(1, "El SKU no puede estar vacío").max(50, "El SKU no debe exceder los 50 caracteres"),
   
@@ -40,7 +40,7 @@ const productSchemaBase = z.object({
 
 export const productCreateSchema = productSchemaBase.extend({
   branchIds: z
-    .array(z.number(), {
+    .array(z.string(), {
       required_error: "Debes seleccionar al menos una sucursal",
     })
     .min(1, "Debes seleccionar al menos una sucursal"),
@@ -48,7 +48,7 @@ export const productCreateSchema = productSchemaBase.extend({
 
 export const productUpdateSchema = productSchemaBase.extend({
   id: z
-    .number({
+    .string({
       required_error: "El ID del producto es obligatorio",
     })
     .min(1),
@@ -58,8 +58,8 @@ export type ProductCreateRequest = z.infer<typeof productCreateSchema>;
 export type ProductUpdateRequest = z.infer<typeof productUpdateSchema>;
 
 export type ProductRequest = z.infer<typeof productSchemaBase> & {
-  id?: number;
-  branchIds?: number[];
+  id?: string;
+  branchIds?: string[];
 };
 
 
@@ -69,7 +69,7 @@ export interface BaseProductApiRequest {
   name: string;
   description: string;
   minStock: number;
-  categoryId: number;
+  categoryId: string;
   sku: string;
   presentation: ProductPresentationType;
   baseUnitType: ProductUnitType;
@@ -82,10 +82,10 @@ export interface BaseProductApiRequest {
 
 // Esta coincide con 'ProductCreateRequest.java'
 export interface ProductApiCreateRequest extends BaseProductApiRequest {
-  branchIds: number[];
+  branchIds: string[];
 }
 
 // Esta coincide con 'ProductUpdateRequest.java'
 export interface ProductApiUpdateRequest extends BaseProductApiRequest {
-  id: number;
+  id: string;
 }

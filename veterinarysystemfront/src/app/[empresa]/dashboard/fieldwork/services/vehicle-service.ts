@@ -9,7 +9,7 @@ export const VehicleService = {
     const response = await api.get<VehicleResponse[]>('/fieldwork/vehicles');
     return response.data;
   },
-  get: async (id: number): Promise<VehicleResponse> => {
+  get: async (id: string): Promise<VehicleResponse> => {
     const response = await api.get<VehicleResponse>('/fieldwork/vehicles/detail', { params: { id } });
     return response.data;
   },
@@ -17,18 +17,18 @@ export const VehicleService = {
     const response = await api.post<VehicleResponse>('/fieldwork/vehicles', data);
     return response.data;
   },
-  update: async (id: number, data: UpdateVehicleRequest): Promise<VehicleResponse> => {
+  update: async (id: string, data: UpdateVehicleRequest): Promise<VehicleResponse> => {
     const response = await api.put<VehicleResponse>('/fieldwork/vehicles', data, { params: { id } });
     return response.data;
   },
-  delete: async (id: number): Promise<VehicleResponse> => {
+  delete: async (id: string): Promise<VehicleResponse> => {
     const response = await api.delete<VehicleResponse>('/fieldwork/vehicles', { params: { id } });
     return response.data;
   },
 
   // Actualizado: stock paginado
   getStock: async (
-    vehicleId: number,
+    vehicleId: string,
     page = 0,
     size = 10
   ): Promise<PaginatedResponse<VehicleStockResponse>> => {
@@ -39,11 +39,11 @@ export const VehicleService = {
     return response.data;
   },
 
-  adjustStock: async (data: AdjustVehicleStockRequest, employeeId?: number): Promise<VehicleStockResponse> => {
+  adjustStock: async (data: AdjustVehicleStockRequest, employeeId?: string): Promise<VehicleStockResponse> => {
     const response = await api.post<VehicleStockResponse>('/fieldwork/vehicles/stock/adjust', data, { params: { employeeId } });
     return response.data;
   },
-  listMovements: async (vehicleId?: number, page = 0, size = 10): Promise<PaginatedResponse<ProductStockMovementResponse>> => {
+  listMovements: async (vehicleId?: string, page = 0, size = 10): Promise<PaginatedResponse<ProductStockMovementResponse>> => {
     const response = await api.get<PaginatedResponse<ProductStockMovementResponse>>('/fieldwork/vehicles/movements', { params: { vehicleId, page, size } });
     return response.data;
   },
@@ -51,7 +51,7 @@ export const VehicleService = {
     const response = await api.post<VehiclePingResponse>('/fieldwork/vehicles/pings', data);
     return response.data;
   },
-  listPings: async (vehicleId: number, from: string, to: string, page = 0, size = 10): Promise<PaginatedResponse<VehiclePingResponse>> => {
+  listPings: async (vehicleId: string, from: string, to: string, page = 0, size = 10): Promise<PaginatedResponse<VehiclePingResponse>> => {
     const response = await api.get<PaginatedResponse<VehiclePingResponse>>('/fieldwork/vehicles/pings', { params: { vehicleId, from, to, page, size } });
     return response.data;
   },

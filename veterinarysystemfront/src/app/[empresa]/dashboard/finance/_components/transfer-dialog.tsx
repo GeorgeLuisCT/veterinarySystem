@@ -109,7 +109,7 @@ export default function TransferDialog({ open, onOpenChange, onSubmit }: Props) 
                                             id="sourceAccountId"
                                             label={loadingAccounts ? "Cuenta origen (cargando…)" : "Cuenta origen"}
                                             value={field.value ? String(field.value) : ""}
-                                            onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                                            onValueChange={(v) => field.onChange(v || undefined)}
                                             options={accounts.map((a) => ({ value: String(a.id), label: a.name }))}
                                             emptyMessage="Sin cuentas"
                                             disabled={loadingAccounts}
@@ -130,7 +130,7 @@ export default function TransferDialog({ open, onOpenChange, onSubmit }: Props) 
                                             id="targetAccountId"
                                             label={loadingAccounts ? "Cuenta destino (cargando…)" : "Cuenta destino"}
                                             value={field.value ? String(field.value) : ""}
-                                            onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                                            onValueChange={(v) => field.onChange(v || undefined)}
                                             options={accounts.map((a) => ({ value: String(a.id), label: a.name }))}
                                             emptyMessage="Sin cuentas"
                                             disabled={loadingAccounts || accounts.length < 2}

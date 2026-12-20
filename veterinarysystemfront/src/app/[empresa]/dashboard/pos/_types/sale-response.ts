@@ -2,40 +2,40 @@ import { ProductUnitType } from "@/app/[empresa]/dashboard/inventory/_enums/prod
 import { BillableServiceType, PaymentMethod, SaleStatus, SalesDocumentType } from "./sale-enums";
 
 export interface SaleDetailResponse {
-  id: number;
+  id: string;
   description: string;
   unitPrice: number;
   quantity: number;
   lineSubtotal: number;
   taxRate?: number;
   taxAmount?: number;
-  productId?: number;
-  productBatchId?: number;
-  saleModeId?: number;
+  productId?: string;
+  productBatchId?: string;
+  saleModeId?: string;
   unitType?: ProductUnitType;
   quantityEquivalent?: number;
   serviceType?: BillableServiceType;
-  serviceItemId?: number;
+  serviceItemId?: string;
   metadataJson?: string;
 }
 
 export interface SalePaymentResponse {
-  id: number;
+  id: string;
   amount: number;
   method: PaymentMethod;
   paidAt: string;
   reference?: string;
   notes?: string;
-  cashSessionId?: number;
+  cashSessionId?: string;
 }
 
 export interface SaleResponse {
-  id: number;
-  branchId: number;
+  id: string;
+  branchId: string;
   branchName: string;
-  sellerId: number;
+  sellerId: string;
   sellerName: string;
-  customerId?: number;
+  customerId?: string;
   customerName?: string;
   status: SaleStatus;
   documentType: SalesDocumentType;
@@ -47,21 +47,21 @@ export interface SaleResponse {
   updatedAt: string;
   voidedAt?: string;
   voidReason?: string;
-  sourceAttentionId?: number;
+  sourceAttentionId?: string;
   notes?: string;
   details: SaleDetailResponse[];
   payments: SalePaymentResponse[];
 }
 
 export interface SaleSummaryResponse {
-  id: number;
+  id: string;
   documentType: SalesDocumentType;
   documentNumber: string;
   status: SaleStatus;
   grandTotal: number;
   createdAt: string;
-  branchId: number;
-  sellerId: number;
-  customerId?: number;
+  branchId: string;
+  sellerId: string;
+  customerId?: string;
   customerName?: string;
 }

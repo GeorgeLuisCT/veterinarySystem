@@ -153,7 +153,7 @@ export function AssignTaskModal({ task, open, onOpenChange, onAssigned }: Props)
                       id="fieldVetId"
                       label="Veterinario principal"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(val) => field.onChange(val ? Number(val) : undefined)}
+                      onValueChange={(val) => field.onChange(val || undefined)}
                       options={employeeOptions.map((emp) => ({ value: String(emp.id), label: `${emp.fullName} ${emp.email ? ` (${emp.email})` : ""}` }))}
                       onSearch={handleSearchEmployees}
                       emptyMessage="Sin resultados"
@@ -175,7 +175,7 @@ export function AssignTaskModal({ task, open, onOpenChange, onAssigned }: Props)
                         id="vehicleId"
                         label="Vehículo"
                         value={field.value ? String(field.value) : ""}
-                        onValueChange={(val) => field.onChange(val ? Number(val) : undefined)}
+                        onValueChange={(val) => field.onChange(val || undefined)}
                         options={vehicleOptions.map((vehicle) => ({ value: String(vehicle.id), label: `${vehicle.name}${vehicle.licensePlate ? ` *( ${vehicle.licensePlate} )*` : ""}` }))}
                         onSearch={handleSearchVehicles}
                         emptyMessage="Sin resultados"

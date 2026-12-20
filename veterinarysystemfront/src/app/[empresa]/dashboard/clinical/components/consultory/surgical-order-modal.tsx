@@ -20,7 +20,7 @@ import ClinicalServiceService from "../../service/clinical-service-service";
 import { OperatingRoomService } from "@/app/[empresa]/dashboard/branche/services/operating-room-service";
 
 type CommonProps = {
-  id: number;
+  id: string;
   onClose: () => void;
   onAdded: (data: ClinicalAttentionDetailResponse) => void;
 };
@@ -124,7 +124,7 @@ export function SurgicalOrderModal({ id, onClose, onAdded }: CommonProps) {
                             options={serviceOptions}
                             onSearch={handleSearchServices}
                             value={field.value ? String(field.value) : ""}
-                            onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                            onValueChange={(v) => field.onChange(v || undefined)}
                           />
                         </div>
                       </FormControl>
@@ -148,7 +148,7 @@ export function SurgicalOrderModal({ id, onClose, onAdded }: CommonProps) {
                             placeholder={hasRooms ? "Selecciona una sala…" : "No hay salas disponibles"}
                             options={operationRoomOptions}
                             value={field.value ? String(field.value) : ""}
-                            onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                            onValueChange={(v) => field.onChange(v || undefined)}
                           />
                         </div>
                       </FormControl>

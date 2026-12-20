@@ -29,7 +29,7 @@ import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    hospitalizationId: number;
+    hospitalizationId: string;
     onSuccess: (updated: HospitalizationResponse) => void;
 };
 

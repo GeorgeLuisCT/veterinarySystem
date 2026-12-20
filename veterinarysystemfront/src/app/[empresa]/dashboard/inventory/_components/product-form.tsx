@@ -1,4 +1,5 @@
 "use client";
+import { hasId } from "@/lib/ids";
 import * as React from "react";
 import { useForm, UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,7 +43,7 @@ import { useToast } from "@/hooks/use-toast";
 interface ProductFormProps {
   open: boolean;
   setOpen: (open: boolean) => void;
-  productId?: number;
+  productId?: string;
 }
 
 function mapApiResponseToForm(product: ProductResponse): ProductRequest {
@@ -99,7 +100,7 @@ export function ProductForm({ open, setOpen, productId }: ProductFormProps) {
       name: "",
       description: "",
       minStock: 0,
-      categoryId: 0,
+      categoryId: "",
       sku: "",
       presentation: ProductPresentationType.BOTTLE,
       unitType: ProductUnitType.MILLILITER,
@@ -120,8 +121,8 @@ export function ProductForm({ open, setOpen, productId }: ProductFormProps) {
         ]);
         setBranches(branchesData);
         setCategories(categoriesData);
-        const selectedId = userInfo?.selectedBranch?.id ?? 0;
-        form.setValue("branchIds", selectedId > 0 ? [selectedId] : branchesData.map((b) => b.id));
+        const selectedId = userInfo?.selectedBranch?.id ?? "";
+        form.setValue("branchIds", hasId(selectedId) ? [selectedId] : branchesData.map((b) => b.id));
         if (productId) {
           const product = await ProductService.getProduct(productId);
           const formData = mapApiResponseToForm(product);
@@ -155,12 +156,12 @@ export function ProductForm({ open, setOpen, productId }: ProductFormProps) {
         const req = mapToCreateRequest(data);
         const createdProduct = await ProductService.createProduct(req);
         toast({ variant: "default", title: "Exito", description: "Producto registrado correctamente" });
-        const selectedId = userInfo?.selectedBranch?.id ?? 0;
+        const selectedId = userInfo?.selectedBranch?.id ?? "";
         const branchIds = data.branchIds ?? [];
         const include = branchIds.includes(selectedId);
-        const shouldAdd = (selectedId > 0 && include) || (branchIds.length > 0 && selectedId === 0);
+        const shouldAdd = (hasId(selectedId) && include) || (branchIds.length > 0 && !hasId(selectedId));
         if (shouldAdd) addProduct(createdProduct);
-        else if (selectedId > 0 && !include)
+        else if (hasId(selectedId) && !include)
           toast({ variant: "destructive", title: "Error", description: "El producto fue creado, pero no está disponible en esta sucursal." });
       }
       form.reset();
@@ -263,7 +264,7 @@ export function ProductForm({ open, setOpen, productId }: ProductFormProps) {
                             id="categoryId"
                             label="Categoría *"
                             value={String(field.value ?? "")}
-                            onValueChange={(v) => field.onChange(parseInt(v))}
+                            onValueChange={(v) => field.onChange(v)}
                             options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
                           />
                         </FormControl>

@@ -31,7 +31,7 @@ type Option = { value: string; label: string };
 type Mode = "medication" | "instruction";
 
 interface AddPostOpIndicationModalProps {
-  reportId: number;
+  reportId: string;
   open: boolean;
   onClose: () => void;
   onAdded: (detail: SurgicalReportDetailResponse) => void;
@@ -164,7 +164,7 @@ export function AddPostOpIndicationModal({
                           options={productOptions}
                           onSearch={handleSearchProducts}
                           value={field.value ? String(field.value) : ""}
-                          onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                          onValueChange={(v) => field.onChange(v || undefined)}
                           aria-required="true"
                         />
                       </FormControl>

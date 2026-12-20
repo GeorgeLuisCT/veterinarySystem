@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "@/lib/tenant-link";
 import { useParams } from "next/navigation";
@@ -110,13 +111,13 @@ export default function CashSessionDetailPage() {
   const { toast } = useToast();
   const router = useRouter();
   const params = useParams();
-  const sessionId = Number(params.id);
+  const sessionId = routeId(params.id);
 
   const [detail, setDetail] = useState<CashSessionDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadSessionDetail = useCallback(
-    async (id: number) => {
+    async (id: string) => {
       try {
         setLoading(true);
         const response = await CashSessionService.getSessionDetail(id);

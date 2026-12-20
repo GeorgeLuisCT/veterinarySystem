@@ -30,14 +30,9 @@ const integerFromInput = (message: string) =>
 
 /** productId: similar a tu preprocess, sin cambios críticos */
 const productIdSchema = z.preprocess(
-  (val) => {
-    if (val === "" || val === null || val === undefined) return undefined;
-    const num = typeof val === "number" ? val : Number(val);
-    return Number.isNaN(num) ? val : num;
-  },
+  (val) => (val === "" || val === null || val === undefined ? undefined : String(val)),
   z
-    .number({ invalid_type_error: "Debe seleccionar un producto válido." })
-    .int("Debe seleccionar un producto válido.")
+    .string({ invalid_type_error: "Debe seleccionar un producto válido." })
     .min(1, "Debe seleccionar un producto válido.")
     .optional()
 );

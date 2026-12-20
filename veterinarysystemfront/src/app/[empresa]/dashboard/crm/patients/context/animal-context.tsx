@@ -6,7 +6,7 @@ interface AnimalContextType {
   animals: PaginatedResponse<AnimalSummaryResponse>;
   setAnimals: React.Dispatch<React.SetStateAction<PaginatedResponse<AnimalSummaryResponse>>>;
   addAnimal: (animal: AnimalSummaryResponse) => void;
-  removeAnimal: (id: number) => void;
+  removeAnimal: (id: string) => void;
   updateAnimal: (animal: AnimalSummaryResponse) => void;
 }
 
@@ -34,7 +34,7 @@ export const AnimalProvider = ({ children }: { children: React.ReactNode }) => {
     }));
   };
 
-  const removeAnimal = (id: number) => {
+  const removeAnimal = (id: string) => {
     setAnimals(prev => ({
       ...prev,
       content: prev.content.filter(a => a.id !== id),

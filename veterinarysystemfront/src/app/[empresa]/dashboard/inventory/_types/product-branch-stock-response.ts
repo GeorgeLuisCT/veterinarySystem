@@ -1,6 +1,6 @@
 export interface ProductBranchStockResponse {
-    id: number;
-    branchId: number;
+    id: string;
+    branchId: string;
     branchName: string;
     stockUnits: number;
     stockFractional: number;

@@ -64,7 +64,7 @@ export default function AccountsPayablePage() {
   );
 
   const loadDetail = useCallback(
-    async (id: number) => {
+    async (id: string) => {
       setDetailLoading(true);
       try {
         const response = await AccountPayableService.getDetail(id);

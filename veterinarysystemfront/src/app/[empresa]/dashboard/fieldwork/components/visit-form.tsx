@@ -42,14 +42,14 @@ function normalizeLocalDateTimeInputSeconds(value: string): string {
 }
 
 export type VisitFormProps = {
-  visitId?: number;
+  visitId?: string;
   onSuccess?: (visit: FieldVisitResponse) => void;
   onCancel?: () => void;
   showStatusField?: boolean;
 };
 
 export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: VisitFormProps) {
-  const isEdit = typeof visitId === "number";
+  const isEdit = typeof visitId === "string" && visitId !== "";
   const { toast } = useToast();
   const schema = React.useMemo(() => (isEdit ? updateVisitSchema : createVisitSchema), [isEdit]);
   const form = useForm<CreateVisitRequest | UpdateVisitRequest>({
@@ -126,7 +126,7 @@ export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: Vis
 
   const handleSearchFarms = React.useCallback(async (query: string) => {
     try {
-      const zoneId = form.getValues("zoneId") as number | undefined;
+      const zoneId = form.getValues("zoneId") as string | undefined;
       const items = await FarmService.quickSearch(query, zoneId);
       setFarmOptions(items);
     } catch {
@@ -171,7 +171,7 @@ export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: Vis
   }, []);
 
   const addCompanion = (employee: EmployeeQuickSearchResponse) => {
-    const currentIds = form.getValues("companionIds") as number[];
+    const currentIds = form.getValues("companionIds") as string[];
     if (currentIds.includes(employee.id)) {
       setCompanionSelectValue("");
       return;
@@ -182,8 +182,8 @@ export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: Vis
     setCompanionSelectValue("");
   };
 
-  const removeCompanion = (employeeId: number) => {
-    const currentIds = form.getValues("companionIds") as number[];
+  const removeCompanion = (employeeId: string) => {
+    const currentIds = form.getValues("companionIds") as string[];
     const updatedIds = currentIds.filter((id) => id !== employeeId);
     form.setValue("companionIds", updatedIds, { shouldDirty: true, shouldValidate: true });
     setSelectedCompanions((prev) => prev.filter((c) => c.employeeId !== employeeId));
@@ -227,7 +227,7 @@ export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: Vis
                         value={field.value ? String(field.value) : ""}
                         onValueChange={(v) => {
                           const selected = farmOptions.find((f) => String(f.id) === v);
-                          field.onChange(v ? Number(v) : undefined);
+                          field.onChange(v || undefined);
                           if (selected?.zoneId) {
                             form.setValue("zoneId", selected.zoneId, { shouldDirty: true, shouldValidate: true });
                             setZoneOptions((prev) => {
@@ -235,7 +235,7 @@ export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: Vis
                               return [
                                 ...prev,
                                 {
-                                  id: selected.zoneId as number,
+                                  id: selected.zoneId as string,
                                   name: selected.zoneName ?? "Zona asociada",
                                   type: GeoZoneType.SECTOR,
                                   parentId: undefined,
@@ -268,7 +268,7 @@ export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: Vis
                         id="zoneId"
                         label="Zona"
                         value={field.value ? String(field.value) : ""}
-                        onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                        onValueChange={(v) => field.onChange(v || undefined)}
                         options={zoneOptions.map((z) => ({ value: String(z.id), label: `${z.name}${z.parentName ? ` – ${z.parentName}` : ""}` }))}
                         onSearch={handleSearchZones}
                         emptyMessage="Sin resultados"
@@ -291,7 +291,7 @@ export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: Vis
                         id="fieldVetId"
                         label="Veterinario/a principal"
                         value={field.value ? String(field.value) : ""}
-                        onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                        onValueChange={(v) => field.onChange(v || undefined)}
                         options={vetOptions.map((e) => ({ value: String(e.id), label: e.fullName }))}
                         onSearch={handleSearchEmployees}
                         emptyMessage="Sin resultados"
@@ -312,7 +312,7 @@ export function VisitForm({ visitId, onSuccess, onCancel, showStatusField }: Vis
                         id="vehicleId"
                         label="Vehículo asignado"
                         value={field.value ? String(field.value) : ""}
-                        onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                        onValueChange={(v) => field.onChange(v || undefined)}
                         options={vehicleOptions.map((v) => ({ value: String(v.id), label: `${v.name}${v.licensePlate ? ` *( ${v.licensePlate} )*` : ""}` }))}
                         onSearch={handleSearchVehicles}
                         emptyMessage="Sin resultados"

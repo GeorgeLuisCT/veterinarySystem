@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import DataTable, { Action } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ const DATE_TIME_DISPLAY_FORMAT = "dd/MM/yyyy HH:mm";
 export default function MainInventoryPurchases() {
   const { userInfo } = useUser();
   const selectedBranchId = userInfo?.selectedBranch?.id;
-  const normalizedBranchId = selectedBranchId && selectedBranchId !== 0 ? selectedBranchId : undefined;
+  const normalizedBranchId = hasId(selectedBranchId) ? selectedBranchId : undefined;
 
   const [pageData, setPageData] = useState<PaginatedResponse<InventoryMovementSummaryResponse> | null>(null);
   const [pageIndex, setPageIndex] = useState(0);

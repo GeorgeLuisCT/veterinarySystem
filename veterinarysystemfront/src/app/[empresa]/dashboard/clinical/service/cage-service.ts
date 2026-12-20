@@ -17,7 +17,7 @@ export const CageService = {
     return response.data;
   },
 
-  getById: async (id: number): Promise<CageResponse> => {
+  getById: async (id: string): Promise<CageResponse> => {
     const response = await api.get<CageResponse>(`/cages/${id}`);
     return response.data;
   },
@@ -27,12 +27,12 @@ export const CageService = {
     return response.data;
   },
 
-  update: async (id: number, data: CageRequest): Promise<CageResponse> => {
+  update: async (id: string, data: CageRequest): Promise<CageResponse> => {
     const response = await api.put<CageResponse>(`/cages/${id}`, data);
     return response.data;
   },
 
-  delete: async (id: number): Promise<void> => {
+  delete: async (id: string): Promise<void> => {
     await api.delete(`/cages/${id}`);
   },
 };

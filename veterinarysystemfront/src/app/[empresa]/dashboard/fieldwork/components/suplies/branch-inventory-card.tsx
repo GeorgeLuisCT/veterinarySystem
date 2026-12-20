@@ -13,7 +13,7 @@ import { Plus } from "lucide-react";
 import type { ProductResponse, ProductSummaryResponse } from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 import { PageSection } from "@/components/page/page-section";
 
-export default function BranchInventoryCard({ branchId, onAddToVehicle, vehicleSelected, refreshKey }: { branchId: number | null; onAddToVehicle: (product: ProductResponse) => void; vehicleSelected: boolean; refreshKey?: number; }) {
+export default function BranchInventoryCard({ branchId, onAddToVehicle, vehicleSelected, refreshKey }: { branchId: string | null; onAddToVehicle: (product: ProductResponse) => void; vehicleSelected: boolean; refreshKey?: number; }) {
   const { toast } = useToast();
   const [pageIndex, setPageIndex] = React.useState(0);
   const [pageSize, setPageSize] = React.useState(10);

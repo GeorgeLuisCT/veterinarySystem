@@ -37,7 +37,7 @@ export default function CatalogsSettingsPage() {
   const [catalogs, setCatalogs] = React.useState<CatalogSummary[]>([]);
   const [items, setItems] = React.useState<CatalogItem[]>([]);
   const [loadingItems, setLoadingItems] = React.useState(false);
-  const [busyId, setBusyId] = React.useState<number | null>(null);
+  const [busyId, setBusyId] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<Editing>(null);
   const [pending, setPending] = React.useState<Pending>(null);
 
@@ -80,7 +80,7 @@ export default function CatalogsSettingsPage() {
     await Promise.all([loadItems(selectedKey), loadCatalogs()]);
   };
 
-  const run = async (id: number, action: () => Promise<unknown>, ok: string) => {
+  const run = async (id: string, action: () => Promise<unknown>, ok: string) => {
     setBusyId(id);
     try {
       await action();

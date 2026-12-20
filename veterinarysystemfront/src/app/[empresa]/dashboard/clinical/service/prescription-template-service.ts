@@ -30,7 +30,7 @@ export const PrescriptionTemplateService = {
     return response.data;
   },
 
-  getById: async (id: number): Promise<PrescriptionTemplateResponse> => {
+  getById: async (id: string): Promise<PrescriptionTemplateResponse> => {
     const response = await api.get<PrescriptionTemplateResponse>(`/prescription-templates/detail?id=${id}`);
     return response.data;
   },
@@ -51,12 +51,12 @@ export const PrescriptionTemplateService = {
     return response.data;
   },
 
-  update: async (id: number, data: UpdatePrescriptionTemplateRequest): Promise<PrescriptionTemplateResponse> => {
+  update: async (id: string, data: UpdatePrescriptionTemplateRequest): Promise<PrescriptionTemplateResponse> => {
     const response = await api.put<PrescriptionTemplateResponse>(`/prescription-templates?id=${id}`, data);
     return response.data;
   },
 
-  delete: async (id: number): Promise<PrescriptionTemplateSummaryResponse> => {
+  delete: async (id: string): Promise<PrescriptionTemplateSummaryResponse> => {
     const response = await api.delete<PrescriptionTemplateSummaryResponse>(`/prescription-templates?id=${id}`);
     return response.data;
   },

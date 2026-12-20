@@ -15,7 +15,7 @@ import EmployeeService from "../service/employee-service";
 import { EmployeeResponse } from "../types/employee-response";
 
 interface EmployeeDetailProps {
-  employeeId: number;
+  employeeId: string;
   onClose?: () => void;
 }
 

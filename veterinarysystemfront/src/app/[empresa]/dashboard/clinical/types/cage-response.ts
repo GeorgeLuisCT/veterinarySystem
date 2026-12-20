@@ -6,32 +6,32 @@ import { AnimalBasicResponse } from "../../crm/patients/types/animal-basic-respo
 import { HospitalizationVitalSignResponse, EvolutionNoteResponse } from "./hospitalization-response";
 
 export interface CageResponse {
-  id: number;
+  id: string;
   name: string;
   size: CageSize;
   occupied: boolean;
-  branchId: number;
+  branchId: string;
   branchName: string;
   currentHospitalization?: CurrentHospitalizationBrief | null;
 }
 
 export interface CurrentHospitalizationBrief {
-  id: number;
+  id: string;
   animalBasicResponse: AnimalBasicResponse;
   status: HospitalizationStatus;
   admissionDate: string;
   admissionTiming: AdmissionTiming;
   cause?: HospitalizationCause | null;
-  clinicalServiceId?: number | null;
+  clinicalServiceId?: string | null;
   clinicalServiceName?: string | null;
-  attentionId?: number | null;
+  attentionId?: string | null;
   latestVitalSign?: HospitalizationVitalSignResponse | null;
   nextTreatmentSchedule?: TreatmentScheduleBriefResponse | null;
   latestEvolutionNote?: EvolutionNoteResponse | null;
 }
 
 export interface TreatmentScheduleBriefResponse {
-  id: number;
+  id: string;
   treatmentName: string;
   scheduledTime?: string;
   completed: boolean;

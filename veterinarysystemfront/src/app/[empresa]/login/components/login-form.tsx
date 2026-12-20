@@ -52,7 +52,7 @@ export function LoginForm() {
 
   // Paso 2: sucursal (solo si el usuario trabaja en más de una)
   const [branches, setBranches] = useState<BranchResponse[] | null>(null);
-  const [branchId, setBranchId] = useState<number | null>(null);
+  const [branchId, setBranchId] = useState<string | null>(null);
 
   useEffect(() => {
     const currentTenant = getTenant();
@@ -92,7 +92,7 @@ export function LoginForm() {
       .catch(() => setCompanyName(null));
   }, []);
 
-  const enter = async (branch?: number) => {
+  const enter = async (branch?: string) => {
     window.location.href = withTenant(await resolveHomePage(branch), getTenant());
   };
 
@@ -121,7 +121,7 @@ export function LoginForm() {
     }
   };
 
-  const confirmBranch = async (id: number | null = branchId) => {
+  const confirmBranch = async (id: string | null = branchId) => {
     if (!id) return;
     setLoading(true);
     setError("");

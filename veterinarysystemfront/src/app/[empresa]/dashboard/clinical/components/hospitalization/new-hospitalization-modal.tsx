@@ -56,7 +56,7 @@ interface Props {
 }
 
 type FormShape = z.infer<typeof createHospitalizationSchema>;
-type Option = { id: number; label: string };
+type Option = { id: string; label: string };
 
 export function NewHospitalizationModal({ open, onOpenChange, cage, onSuccess }: Props) {
   const { toast } = useToast();

@@ -1,7 +1,7 @@
 export interface LaboratoryResponse {
-  id: number;
+  id: string;
   name: string;
-  branchId?: number | null;
+  branchId?: string | null;
   branchName?: string | null;
   contactName?: string | null;
   contactPhone?: string | null;

@@ -26,7 +26,7 @@ import { getAaxiosErrorMessage } from "@/helpers/error";
 
 interface CustomerFormProps {
   setOpen: (open: boolean) => void;
-  customerId?: number;
+  customerId?: string;
   customerContext?: ReturnType<typeof useCustomerContext>;
   onSuccess?: (customer: CustomerSummaryResponse) => void;
 }
@@ -46,7 +46,7 @@ export function CustomerForm({
     resolver: zodResolver(schema),
     defaultValues: {
       name: "",
-      documentTypeId: 0,
+      documentTypeId: "",
       documentNumber: "",
       phoneNumber: "",
       email: "",
@@ -128,7 +128,7 @@ export function CustomerForm({
                       id="documentTypeId"
                       label="Tipo de documento"
                       value={String(field.value ?? "")}
-                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={documentTypes.map((doc) => ({
                         value: String(doc.id),
                         label: doc.name,

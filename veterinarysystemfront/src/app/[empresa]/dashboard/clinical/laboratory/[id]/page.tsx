@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Loader2, RotateCcw, FileText, Save, ArrowRight, XCircle } from "lucide-react";
@@ -25,7 +26,7 @@ export default function LaboratoryRequestDetailPage() {
     const formRef = useRef<LaboratoryRequestFormHandle>(null);
 
     const fetchDetail = useCallback(
-        async (idValue: number) => {
+        async (idValue: string) => {
             setLoading(true);
             try {
                 const res = await LaboratoryRequestService.getDetail(idValue);
@@ -53,17 +54,7 @@ export default function LaboratoryRequestDetailPage() {
             });
             return;
         }
-        const numericId = Number(Array.isArray(requestIdParam) ? requestIdParam[0] : requestIdParam);
-        if (Number.isNaN(numericId)) {
-            setLoading(false);
-            toast({
-                variant: "destructive",
-                title: "Identificador inválido",
-                description: "El identificador no es un número válido.",
-            });
-            return;
-        }
-        void fetchDetail(numericId);
+        void fetchDetail(routeId(requestIdParam)!);
     }, [requestIdParam, fetchDetail, toast]);
 
     const handleRefresh = async () => {

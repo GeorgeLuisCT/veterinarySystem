@@ -132,7 +132,7 @@ export function CreateReminderDialog({ open, onOpenChange, onCreated }: Props) {
     }
 
     const payload: ReminderCreateRequest = {
-      animalId: Number(createForm.animalId),
+      animalId: createForm.animalId,
       reminderType: createForm.reminderType,
       dueDate: createForm.dueDate,
     };

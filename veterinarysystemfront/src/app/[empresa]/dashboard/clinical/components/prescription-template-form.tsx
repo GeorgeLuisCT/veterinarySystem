@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import * as React from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -64,12 +65,12 @@ type TemplateSchemaType = typeof templateSchemaMap[keyof typeof templateSchemaMa
 
 interface PrescriptionTemplateFormProps {
   setOpen: (open: boolean) => void;
-  templateId?: number;
+  templateId?: string;
   onSuccess?: (template: PrescriptionTemplateResponse) => void;
 }
 
 interface SelectedProductInfo {
-  id: number;
+  id: string;
   label: string;
 }
 
@@ -114,7 +115,7 @@ const MedicationProductSelector = ({
           setLoading(true);
           const fetched = await ProductService.searchProducts(
             trimmed,
-            branchId && branchId > 0 ? branchId : undefined
+            hasId(branchId) ? branchId : undefined
           );
           setResults(fetched);
         } catch {

@@ -5,7 +5,7 @@ export const baseCustomerSchema = z.object({
     .min(1, { message: "El nombre no puede estar vacío" })
     .max(100, { message: "El nombre no debe exceder los 100 caracteres" }),
 
-  documentTypeId: z.number({ required_error: "El tipo de documento es obligatorio" })
+  documentTypeId: z.string({ required_error: "El tipo de documento es obligatorio" })
     .min(1, { message: "Debes seleccionar un tipo de documento" }),
 
   documentNumber: z.string()
@@ -32,11 +32,11 @@ export const baseCustomerSchema = z.object({
 export const customerCreateSchema = baseCustomerSchema;
 
 export const customerUpdateSchema = baseCustomerSchema.extend({
-  id: z.number({
+  id: z.string({
     required_error: "El ID del cliente es obligatorio",
   }).min(1),
 });
 
 export type CustomerCreateRequest = z.infer<typeof customerCreateSchema>;
 export type CustomerUpdateRequest = z.infer<typeof customerUpdateSchema>;
-export type CustomerRequest = z.infer<typeof baseCustomerSchema> & { id?: number };
+export type CustomerRequest = z.infer<typeof baseCustomerSchema> & { id?: string };

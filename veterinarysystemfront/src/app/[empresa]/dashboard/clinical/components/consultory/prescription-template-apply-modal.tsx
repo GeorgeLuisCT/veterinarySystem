@@ -26,7 +26,7 @@ import PrescriptionTemplateService from "../../service/prescription-template-ser
 import { Check, X } from "lucide-react";
 
 type CommonProps = {
-  id: number;
+  id: string;
   onClose: () => void;
   onAdded: (data: ClinicalAttentionDetailResponse) => void;
 };
@@ -34,7 +34,7 @@ type CommonProps = {
 /** Schemas */
 const itemSchema = z.object({
   include: z.boolean().default(true),
-  productId: z.number().optional().nullable(),
+  productId: z.string().optional().nullable(),
   productLabel: z.string().optional().nullable(),
   administeredAt: z.string(),
   doseAmount: z.number().nullable(),
@@ -46,7 +46,7 @@ const itemSchema = z.object({
 });
 
 const formSchema = z.object({
-  templateId: z.number().optional(),
+  templateId: z.string().optional(),
   items: z.array(itemSchema),
 });
 
@@ -93,7 +93,7 @@ export function PrescriptionTemplateApplyModal({ id, onClose, onAdded }: CommonP
 
   // 🚀 Hidrata el cache por índice para que el select muestre el producto ya asignado
   const hydrateSelectedProducts = async (mappedItems: Array<z.infer<typeof itemSchema>>) => {
-    const ids = [...new Set(mappedItems.map(i => i.productId).filter((id): id is number => typeof id === "number"))];
+    const ids = [...new Set(mappedItems.map(i => i.productId).filter((id): id is string => typeof id === "string" && id !== ""))];
     if (ids.length === 0) {
       setProductOptionsCache({});
       return;
@@ -101,11 +101,11 @@ export function PrescriptionTemplateApplyModal({ id, onClose, onAdded }: CommonP
 
     try {
       const products = await ProductService.getProductsByIds(ids);
-      const dict = new Map<number, string>(products.map(p => [p.id, p.name]));
+      const dict = new Map<string, string>(products.map(p => [p.id, p.name]));
 
       const newCache: Record<number, { value: string; label: string }[]> = {};
       mappedItems.forEach((it, idx) => {
-        if (typeof it.productId === "number") {
+        if (typeof it.productId === "string" && it.productId) {
           const name = dict.get(it.productId) ?? it.productLabel ?? `Producto #${it.productId}`;
           newCache[idx] = [{ value: String(it.productId), label: name }];
         }
@@ -116,7 +116,7 @@ export function PrescriptionTemplateApplyModal({ id, onClose, onAdded }: CommonP
       // Fallback si falla la carga por ids
       const fallback: Record<number, { value: string; label: string }[]> = {};
       mappedItems.forEach((it, idx) => {
-        if (typeof it.productId === "number") {
+        if (typeof it.productId === "string" && it.productId) {
           fallback[idx] = [{ value: String(it.productId), label: it.productLabel ?? `Producto #${it.productId}` }];
         }
       });
@@ -124,7 +124,7 @@ export function PrescriptionTemplateApplyModal({ id, onClose, onAdded }: CommonP
     }
   };
 
-  const loadTemplate = async (tid: number) => {
+  const loadTemplate = async (tid: string) => {
     const detail = await PrescriptionTemplateService.getById(tid);
     setSelectedTemplate(detail);
 
@@ -152,7 +152,7 @@ export function PrescriptionTemplateApplyModal({ id, onClose, onAdded }: CommonP
   };
 
   const handleTemplateChange = async (val: string) => {
-    const idNum = val ? Number(val) : undefined;
+    const idNum = val || undefined;
     form.setValue("templateId", idNum);
     if (idNum) {
       await loadTemplate(idNum);
@@ -327,7 +327,7 @@ export function PrescriptionTemplateApplyModal({ id, onClose, onAdded }: CommonP
                                             onSearch={(q) => handleSearchProducts(index, q)}
                                             value={field.value ? String(field.value) : ""}
                                             onValueChange={(v) => {
-                                              field.onChange(v ? Number(v) : null);
+                                              field.onChange(v || null);
                                               const list = form.getValues("items");
                                               const opt = (productOptionsCache[index] ?? []).find((o) => o.value === v);
                                               list[index].productLabel = opt?.label ?? list[index].productLabel;

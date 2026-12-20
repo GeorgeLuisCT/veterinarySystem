@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getTenant, withTenant } from "@/services/tenant";
+import { wallTimesIn } from "@/lib/instants";
 
 /**
  * Cliente de API único de la app. Habla solo con el BFF del mismo origen (`/<clínica>/api/proxy/...`), que agrega el
@@ -18,8 +19,14 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Los instantes llegan en UTC; la pantalla los usa en la hora de la sucursal (ver lib/instants.ts).
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.data && response.config.responseType !== "blob" && response.config.responseType !== "arraybuffer") {
+      response.data = wallTimesIn(response.data);
+    }
+    return response;
+  },
   (error) => {
     if (axios.isAxiosError(error) && typeof window !== "undefined") {
       const status = error.response?.status;

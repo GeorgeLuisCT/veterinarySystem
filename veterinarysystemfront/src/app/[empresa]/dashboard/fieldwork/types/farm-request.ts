@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 const baseSchema = z.object({
-  customerId: z.number({ required_error: 'Debe seleccionar un cliente.' }).int().positive('Cliente inválido.'),
+  customerId: z.string({ required_error: 'Debe seleccionar un cliente.' }).min(1, 'Cliente inválido.'),
   name: z.string().trim().min(1, 'El nombre es obligatorio.').max(255, 'No puede exceder 255 caract.'),
-  zoneId: z.number().int().positive().optional(),
+  zoneId: z.string().min(1).optional(),
   locationDescription: z.string().trim().max(500, 'No puede exceder 500 caract.').optional(),
   gpsCoordinates: z.string().trim().max(255, 'No puede exceder 255 caract.').optional(),
   addressLabel: z.string().trim().max(255, 'No puede exceder 255 caract.').optional(),

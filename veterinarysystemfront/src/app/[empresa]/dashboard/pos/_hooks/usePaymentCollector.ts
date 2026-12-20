@@ -7,7 +7,7 @@ import { normalizeToIsoString } from "../_utils/date";
 
 export interface PaymentEntry extends SalePaymentRequest {
   id: string;
-  paymentId?: number;
+  paymentId?: string;
 }
 
 const generateId = () => `local-${Math.random().toString(36).slice(2, 11)}`;
@@ -58,7 +58,7 @@ export function usePaymentCollector(initialPayments: PaymentEntry[] = []) {
     );
   }, []);
 
-  const updatePaymentId = useCallback((localId: string, dbId: number) => {
+  const updatePaymentId = useCallback((localId: string, dbId: string) => {
     setPayments((prev) =>
       prev.map((payment) =>
         payment.id === localId ? { ...payment, paymentId: dbId } : payment
@@ -96,7 +96,7 @@ export function usePaymentCollector(initialPayments: PaymentEntry[] = []) {
   );
 
   const findPaymentByDbId = useCallback(
-    (dbId: number) => {
+    (dbId: string) => {
       return payments.find((p) => p.paymentId === dbId);
     },
     [payments]

@@ -45,7 +45,7 @@ export default function VehicleManagementPage() {
     vehicle?: VehicleResponse;
   } | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<VehicleResponse | null>(null);
-  const [busyVehicleId, setBusyVehicleId] = React.useState<number | null>(null);
+  const [busyVehicleId, setBusyVehicleId] = React.useState<string | null>(null);
 
   const loadVehicles = React.useCallback(async () => {
     setLoading(true);
@@ -398,7 +398,7 @@ function VehicleForm({
                   id="assignedVetEmployeeId"
                   label="Veterinario asignado"
                   value={field.value ? String(field.value) : ""}
-                  onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                  onValueChange={(v) => field.onChange(v || undefined)}
                   options={employeeOptions.map((emp) => ({
                     value: String(emp.id),
                     label: emp.fullName,
@@ -422,7 +422,7 @@ function VehicleForm({
                   id="homeBranchId"
                   label="Sucursal base"
                   value={field.value ? String(field.value) : ""}
-                  onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                  onValueChange={(v) => field.onChange(v || undefined)}
                   options={branchOptions.map((branch) => ({
                     value: String(branch.id),
                     label: branch.name,

@@ -21,7 +21,7 @@ import { getAaxiosErrorMessage, getFieldErrors } from "@/helpers/error";
 import { cn } from "@/lib/utils";
 import RolesService, { type PermissionGroup, type RoleResponse } from "@/services/roles-service";
 
-type Draft = { id: number | null; name: string; description: string; permissions: Set<string> };
+type Draft = { id: string | null; name: string; description: string; permissions: Set<string> };
 
 const toDraft = (role: RoleResponse | null): Draft => ({
   id: role?.id ?? null,
@@ -39,16 +39,16 @@ export default function RolesSettingsPage() {
   const [groups, setGroups] = React.useState<PermissionGroup[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [selectedId, setSelectedId] = React.useState<number | "new" | null>(null);
+  const [selectedId, setSelectedId] = React.useState<string | "new" | null>(null);
   const [draft, setDraft] = React.useState<Draft>(toDraft(null));
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [saving, setSaving] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
 
-  const selected = typeof selectedId === "number" ? roles.find((r) => r.id === selectedId) ?? null : null;
+  const selected = selectedId && selectedId !== "new" ? roles.find((r) => r.id === selectedId) ?? null : null;
   const locked = selected?.locked ?? false;
 
-  const load = React.useCallback(async (keep?: number) => {
+  const load = React.useCallback(async (keep?: string) => {
     setLoading(true);
     setLoadError(null);
     try {

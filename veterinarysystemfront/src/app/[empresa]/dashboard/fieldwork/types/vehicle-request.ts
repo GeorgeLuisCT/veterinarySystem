@@ -4,8 +4,8 @@ import { ProductUnitType } from '@/app/[empresa]/dashboard/inventory/_enums/prod
 const base = z.object({
   name: z.string().min(1),
   licensePlate: z.string().optional(),
-  assignedVetEmployeeId: z.number().int().positive().optional(),
-  homeBranchId: z.number().int().positive().optional(),
+  assignedVetEmployeeId: z.string().min(1).optional(),
+  homeBranchId: z.string().min(1).optional(),
   active: z.boolean().optional(),
 });
 
@@ -16,8 +16,8 @@ export type CreateVehicleRequest = z.infer<typeof createVehicleSchema>;
 export type UpdateVehicleRequest = z.infer<typeof updateVehicleSchema>;
 
 export const adjustVehicleStockSchema = z.object({
-  vehicleId: z.number().int().positive(),
-  productId: z.number().int().positive(),
+  vehicleId: z.string().min(1),
+  productId: z.string().min(1),
   quantityDelta: z.number().int(),
   unit: z.nativeEnum(ProductUnitType).optional(),
   notes: z.string().max(1000).optional(),
@@ -25,8 +25,8 @@ export const adjustVehicleStockSchema = z.object({
 export type AdjustVehicleStockRequest = z.infer<typeof adjustVehicleStockSchema>;
 
 export const createPingSchema = z.object({
-  vehicleId: z.number().int().positive(),
-  employeeId: z.number().int().positive().optional(),
+  vehicleId: z.string().min(1),
+  employeeId: z.string().min(1).optional(),
   timestamp: z.string(),
   latitude: z.number(),
   longitude: z.number(),

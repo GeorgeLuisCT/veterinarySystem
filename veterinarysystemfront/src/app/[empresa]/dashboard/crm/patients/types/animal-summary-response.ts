@@ -1,5 +1,5 @@
 export interface AnimalSummaryResponse {
-    id: number;
+    id: string;
     name: string;
     birthDate: string;
     breed?: string;

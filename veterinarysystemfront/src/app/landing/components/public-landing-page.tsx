@@ -16,7 +16,7 @@ import { LocationsSection } from "@/app/landing/components/locations-section";
 import { LandingFooter } from "@/app/landing/components/landing-footer";
 
 export type LookupContext = {
-  documentTypeId: number;
+  documentTypeId: string;
   documentNumber: string;
 };
 

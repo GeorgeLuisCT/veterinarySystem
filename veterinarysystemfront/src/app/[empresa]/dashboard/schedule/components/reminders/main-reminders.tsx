@@ -103,7 +103,7 @@ export default function MainRemindersPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   const loadReminders = useCallback(async () => {
     setLoading(true);

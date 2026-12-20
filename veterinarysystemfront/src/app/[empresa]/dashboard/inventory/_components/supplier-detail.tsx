@@ -9,7 +9,7 @@ import { SupplierResponse } from "../_types/supplier-response";
 import { SupplierTypeLabels } from "../_enums/supplier-type";
 
 interface SupplierDetailProps {
-  supplierId: number;
+  supplierId: string;
   onClose?: () => void;
 }
 

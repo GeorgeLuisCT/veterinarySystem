@@ -6,7 +6,7 @@ export function mapToCreateRequest(form: CustomerRequest): CustomerCreateRequest
   };
 }
 
-export function mapToUpdateRequest(form: CustomerRequest, id: number): CustomerUpdateRequest {
+export function mapToUpdateRequest(form: CustomerRequest, id: string): CustomerUpdateRequest {
   return {
     ...form,
     id,

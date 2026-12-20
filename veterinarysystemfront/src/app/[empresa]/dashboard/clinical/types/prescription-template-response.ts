@@ -3,8 +3,8 @@ import { FrequencyUnit } from "../enums/frequency-unit";
 import { TimeUnit } from "@/enums/time-unit";
 
 export interface PrescriptionTemplateMedicationResponse {
-  id: number;
-  productId?: number | null;
+  id: string;
+  productId?: string | null;
   productName?: string | null;
   customMedicationName?: string | null;
   dosageAmount: number;
@@ -17,7 +17,7 @@ export interface PrescriptionTemplateMedicationResponse {
 }
 
 export type PrescriptionTemplateQuickSearchResponse = {
-  id: number;
+  id: string;
   name: string;
   purpose: string | null;
   notesSnippet: string | null;
@@ -25,7 +25,7 @@ export type PrescriptionTemplateQuickSearchResponse = {
 };
 
 export interface PrescriptionTemplateResponse {
-  id: number;
+  id: string;
   name: string;
   purpose: string;
   notes?: string | null;
@@ -33,7 +33,7 @@ export interface PrescriptionTemplateResponse {
 }
 
 export interface PrescriptionTemplateSummaryResponse {
-  id: number;
+  id: string;
   name: string;
   purpose: string;
   medicationCount: number;

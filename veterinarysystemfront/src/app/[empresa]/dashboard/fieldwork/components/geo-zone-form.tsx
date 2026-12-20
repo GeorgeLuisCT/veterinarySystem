@@ -18,7 +18,7 @@ import { GeoZoneType } from '../enums/geo-zone-type';
 
 interface Props {
   setOpen: (open: boolean) => void;
-  zoneId?: number;
+  zoneId?: string;
   onSuccess?: (zone: GeoZoneResponse) => void;
 }
 
@@ -135,7 +135,7 @@ export default function GeoZoneForm({ setOpen, zoneId, onSuccess }: Props) {
                   id='parentId'
                   label='Zona padre (opcional)'
                   value={String(field.value ?? '')}
-                  onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                  onValueChange={(v) => field.onChange(v || undefined)}
                   options={parentOptions.map((z) => ({ value: String(z.id), label: `${z.name}${z.parentName ? ` – ${z.parentName}` : ''}` }))}
                   onSearch={handleSearchParent}
                   emptyMessage='Sin resultados'

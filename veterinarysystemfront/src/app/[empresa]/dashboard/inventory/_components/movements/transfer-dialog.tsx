@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -27,7 +28,7 @@ import { TransferProductItemForm } from "./transfer-product-item-form";
 interface TransferDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultSourceBranchId?: number;
+  defaultSourceBranchId?: string;
   onCreated: () => void;
 }
 
@@ -69,9 +70,9 @@ export function TransferDialog({ open, onOpenChange, defaultSourceBranchId, onCr
         const list = await BranchService.getBranches();
         setAllBranches(list);
 
-        const userSelId = userInfo?.selectedBranch?.id ?? 0;
+        const userSelId = userInfo?.selectedBranch?.id ?? "";
         const effectiveDefault =
-          userSelId && userSelId > 0 ? userSelId : (defaultSourceBranchId ?? undefined);
+          hasId(userSelId) ? userSelId : (defaultSourceBranchId ?? undefined);
 
         if (effectiveDefault) {
           form.setValue("sourceBranchId", effectiveDefault, { shouldValidate: true });
@@ -85,7 +86,7 @@ export function TransferDialog({ open, onOpenChange, defaultSourceBranchId, onCr
   useEffect(() => {
     const target = form.getValues("targetBranchId");
     if (target && sourceBranchId && target === sourceBranchId) {
-      form.setValue("targetBranchId", 0, { shouldValidate: true, shouldDirty: true });
+      form.setValue("targetBranchId", "", { shouldValidate: true, shouldDirty: true });
     }
   }, [sourceBranchId]);
 
@@ -153,7 +154,7 @@ export function TransferDialog({ open, onOpenChange, defaultSourceBranchId, onCr
 
   const sourceOptions = useMemo<BranchResponse[]>(() => {
     const userSel = userInfo?.selectedBranch;
-    if (userSel?.id && userSel.id > 0) {
+    if (userSel?.id && hasId(userSel.id)) {
       const found = allBranches.find((b) => b.id === userSel.id);
       return found ? [found] : [userSel];
     }
@@ -161,7 +162,7 @@ export function TransferDialog({ open, onOpenChange, defaultSourceBranchId, onCr
   }, [allBranches, userInfo?.selectedBranch]);
 
   const targetOptions = useMemo<BranchResponse[]>(() => {
-    if (!sourceBranchId || sourceBranchId === 0) return allBranches;
+    if (!sourceBranchId || !hasId(sourceBranchId)) return allBranches;
     return allBranches.filter((b) => b.id !== sourceBranchId);
   }, [allBranches, sourceBranchId]);
 

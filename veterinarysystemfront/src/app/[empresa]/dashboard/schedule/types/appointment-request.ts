@@ -3,9 +3,8 @@ import { AppointmentStatus } from "../enums/appointment-status";
 
 const requiredId = (field: string) =>
   z
-    .number({ required_error: `Debe seleccionar ${field}.`, invalid_type_error: `Debe seleccionar ${field} válido.` })
-    .int(`${field} no es válido.`)
-    .min(1, `${field} no es válido.`);
+    .string({ required_error: `Debe seleccionar ${field}.`, invalid_type_error: `Debe seleccionar ${field} válido.` })
+    .min(1, `Debe seleccionar ${field}.`);
 
 const optionalPositiveDuration = z
   .preprocess(
@@ -54,10 +53,9 @@ export const createSurgicalAppointmentSchema = z.object({
   branchId: requiredId("una sucursal"),
   orderId: z
     .preprocess(
-      (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+      (val) => (val === "" || val === null || val === undefined ? undefined : String(val)),
       z
-        .number({ invalid_type_error: "Debe seleccionar una orden válida." })
-        .int("La orden seleccionada no es válida.")
+        .string({ invalid_type_error: "Debe seleccionar una orden válida." })
         .min(1, "La orden seleccionada no es válida.")
         .optional()
     )
@@ -66,20 +64,18 @@ export const createSurgicalAppointmentSchema = z.object({
   surgeonId: requiredId("un cirujano"),
   anesthetistId: z
     .preprocess(
-      (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+      (val) => (val === "" || val === null || val === undefined ? undefined : String(val)),
       z
-        .number({ invalid_type_error: "Debe seleccionar un anestesista válido." })
-        .int("El anestesista seleccionado no es válido.")
+        .string({ invalid_type_error: "Debe seleccionar un anestesista válido." })
         .min(1, "El anestesista seleccionado no es válido.")
         .optional()
     )
     .nullable(),
   operatingRoomId: z
     .preprocess(
-      (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+      (val) => (val === "" || val === null || val === undefined ? undefined : String(val)),
       z
-        .number({ invalid_type_error: "Debe seleccionar una sala válida." })
-        .int("La sala seleccionada no es válida.")
+        .string({ invalid_type_error: "Debe seleccionar una sala válida." })
         .min(1, "La sala seleccionada no es válida.")
         .optional()
     )

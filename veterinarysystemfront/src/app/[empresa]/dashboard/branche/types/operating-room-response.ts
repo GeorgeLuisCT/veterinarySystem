@@ -1,7 +1,7 @@
 export type OperatingRoomResponse = {
-  id: number;
+  id: string;
   name: string;
-  branchId: number;
+  branchId: string;
   branchName: string;
   notes: string | null;
 };

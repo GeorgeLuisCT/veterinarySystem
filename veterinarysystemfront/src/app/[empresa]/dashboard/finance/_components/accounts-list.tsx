@@ -14,7 +14,7 @@ import { PEN } from "../_lib/formatters";
 type Props = {
   accounts: TreasuryAccountResponse[];
   loading: boolean;
-  selectedId: number | null;
+  selectedId: string | null;
   onSelect: (acc: TreasuryAccountResponse) => void;
   onEdit: (acc: TreasuryAccountResponse) => void;
   onDelete: (acc: TreasuryAccountResponse) => void;

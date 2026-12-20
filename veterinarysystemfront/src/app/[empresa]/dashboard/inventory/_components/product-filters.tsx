@@ -30,14 +30,14 @@ import {
 import { categoryService } from "../_service/category-product-service";
 
 type Category = {
-  id: number;
+  id: string;
   name: string;
 };
 
 type FiltersShape = Omit<ProductListParams, "page" | "size" | "branchId">;
 
 type Props = {
-  branchId: number;
+  branchId: string;
   value?: FiltersShape;
   onChange: (filters: FiltersShape) => void;
   onReset?: () => void;
@@ -114,7 +114,7 @@ export default function ProductFilters({ value, onChange, onReset }: Props) {
         <Select
           value={toSelectValue(state.categoryId)}
           onValueChange={(val) =>
-            setField("categoryId", val === ALL ? undefined : Number(val))
+            setField("categoryId", val === ALL ? undefined : val)
           }
         >
           <SelectTrigger className="w-56">

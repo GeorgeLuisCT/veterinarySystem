@@ -29,14 +29,14 @@ const ALL = "__all__";
  */
 export default function AuditSettingsPage() {
   const { userInfo } = useUser();
-  const timeZone = userInfo?.selectedBranch?.timeZone || "America/Lima";
   const branchNames = React.useMemo(
     () => new Map((userInfo?.branches ?? []).map((b) => [b.id, b.name])),
     [userInfo?.branches]
   );
+  // `occurredAt` ya llega como hora de pared de la sucursal (el cliente de API convierte el UTC, ver lib/instants.ts).
   const format = React.useMemo(
-    () => new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "medium", timeZone }),
-    [timeZone]
+    () => new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "medium" }),
+    []
   );
 
   const [catalog, setCatalog] = React.useState<AuditCatalog | null>(null);

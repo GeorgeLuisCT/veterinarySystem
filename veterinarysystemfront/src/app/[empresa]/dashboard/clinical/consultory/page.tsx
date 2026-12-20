@@ -1,6 +1,7 @@
 // app/dashboard/clinical/consultory/page.tsx
 "use client";
 
+import { compareIds } from "@/lib/ids";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { PlusCircle, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,14 +38,14 @@ function toDateParam(v?: string | Date | null): string | undefined {
 type SourceType = "RECEPCION" | "CLINICA";
 
 type UnifiedCardData = {
-  id: number;
+  id: string;
   source: SourceType;
   animalBasicResponse: AnimalBasicResponse;
   ownerName?: string;
   reason: string;
   vetName: string | null;
   startTime: string;
-  attentionId: number;
+  attentionId: string;
   statusLabel: string;
 };
 
@@ -157,7 +158,7 @@ export default function ConsultoryPage() {
       const tA = new Date(a.startTime).getTime();
       const tB = new Date(b.startTime).getTime();
       if (tA !== tB) return tB - tA;
-      return b.attentionId - a.attentionId || b.id - a.id;
+      return compareIds(b.attentionId, a.attentionId) || compareIds(b.id, a.id);
     });
   }, [waitingRoom, clinicalAttentions]);
 

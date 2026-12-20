@@ -1,6 +1,7 @@
 // app/dashboard/clinical/attentions/page.tsx
 "use client";
 
+import { hasId } from "@/lib/ids";
 import * as React from "react";
 import { PlusCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -25,7 +26,7 @@ import { PageContainer } from "@/components/page/page-container";
 import { PageHeader } from "@/components/page/page-header";
 const CARD_EMERGENCY_CLASS = "bg-red-100/70";
 
-const attendUrlByType: Record<AttentionType, (id: number) => string> = {
+const attendUrlByType: Record<AttentionType, (id: string) => string> = {
   [AttentionType.CLINIC]: (id) => `/dashboard/clinical/consultory/${id}`,
   [AttentionType.GROOMING]: (id) => `/dashboard/grooming/${id}`,
   [AttentionType.SURGERY]: (id) => `/dashboard/clinical/operating-room/${id}`,
@@ -64,7 +65,7 @@ export default function AttentionsPage() {
   const searchParams = useSearchParams();
 
   const selectedBranchId = userInfo?.selectedBranch?.id || undefined;
-  const branchFilter = selectedBranchId && selectedBranchId > 0 ? selectedBranchId : undefined;
+  const branchFilter = hasId(selectedBranchId) ? selectedBranchId : undefined;
 
   const today = React.useMemo(() => {
     const d = new Date();

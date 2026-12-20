@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nullableIdSchema } from "@/lib/ids";
 import { ProductUnitType } from "@/app/[empresa]/dashboard/inventory/_enums/product-unit-type";
 import { GroomingStatus } from "../enums/grooming-status";
 
@@ -6,10 +7,10 @@ export interface GroomingSessionListParams {
   page?: number;
   size?: number;
   statuses?: GroomingStatus[];
-  branchId?: number;
-  animalId?: number;
-  attentionId?: number;
-  assignedProfessionalId?: number;
+  branchId?: string;
+  animalId?: string;
+  attentionId?: string;
+  assignedProfessionalId?: string;
   startDate?: string;
   endDate?: string;
 }
@@ -25,19 +26,14 @@ const nullableNumber = z.preprocess(
   z.number({ invalid_type_error: "El valor debe ser un número." }).optional().nullable()
 );
 
-const nullableInt = z.preprocess(
-  (value) => (value === "" || value === undefined ? undefined : Number(value)),
-  z.number({ invalid_type_error: "El valor debe ser un número." }).int().optional().nullable()
-);
-
 export const createGroomingSessionSchema = z.object({
   attentionId: z
-    .number({ required_error: "Debes seleccionar una atención." })
-    .int()
+    .string({ required_error: "Debes seleccionar una atención." })
+    
     .min(1, "Debes seleccionar una atención."),
   startedAt: z.string({ required_error: "La hora de inicio es obligatoria." }).min(1, "La hora de inicio es obligatoria."),
   finishedAt: z.string().optional().nullable(),
-  assignedProfessionalId: nullableInt,
+  assignedProfessionalId: nullableIdSchema,
   chargedPrice: nullableNumber,
   behaviorNotes: nullableString,
   clinicalObservations: nullableString,
@@ -57,7 +53,7 @@ export const updateGroomingSessionSchema = z.object({
   status: z.nativeEnum(GroomingStatus).optional().nullable(),
   startedAt: z.string().optional().nullable(),
   finishedAt: z.string().optional().nullable(),
-  assignedProfessionalId: nullableInt,
+  assignedProfessionalId: nullableIdSchema,
   chargedPrice: nullableNumber,
   behaviorNotes: nullableString,
   clinicalObservations: nullableString,
@@ -67,7 +63,7 @@ export type UpdateGroomingSessionRequest = z.infer<typeof updateGroomingSessionS
 
 export const addGroomingMaterialSchema = z
   .object({
-    productId: nullableInt,
+    productId: nullableIdSchema,
     unregisteredProductName: nullableString,
     quantity: z.preprocess(
       (value) => (value === "" || value === undefined ? undefined : Number(value)),

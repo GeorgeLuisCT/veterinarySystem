@@ -55,7 +55,7 @@ export function ProductItemForm({
 }: ProductItemFormProps) {
   const { toast } = useToast();
 
-  const [selectedProduct, setSelectedProduct] = useState<{ id: number; name: string; sku?: string } | null>(
+  const [selectedProduct, setSelectedProduct] = useState<{ id: string; name: string; sku?: string } | null>(
     value ? { id: value.productId, name: value.productName ?? "", sku: value.sku || undefined } : null
   );
   const [selectedProductId, setSelectedProductId] = useState<string>(value ? String(value.productId) : "");
@@ -183,7 +183,7 @@ export function ProductItemForm({
           value={selectedProductId}
           onValueChange={(v) => {
             setSelectedProductId(v);
-            const id = v ? parseInt(v) : undefined;
+            const id = v || undefined;
             const found = productOptions.find((p) => p.id === id) || (selectedProduct && selectedProduct.id === id ? selectedProduct : null);
             setSelectedProduct(found ?? null);
           }}

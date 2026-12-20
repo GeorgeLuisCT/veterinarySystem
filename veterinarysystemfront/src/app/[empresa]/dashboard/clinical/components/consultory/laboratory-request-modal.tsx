@@ -22,7 +22,7 @@ import LaboratoryService from "../../../branche/services/laboratory-service";
 import { useUser } from "@/context/user-context";
 import { PlusCircle, Trash2 } from "lucide-react";
 
-type CommonProps = { id: number; onClose: () => void; onAdded: (data: ClinicalAttentionDetailResponse) => void };
+type CommonProps = { id: string; onClose: () => void; onAdded: (data: ClinicalAttentionDetailResponse) => void };
 
 export function LaboratoryRequestModal({ id, onClose, onAdded }: CommonProps) {
     const { userInfo } = useUser();
@@ -76,10 +76,10 @@ export function LaboratoryRequestModal({ id, onClose, onAdded }: CommonProps) {
     // al elegir prueba: llena testId, unitPrice usando getById y guarda el nombre
     const handleSelectTest = async (rowIndex: number, value?: string) => {
         if (!value) {
-            form.setValue(`items.${rowIndex}.testId`, undefined as unknown as number, { shouldValidate: true });
+            form.setValue(`items.${rowIndex}.testId`, undefined as unknown as string, { shouldValidate: true });
             return;
         }
-        const id = Number(value);
+        const id = value;
         try {
             const detail = await LaboratoryTestService.getById(id);
             form.setValue(`items.${rowIndex}.testId`, id, { shouldValidate: true });
@@ -95,7 +95,7 @@ export function LaboratoryRequestModal({ id, onClose, onAdded }: CommonProps) {
 
     const addEmptyRow = () => {
         append({
-            testId: undefined as unknown as number,
+            testId: undefined as unknown as string,
             unitPrice: 0,
             quantity: 1,
             notes: null,
@@ -153,7 +153,7 @@ export function LaboratoryRequestModal({ id, onClose, onAdded }: CommonProps) {
                                                 label="Laboratorio *"
                                                 options={laboratoryOptions}
                                                 value={field.value ? String(field.value) : ""}
-                                                onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                                                onValueChange={(v) => field.onChange(v || undefined)}
                                             />
                                         </div>
                                     </FormControl>

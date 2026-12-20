@@ -3,7 +3,7 @@ import { InventoryProductSummary } from "./inventory-product-summary";
 import { ProductBatchSummaryResponse } from "./product-batch-response";
 
 export interface InventoryMovementProductResponse {
-  id: number;
+  id: string;
   product: InventoryProductSummary;
   batch?: ProductBatchSummaryResponse | null;
   quantity: number;

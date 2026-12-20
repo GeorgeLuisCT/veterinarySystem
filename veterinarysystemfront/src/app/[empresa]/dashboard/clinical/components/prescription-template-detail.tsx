@@ -13,7 +13,7 @@ import { FrequencyUnitLabels } from "../enums/frequency-unit";
 import { TimeUnit } from "@/enums/time-unit";
 
 interface PrescriptionTemplateDetailProps {
-  templateId: number;
+  templateId: string;
 }
 
 const timeUnitLabels: Record<TimeUnit, string> = {

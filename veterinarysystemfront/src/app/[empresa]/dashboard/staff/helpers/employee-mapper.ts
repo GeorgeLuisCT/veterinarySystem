@@ -11,7 +11,7 @@ import type {
     };
   }
   
-  export function mapToUpdateRequest(form: EmployeeRequest, id: number): EmployeeUpdateRequest {
+  export function mapToUpdateRequest(form: EmployeeRequest, id: string): EmployeeUpdateRequest {
     return {
       ...form,
       id,

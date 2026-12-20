@@ -1,7 +1,7 @@
 import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 
 export type UserInfo = {
-    userId: number;
+    userId: string;
     /** Correo con el que inicia sesión (puede diferir del correo de contacto del empleado). */
   loginEmail: string;
     /** Códigos de rol (los de fábrica empiezan por ROLE_; los propios de la clínica por ROLE_X_). */
@@ -9,13 +9,13 @@ export type UserInfo = {
     /** Permisos efectivos (unión de los de sus roles): con esto se muestra u oculta cada pantalla y acción. */
     permissions: string[];
     selectedBranch: BranchResponse;
-    employeeId: number;
+    employeeId: string;
     firstName: string;
     lastName: string;
     email: string;
     phoneNumber: string;
     burden: string;
-    companyId: number;
+    companyId: string;
     companyName: string;
     industry: string;
     branches: BranchResponse[];

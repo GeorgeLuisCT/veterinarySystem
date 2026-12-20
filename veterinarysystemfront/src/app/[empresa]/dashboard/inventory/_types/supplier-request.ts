@@ -16,12 +16,12 @@ export const baseSupplierSchema = z.object({
 export const supplierCreateSchema = baseSupplierSchema;
 
 export const supplierUpdateSchema = baseSupplierSchema.extend({
-  id: z.number({ required_error: "El ID del proveedor es obligatorio" }),
+  id: z.string({ required_error: "El ID del proveedor es obligatorio" }),
 });
 
 export type SupplierCreateRequest = z.infer<typeof supplierCreateSchema>;
 export type SupplierUpdateRequest = z.infer<typeof supplierUpdateSchema>;
 
 export type SupplierRequest = z.infer<typeof baseSupplierSchema> & {
-  id?: number;
+  id?: string;
 };

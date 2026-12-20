@@ -3,7 +3,7 @@ import { BranchStateResponse } from "../../branche/types/branch-state-response";
 import { ClinicalServiceCategory } from "../enums/clinical-service-category";
 
 export interface ClinicalServiceSummaryResponse {
-  id: number;
+  id: string;
   name: string;
   description?: string | null;
   clinicalServiceCategory: ClinicalServiceCategory;
@@ -26,13 +26,13 @@ export interface ClinicalServiceListParams {
 }
 
 export interface ClinicalServiceRequiredProductResponse {
-  id: number;
+  id: string;
   name: string;
   sku: string;
 }
 
 export interface ClinicalServiceQuickSearchResponse {
-  id: number;
+  id: string;
   name: string;
   clinicalServiceCategory: ClinicalServiceCategory;
   price: number | null;

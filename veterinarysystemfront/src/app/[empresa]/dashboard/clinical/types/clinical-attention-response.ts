@@ -12,21 +12,21 @@ import { LabRequestStatus } from "../enums/lab-request-status";
 
 
 export interface ClinicalAttentionSummaryResponse {
-  id: number;
+  id: string;
   version: number;
-  attentionId: number;
+  attentionId: string;
   status: ClinicalAttentionStatus;
   visitDate: string;
   animalBasicResponse: AnimalBasicResponse;
   clinicalServiceName: string;
   branch: BranchResponse;
-  attendingEmployeeId: number | null;
+  attendingEmployeeId: string | null;
   attendingEmployeeFullName: string | null;
 }
 
 export interface MedicationAdministrationResponse {
-  id: number;
-  productId: number;
+  id: string;
+  productId: string;
   productName: string;
   administeredAt: string;
   doseAmount: number | null;
@@ -34,13 +34,13 @@ export interface MedicationAdministrationResponse {
   route: AdministrationRoute | null;
   frequencyValue: number | null;
   frequencyUnit: FrequencyUnit | null;
-  administeredByEmployeeId: number | null;
+  administeredByEmployeeId: string | null;
   administeredByEmployeeFullName: string | null;
   notes: string | null;
 }
 
 export interface ClinicalServiceProductResponse {
-  id: number;
+  id: string;
   product: ProductSummaryResponse;
   dose: number;
   unit: ProductUnitType;
@@ -49,8 +49,8 @@ export interface ClinicalServiceProductResponse {
 
 
 export interface ClinicalServiceItemResponse {
-  id: number;
-  clinicalServiceId: number;
+  id: string;
+  clinicalServiceId: string;
   clinicalServiceName: string;
   clinicalServiceCategory: ClinicalServiceCategory;
   products: ClinicalServiceProductResponse[];
@@ -61,7 +61,7 @@ export interface ClinicalServiceItemResponse {
 }
 
 export interface LaboratoryRequestItemResponse {
-  id: number;
+  id: string;
   testName: string;
   sampleType: string | null;
   unitPrice: number;
@@ -71,10 +71,10 @@ export interface LaboratoryRequestItemResponse {
 }
 
 export interface LaboratoryRequestResponse {
-  id: number;
-  laboratoryId: number;
+  id: string;
+  laboratoryId: string;
   laboratoryName: string;
-  requestingEmployeeId: number | null;
+  requestingEmployeeId: string | null;
   requestingEmployeeFullName: string | null;
   status: LabRequestStatus;
   createdAt: string;
@@ -83,28 +83,28 @@ export interface LaboratoryRequestResponse {
 }
 
 export interface SurgicalOrderResponse {
-  id: number;
-  animalId: number;
+  id: string;
+  animalId: string;
   animalName: string;
   operationRoomName: string | null;
-  operationRoomId: number | null;
-  recommendedServiceId: number | null;
+  operationRoomId: string | null;
+  recommendedServiceId: string | null;
   recommendedServiceName: string | null;
-  requestedById: number;
+  requestedById: string;
   requestedByFullName: string;
   status: SurgicalOrderStatus;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
-  scheduledAppointmentId: number | null;
+  scheduledAppointmentId: string | null;
   scheduledAppointmentStart: string | null;
 }
 
 
 export interface ClinicalAttentionDetailResponse {
-  id: number;
+  id: string;
   version: number;
-  attentionId: number | null;
+  attentionId: string | null;
   status: ClinicalAttentionStatus;
   visitDate: string;
   subjective: string | null;
@@ -124,7 +124,7 @@ export interface ClinicalAttentionDetailResponse {
 }
 
 export interface ClinicalAttentionPatchResponse {
-  id: number;
+  id: string;
   version: number;
   status: ClinicalAttentionStatus;
   updated: Record<string, unknown>;
@@ -138,8 +138,8 @@ export interface ClinicalAttentionStatusGroupResponse {
 
 
 export interface ClinicalAttentionCreatedResponse {
-  animalId: number;
-  attentionId: number;
-  clinicalAttentionId: number;
+  animalId: string;
+  attentionId: string;
+  clinicalAttentionId: string;
   status: ClinicalAttentionStatus;
 }

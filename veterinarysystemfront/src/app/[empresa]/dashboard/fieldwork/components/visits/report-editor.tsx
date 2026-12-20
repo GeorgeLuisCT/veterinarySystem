@@ -18,7 +18,7 @@ const FIELD_LABELS: Record<FieldKey, string> = {
 };
 
 type Props = {
-  visitId: number;
+  visitId: string;
   report: FieldVisitReportResponse | null;
   onReportUpdated: (report: FieldVisitReportResponse) => void;
 };

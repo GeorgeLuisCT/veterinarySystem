@@ -47,13 +47,13 @@ export function ClinicalHistorySection({
     setHistory(null);
     setHistoryFeedback(null);
     const payload: LookupContext = {
-      documentTypeId: Number(values.documentTypeId),
+      documentTypeId: values.documentTypeId,
       documentNumber: values.documentNumber.trim(),
     };
     await onLookupAnimals(payload);
   };
 
-  const handleViewHistory = async (animalId: number) => {
+  const handleViewHistory = async (animalId: string) => {
     if (!lookupContext) {
       setHistoryFeedback({
         tone: "error",

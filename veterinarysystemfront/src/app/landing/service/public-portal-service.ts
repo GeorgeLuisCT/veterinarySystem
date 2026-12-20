@@ -17,7 +17,7 @@ export const PublicPortalService = {
   },
 
   findAnimals: async (
-    documentTypeId: number,
+    documentTypeId: string,
     documentNumber: string,
   ): Promise<PublicAnimalSummary[]> => {
     const response = await api.get<PublicAnimalSummary[]>(
@@ -33,9 +33,9 @@ export const PublicPortalService = {
   },
 
   getClinicalHistory: async (params: {
-    documentTypeId: number;
+    documentTypeId: string;
     documentNumber: string;
-    animalId: number;
+    animalId: string;
   }): Promise<ClinicalHistoryDetailResponse> => {
     const response = await api.get<ClinicalHistoryDetailResponse>(
       "/public/clinical-history",

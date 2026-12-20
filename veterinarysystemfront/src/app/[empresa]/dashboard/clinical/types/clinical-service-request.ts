@@ -40,8 +40,7 @@ const clinicalServiceBaseSchema = z.object({
   requiredProductIds: z
     .array(
       z
-        .number({ required_error: "Debe seleccionar un producto válido.", invalid_type_error: "Debe seleccionar un producto válido." })
-        .int("El producto seleccionado no es válido.")
+        .string({ required_error: "Debe seleccionar un producto válido.", invalid_type_error: "Debe seleccionar un producto válido." })
         .min(1, "El producto seleccionado no es válido.")
     )
     .optional()

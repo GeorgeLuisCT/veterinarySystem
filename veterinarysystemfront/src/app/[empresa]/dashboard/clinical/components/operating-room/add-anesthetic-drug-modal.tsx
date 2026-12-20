@@ -27,7 +27,7 @@ import { ProductQuickSearchResponse } from "@/app/[empresa]/dashboard/inventory/
 type Option = { value: string; label: string };
 
 interface AddAnestheticDrugModalProps {
-  reportId: number;
+  reportId: string;
   open: boolean;
   onClose: () => void;
   onAdded: (detail: SurgicalReportDetailResponse) => void;
@@ -119,7 +119,7 @@ export function AddAnestheticDrugModal({ reportId, open, onClose, onAdded }: Add
                           options={productOptions}
                           onSearch={handleSearchProducts}
                           value={field.value ? String(field.value) : ""}
-                          onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                          onValueChange={(v) => field.onChange(v || undefined)}
                         />
                       </FormControl>
                       <p className="text-xs text-muted-foreground">Escribe al menos 2 caracteres para buscar.</p>

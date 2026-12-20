@@ -11,7 +11,7 @@ import { TimeUnit } from "@/enums/time-unit";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
 interface ClinicalServiceDetailProps {
-  serviceId: number;
+  serviceId: string;
 }
 
 const timeUnitLabel: Record<TimeUnit, string> = {

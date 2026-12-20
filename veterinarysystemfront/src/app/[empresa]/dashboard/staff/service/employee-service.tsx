@@ -13,17 +13,17 @@ interface EmployeeQueryParams {
   page?: number;
   size?: number;
   active: boolean;
-  branchId?: number;
+  branchId?: string;
 }
 
 interface EmployeeSearchParams {
   name: string;
-  branchId?: number;
+  branchId?: string;
 }
 
 interface IdBranchParams {
-  id: number;
-  branchId?: number;
+  id: string;
+  branchId?: string;
 }
 
 export const EmployeeService = {
@@ -47,7 +47,7 @@ export const EmployeeService = {
     return response.data;
   },
 
-  getEmployee: async (id: number): Promise<EmployeeResponse> => {
+  getEmployee: async (id: string): Promise<EmployeeResponse> => {
     const response = await api.get<EmployeeResponse>(
       `/employees/get?id=${id}`
     );
@@ -76,7 +76,7 @@ export const EmployeeService = {
 
   searchEmployees: async (
     name: string,
-    branchId?: number
+    branchId?: string
   ): Promise<EmployeeQuickSearchResponse[]> => {
     const params: EmployeeSearchParams = { name };
     if (branchId !== undefined) params.branchId = branchId;
@@ -89,8 +89,8 @@ export const EmployeeService = {
   },
 
   softDeleteEmployee: async (
-    id: number,
-    branchId?: number
+    id: string,
+    branchId?: string
   ): Promise<{ message: string }> => {
     const params: IdBranchParams = { id };
     if (branchId !== undefined) params.branchId = branchId;
@@ -103,7 +103,7 @@ export const EmployeeService = {
   },
 
   hardDeleteEmployee: async (
-    id: number
+    id: string
   ): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>(
       `/employees/hard-delete?id=${id}`
@@ -112,8 +112,8 @@ export const EmployeeService = {
   },
 
   restoreEmployee: async (
-    id: number,
-    branchId?: number
+    id: string,
+    branchId?: string
   ): Promise<EmployeeSummaryResponse> => {
     const params: IdBranchParams = { id };
     if (branchId !== undefined) params.branchId = branchId;

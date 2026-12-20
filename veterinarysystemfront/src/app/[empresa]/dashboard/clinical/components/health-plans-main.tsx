@@ -38,7 +38,7 @@ export function HealthPlansMain() {
 
   const [activeModal, setActiveModal] = React.useState<ActiveModal>(null);
   const [planForEdit, setPlanForEdit] = React.useState<HealthPlanResponse | null>(null);
-  const [planDeleteId, setPlanDeleteId] = React.useState<number | null>(null);
+  const [planDeleteId, setPlanDeleteId] = React.useState<string | null>(null);
   const [planPendingDelete, setPlanPendingDelete] = React.useState<HealthPlanResponse | null>(null);
 
   const fetchData = React.useCallback(async () => {

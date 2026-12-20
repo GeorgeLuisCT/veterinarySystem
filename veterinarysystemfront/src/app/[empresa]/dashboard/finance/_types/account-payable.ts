@@ -7,8 +7,8 @@ export enum AccountPayableStatus {
 }
 
 export interface AccountPayableSummary {
-  id: number;
-  supplierId?: number | null;
+  id: string;
+  supplierId?: string | null;
   supplierName?: string | null;
   description: string;
   issueDateTime: string;
@@ -18,10 +18,10 @@ export interface AccountPayableSummary {
 }
 
 export interface AccountPayablePaymentResponse {
-  id: number;
+  id: string;
   amount: number;
   paymentDateTime: string;
-  treasuryAccountId: number;
+  treasuryAccountId: string;
   treasuryAccountName?: string | null;
   notes?: string | null;
 }

@@ -13,7 +13,7 @@ export default function VehicleInventoryCard({
   vehicleId,
   refreshKey,
 }: {
-  vehicleId: number | null;
+  vehicleId: string | null;
   refreshKey?: number;
 }) {
   const [pageIndex, setPageIndex] = React.useState(0);

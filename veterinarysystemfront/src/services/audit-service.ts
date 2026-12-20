@@ -11,8 +11,8 @@ export interface AuditLogEntry {
   entityType: string;
   entityId: string | null;
   summary: string;
-  branchId: number | null;
-  actorUserId: number | null;
+  branchId: string | null;
+  actorUserId: string | null;
   actorEmail: string | null;
   impersonatedBy: string | null;
   ip: string | null;

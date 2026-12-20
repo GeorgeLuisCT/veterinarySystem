@@ -110,7 +110,7 @@ export default function AccountPayableCreateDialog({ open, onOpenChange, onSubmi
                       id="supplierId"
                       label={supplierLoading ? "Proveedor (buscando…)" : "Proveedor (Opcional)"}
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                      onValueChange={(v) => field.onChange(v || undefined)}
                       options={selectOptions}
                       onSearch={handleSearchSuppliers}
                       emptyMessage="Sin resultados"

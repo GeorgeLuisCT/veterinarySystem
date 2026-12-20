@@ -2,13 +2,13 @@ import { LabUnit } from "../enums/lab-unit";
 import { LabValueType } from "../enums/lab-value-type";
 
 export interface LaboratoryStateResponse {
-    laboratoryId: number;
+    laboratoryId: string;
     laboratoryName: string;
     active: boolean;
 }
 
 export interface LaboratoryTestSummaryResponse {
-    id: number;
+    id: string;
     code: string;
     name: string;
     price: number;
@@ -22,7 +22,7 @@ export interface LaboratoryTestResponse extends LaboratoryTestSummaryResponse {
 }
 
 export interface LaboratoryTestParameterResponse {
-    id: number;
+    id: string;
     name: string;
     valueType: LabValueType;
     unit: LabUnit;
@@ -37,11 +37,11 @@ export interface LaboratoryTestListParams {
     page?: number;
     size?: number;
     q?: string;
-    laboratoryId?: number;
+    laboratoryId?: string;
 }
 
 export interface LaboratoryTestQuickSearchResponse {
-    id: number;
+    id: string;
     code: string;
     name: string;
     price: number;

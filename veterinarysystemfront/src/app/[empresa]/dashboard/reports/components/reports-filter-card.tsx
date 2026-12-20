@@ -71,7 +71,7 @@ export function ReportsFilterCard({
               onChange={(next) =>
                 onFiltersChange({
                   ...filters,
-                  branchIds: next as number[],
+                  branchIds: next as string[],
                 })
               }
               placeholder="Todas las sucursales"

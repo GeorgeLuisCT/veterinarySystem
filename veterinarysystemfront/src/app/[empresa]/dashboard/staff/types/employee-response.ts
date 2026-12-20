@@ -1,7 +1,7 @@
 import { EmployeeBranchResponse } from "./employee-branch-response";
 
 export interface EmployeeResponse {
-    id: number;
+    id: string;
     firstName: string;
     lastName: string;
     email: string;

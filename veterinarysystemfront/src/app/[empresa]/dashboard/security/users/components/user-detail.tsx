@@ -16,7 +16,7 @@ import UserService from "../service/users-service";
 import { UserDetailResponse } from "../types/user-detail-response";
 
 type Props = {
-  userId: number;
+  userId: string;
 };
 
 export function UserDetail({ userId }: Props) {

@@ -3,20 +3,20 @@ import { FieldTaskStatus } from '../enums/field-task-status';
 import { FieldVisitStatus } from '../enums/field-visit-status';
 
 export interface FieldTaskSummaryResponse {
-  id: number;
+  id: string;
   title: string;
-  farmId?: number | null;
+  farmId?: string | null;
   farmName?: string | null;
-  zoneId?: number | null;
+  zoneId?: string | null;
   zoneName?: string | null;
   priority: FieldTaskPriority;
   status: FieldTaskStatus;
-  assignedToId?: number | null;
+  assignedToId?: string | null;
   assignedToName?: string | null;
   dueAt?: string | null;
-  createdFieldVisitId?: number | null;
+  createdFieldVisitId?: string | null;
   createdFieldVisitStatus?: FieldVisitStatus | null;
-  vehicleId?: number | null;
+  vehicleId?: string | null;
   vehicleName?: string | null;
 }
 

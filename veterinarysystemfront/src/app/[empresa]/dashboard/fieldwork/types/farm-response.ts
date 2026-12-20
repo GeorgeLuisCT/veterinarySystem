@@ -1,9 +1,9 @@
 export interface FarmSummaryResponse {
-  id: number;
+  id: string;
   name: string;
-  customerId?: number | null;
+  customerId?: string | null;
   customerName?: string | null;
-  zoneId?: number | null;
+  zoneId?: string | null;
   zoneName?: string | null;
 }
 
@@ -17,7 +17,7 @@ export interface FarmListParams {
   page?: number;
   size?: number;
   q?: string;
-  customerId?: number;
-  zoneId?: number;
+  customerId?: string;
+  zoneId?: string;
 }
 

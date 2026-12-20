@@ -102,7 +102,7 @@ export default function ExpenseDialog({ open, onOpenChange, onSubmit }: Props) {
                                             id="treasuryAccountId"
                                             label={loadingAccounts ? "Cuenta (cargando…)" : "Cuenta"}
                                             value={field.value ? String(field.value) : ""}
-                                            onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                                            onValueChange={(v) => field.onChange(v || undefined)}
                                             options={accounts.map((a) => ({ value: String(a.id), label: a.name }))}
                                             emptyMessage="Sin cuentas"
                                             disabled={loadingAccounts}

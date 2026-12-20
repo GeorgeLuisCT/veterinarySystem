@@ -19,7 +19,7 @@ import CageService from "@/app/[empresa]/dashboard/clinical/service/cage-service
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (deletedCageId: number) => void;
+  onSuccess: (deletedCageId: string) => void;
   cageToDelete: CageResponse | null;
 }
 

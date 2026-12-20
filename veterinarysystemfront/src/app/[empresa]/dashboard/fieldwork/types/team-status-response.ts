@@ -1,13 +1,13 @@
 import { FieldTeamStatus } from '../enums/field-team-status';
 
 export interface TeamStatusResponse {
-  employeeId: number;
+  employeeId: string;
   employeeName: string;
   status: FieldTeamStatus;
-  currentVisitId?: number | null;
-  currentVisitFarmId?: number | null;
+  currentVisitId?: string | null;
+  currentVisitFarmId?: string | null;
   currentVisitFarmName?: string | null;
-  currentVisitZoneId?: number | null;
+  currentVisitZoneId?: string | null;
   currentVisitZoneName?: string | null;
   locationText?: string | null;
   gpsCoordinates?: string | null;

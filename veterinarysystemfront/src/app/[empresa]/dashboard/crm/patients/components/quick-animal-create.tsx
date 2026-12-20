@@ -13,7 +13,7 @@ import AnimalService from "../service/animal-service";
 import { AnimalSpecies, AnimalSpeciesLabels, AnimalSpeciesOptions } from "../enums/animal-species";
 
 export type QuickCreatedAnimal = {
-  id: number;
+  id: string;
   name: string;
   ownerName: string;
   species: AnimalSpecies;
@@ -62,7 +62,7 @@ export function QuickAnimalCreate({ idPrefix, initialName = "", onCreated, onBac
       const created = await AnimalService.createAnimal({
         name: name.trim(),
         species: species as AnimalSpecies,
-        ownerId: Number(ownerId),
+        ownerId,
         birthDate: birthDate.slice(0, 10),
         breed: breed.trim() || undefined,
       });

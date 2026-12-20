@@ -11,7 +11,7 @@ import { LabRequestStatus } from "../../enums/lab-request-status";
 import { toneBorderLeft, type StatusTone } from "@/components/page/status-tone";
 
 export type LaboratoryCardData = {
-    id: number;
+    id: string;
     animalName: string;
     species?: keyof typeof AnimalSpeciesDetails | string | null | undefined;
     breed?: string | null | undefined;

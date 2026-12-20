@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -63,7 +64,7 @@ const categoryFieldConfig: Record<ClinicalServiceCategory, CategoryFieldConfig> 
 
 interface ClinicalServiceFormProps {
   setOpen: (open: boolean) => void;
-  serviceId?: number;
+  serviceId?: string;
   onSuccess?: (service: ClinicalServiceResponse) => void;
 }
 
@@ -77,7 +78,7 @@ export function ClinicalServiceForm({ setOpen, serviceId, onSuccess }: ClinicalS
   const [productResults, setProductResults] = React.useState<ProductQuickSearchResponse[]>([]);
   const [productSearching, setProductSearching] = React.useState(false);
   const [selectedProducts, setSelectedProducts] = React.useState<
-    Array<{ id: number; label: string }>
+    Array<{ id: string; label: string }>
   >([]);
   const productSearchTimeoutRef = React.useRef<number | null>(null);
   
@@ -110,7 +111,7 @@ export function ClinicalServiceForm({ setOpen, serviceId, onSuccess }: ClinicalS
           serviceId ? ClinicalServiceService.getById(serviceId) : Promise.resolve(undefined),
         ]);
 
-        const selectedBranchId = userInfo?.selectedBranch?.id ?? 0;
+        const selectedBranchId = userInfo?.selectedBranch?.id ?? "";
         const branchesFromService = new Map(
           serviceData?.branches?.map((branch) => [branch.branchId, branch]) ?? []
         );
@@ -229,7 +230,7 @@ export function ClinicalServiceForm({ setOpen, serviceId, onSuccess }: ClinicalS
   }, [currentConfig.showReminder, form]);
 
   const handleBranchToggle = React.useCallback(
-    (branchId: number, active: boolean) => {
+    (branchId: string, active: boolean) => {
       setBranches((prev) => {
         const updated = prev.map((branch) =>
           branch.id === branchId ? { ...branch, active } : branch
@@ -309,7 +310,7 @@ export function ClinicalServiceForm({ setOpen, serviceId, onSuccess }: ClinicalS
   );
 
   const handleRemoveProduct = React.useCallback(
-    (productId: number) => {
+    (productId: string) => {
       const nextSelected = selectedProducts.filter((item) => item.id !== productId);
       setSelectedProducts(nextSelected);
       form.setValue(
@@ -342,10 +343,10 @@ export function ClinicalServiceForm({ setOpen, serviceId, onSuccess }: ClinicalS
       productSearchTimeoutRef.current = window.setTimeout(async () => {
         try {
           setProductSearching(true);
-          const branchId = userInfo?.selectedBranch?.id ?? 0;
+          const branchId = userInfo?.selectedBranch?.id ?? "";
           const results = await ProductService.searchProducts(
             trimmed,
-            branchId > 0 ? branchId : undefined
+            hasId(branchId) ? branchId : undefined
           );
           const filtered = results.filter(
             (result) => !selectedProducts.some((item) => item.id === result.id)

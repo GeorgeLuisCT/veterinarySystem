@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const expenseSchema = z.object({
-  treasuryAccountId: z.number({ required_error: "Selecciona una cuenta" }),
+  treasuryAccountId: z.string({ required_error: "Selecciona una cuenta" }),
   description: z.string().trim().min(1, "La descripción es obligatoria"),
   amount: z
     .number({ required_error: "Ingresa el monto" })

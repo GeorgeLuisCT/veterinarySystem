@@ -90,7 +90,7 @@ export function PurchaseForm({
                     id="branchId"
                     label="Sucursal *"
                     value={field.value != null ? String(field.value) : ""}
-                    onValueChange={(v) => field.onChange(v ? parseInt(v) : undefined)}
+                    onValueChange={(v) => field.onChange(v || undefined)}
                     options={branchOptions.map((b) => ({
                       value: String(b.id),
                       label: b.name,
@@ -131,7 +131,7 @@ export function PurchaseForm({
                     label={supplierLoading ? "Proveedor (buscando...)" : "Proveedor *"}
                     value={field.value != null ? String(field.value) : ""}
                     onValueChange={(v) => {
-                      const id = v ? parseInt(v) : undefined;
+                      const id = v || undefined;
                       field.onChange(id);
                       const found =
                         supplierOptions.find((s) => s.id === id) ??
@@ -216,7 +216,7 @@ export function PurchaseForm({
                         id="paymentTreasuryAccountId"
                         label="Cuenta de tesorería"
                         value={field.value != null ? String(field.value) : ""}
-                        onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
+                        onValueChange={(value) => field.onChange(value || undefined)}
                         options={treasuryAccounts.map((account) => ({
                           value: String(account.id),
                           label: account.name,

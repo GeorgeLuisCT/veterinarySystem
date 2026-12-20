@@ -23,7 +23,7 @@ interface ClinicalAppointmentTabProps {
   hasFixedBranch: boolean;
   branchOptions: Option[];
   branchesLoading: boolean;
-  syncBranchBetweenForms: (value: number, source: "clinical" | "grooming" | "surgical") => void;
+  syncBranchBetweenForms: (value: string, source: "clinical" | "grooming" | "surgical") => void;
   animalOptions: Option[];
   onSearchAnimals: (query: string) => void;
   onRequestCreateAnimal: (query: string) => void;
@@ -151,7 +151,7 @@ export function ClinicalAppointmentTab({
                         label="Sucursal"
                         value={field.value ? String(field.value) : ""}
                         onValueChange={(value) => {
-                          const numericValue = Number(value);
+                          const numericValue = value;
                           field.onChange(numericValue);
                           syncBranchBetweenForms(numericValue, "clinical");
                         }}
@@ -205,7 +205,7 @@ export function ClinicalAppointmentTab({
                       id="clinical-serviceId"
                       label="Servicio clínico"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(value) => field.onChange(Number(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={serviceOptions.map((service) => ({
                         value: String(service.id),
                         label: service.label,
@@ -230,7 +230,7 @@ export function ClinicalAppointmentTab({
                       id="clinical-veterinarianId"
                       label="Veterinario responsable"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(value) => field.onChange(Number(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={veterinarianOptions.map((employee) => ({
                         value: String(employee.id),
                         label: employee.label,

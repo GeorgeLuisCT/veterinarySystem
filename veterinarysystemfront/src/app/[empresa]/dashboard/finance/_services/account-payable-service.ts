@@ -9,13 +9,13 @@ import {
 export interface AccountPayableListParams {
   search?: string;
   status?: AccountPayableStatus;
-  supplierId?: number;
+  supplierId?: string;
   page?: number;
   size?: number;
 }
 
 export interface CreateAccountPayablePayload {
-  supplierId?: number;
+  supplierId?: string;
   description: string;
   issueDateTime: string;
   totalAmount: number;
@@ -23,7 +23,7 @@ export interface CreateAccountPayablePayload {
 
 export interface RegisterPaymentPayload {
   amount: number;
-  treasuryAccountId: number;
+  treasuryAccountId: string;
   paymentDate?: string;
   notes?: string;
 }
@@ -34,7 +34,7 @@ const AccountPayableService = {
     return response.data;
   },
 
-  async getDetail(id: number): Promise<AccountPayableDetail> {
+  async getDetail(id: string): Promise<AccountPayableDetail> {
     const response = await api.get<AccountPayableDetail>(`/accounts-payable/${id}`);
     return response.data;
   },
@@ -44,7 +44,7 @@ const AccountPayableService = {
     return response.data;
   },
 
-  async registerPayment(id: number, payload: RegisterPaymentPayload): Promise<AccountPayableDetail> {
+  async registerPayment(id: string, payload: RegisterPaymentPayload): Promise<AccountPayableDetail> {
     const response = await api.post<AccountPayableDetail>(`/accounts-payable/${id}/payments`, payload);
     return response.data;
   },

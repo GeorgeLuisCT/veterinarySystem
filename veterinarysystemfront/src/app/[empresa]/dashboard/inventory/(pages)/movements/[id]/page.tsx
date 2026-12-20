@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/lib/navigation";
@@ -47,9 +48,7 @@ export default function MovementDetailPage() {
   const goBack = () => router.push(RETURN_PATH);
 
   const movementId = useMemo(() => {
-    const raw = (params?.id ?? "") as string | string[];
-    const idStr = Array.isArray(raw) ? raw[0] : raw;
-    return Number(idStr);
+    return routeId(params?.id) ?? "";
   }, [params]);
 
   const [movement, setMovement] = useState<InventoryMovementResponse | null>(null);
@@ -69,7 +68,7 @@ export default function MovementDetailPage() {
   };
 
   useEffect(() => {
-    if (!Number.isFinite(movementId)) return;
+    if (!movementId) return;
     fetchData();
   }, [movementId]);
 

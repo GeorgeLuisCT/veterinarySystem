@@ -56,7 +56,7 @@ export const AttentionService = {
     return response.data;
   },
 
-  getById: async (id: number): Promise<AttentionResponse> => {
+  getById: async (id: string): Promise<AttentionResponse> => {
     const response = await api.get<AttentionResponse>(`/attentions/${id}`);
     return response.data;
   },
@@ -74,7 +74,7 @@ export const AttentionService = {
   },
 
   updateStatus: async (
-    id: number,
+    id: string,
     data: UpdateAttentionStatusRequest
   ): Promise<AttentionResponse> => {
     const response = await api.patch<AttentionResponse>(`/attentions/${id}/status`, data);
@@ -82,7 +82,7 @@ export const AttentionService = {
   },
 
   updateAttendingEmployee: async (
-    id: number,
+    id: string,
     data: UpdateAttentionAttendingEmployeeRequest
   ): Promise<AttentionResponse> => {
     const response = await api.patch<AttentionResponse>(
@@ -92,7 +92,7 @@ export const AttentionService = {
     return response.data;
   },
 
-  delete: async (id: number): Promise<void> => {
+  delete: async (id: string): Promise<void> => {
     await api.delete(`/attentions/${id}`);
   },
 };

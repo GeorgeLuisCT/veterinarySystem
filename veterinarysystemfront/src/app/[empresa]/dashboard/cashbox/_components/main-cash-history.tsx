@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import DataTable, { Action } from "@/components/data-table";
 import { ColumnDef } from "@tanstack/react-table";
@@ -41,7 +42,7 @@ export default function MainCashHistory() {
 
   const selectedBranchId = userInfo?.selectedBranch?.id;
   const normalizedBranchId =
-    selectedBranchId && selectedBranchId !== 0 ? selectedBranchId : undefined;
+    hasId(selectedBranchId) ? selectedBranchId : undefined;
 
   const [loading, setLoading] = useState(false);
 

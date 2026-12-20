@@ -2,21 +2,21 @@ import { PaymentMethod } from "../../pos/_types/sale-enums";
 import { CashMovementType, CashSessionStatus } from "./cash-session-enums";
 
 export interface CashMovementResponse {
-  id: number;
+  id: string;
   movementType: CashMovementType;
   amount: number;
   reason: string;
-  registeredById?: number;
+  registeredById?: string;
   registeredByName?: string;
   registeredAt: string;
   reference?: string;
 }
 
 export interface CashSessionSummaryResponse {
-  id: number;
-  branchId: number;
+  id: string;
+  branchId: string;
   branchName?: string;
-  cashierId: number;
+  cashierId: string;
   cashierName?: string;
   status: CashSessionStatus;
   openedAt: string;
@@ -32,8 +32,8 @@ export interface CashSessionSummaryResponse {
 }
 
 export interface CashSessionSalePaymentResponse {
-  paymentId: number;
-  saleId: number;
+  paymentId: string;
+  saleId: string;
   paidAt: string;
   paymentMethod: PaymentMethod;
   amountPaid: number;
@@ -51,10 +51,10 @@ export interface CashSessionDetailResponse {
 }
 
 export interface CashSessionHistoryResponse {
-  id: number;
-  branchId: number;
+  id: string;
+  branchId: string;
   branchName?: string;
-  cashierId: number;
+  cashierId: string;
   cashierName?: string;
   openedAt: string;
   closedAt?: string;

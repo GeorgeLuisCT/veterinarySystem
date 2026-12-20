@@ -21,7 +21,7 @@ import CustomerService from '../../crm/customers/service/customer-service';
 
 interface Props {
   setOpen: (open: boolean) => void;
-  farmId?: number;
+  farmId?: string;
   onSuccess?: (farm: FarmResponse) => void;
 }
 
@@ -35,7 +35,7 @@ export default function FarmForm({ setOpen, farmId, onSuccess }: Props) {
   const form = useForm<CreateFarmRequest | UpdateFarmRequest>({
     resolver: zodResolver(schema),
     defaultValues: {
-      customerId: undefined as unknown as number,
+      customerId: undefined as unknown as string,
       name: '',
       zoneId: undefined,
       locationDescription: undefined,
@@ -51,7 +51,7 @@ export default function FarmForm({ setOpen, farmId, onSuccess }: Props) {
       try {
         const data = await FarmService.get(farmId);
         form.reset({
-          customerId: (data.customerId ?? 0) as number,
+          customerId: (data.customerId ?? "") as string,
           name: data.name ?? '',
           zoneId: data.zoneId ?? undefined,
           locationDescription: data.locationDescription ?? undefined,
@@ -121,7 +121,7 @@ export default function FarmForm({ setOpen, farmId, onSuccess }: Props) {
                     id='customerId'
                     label='Cliente'
                     value={String(field.value ?? '')}
-                    onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                    onValueChange={(v) => field.onChange(v || undefined)}
                     options={customerOptions.map((c) => ({ value: String(c.id), label: `${c.name} *(${c.documentNumber})*` }))}
                     onSearch={handleSearchCustomer}
                     emptyMessage='Sin resultados'
@@ -142,7 +142,7 @@ export default function FarmForm({ setOpen, farmId, onSuccess }: Props) {
                     id='zoneId'
                     label='Zona (opcional)'
                     value={String(field.value ?? '')}
-                    onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                    onValueChange={(v) => field.onChange(v || undefined)}
                     options={zoneOptions.map((z) => ({ value: String(z.id), label: `${z.name}${z.parentName ? ` – ${z.parentName}` : ''}` }))}
                     onSearch={handleSearchZone}
                     emptyMessage='Sin resultados'

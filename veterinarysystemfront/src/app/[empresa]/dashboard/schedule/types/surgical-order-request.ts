@@ -3,17 +3,13 @@ import { SurgicalOrderStatus } from "../enums/surgical-order-status";
 
 const requiredId = (field: string) =>
   z
-    .number({ required_error: `Debe seleccionar ${field}.`, invalid_type_error: `Debe seleccionar ${field} válido.` })
-    .int(`${field} no es válido.`)
-    .min(1, `${field} no es válido.`);
+    .string({ required_error: `Debe seleccionar ${field}.`, invalid_type_error: `Debe seleccionar ${field} válido.` })
+    .min(1, `Debe seleccionar ${field}.`);
 
 const optionalId = (field: string) =>
   z
     .union([
-      z
-        .number({ invalid_type_error: `Debe seleccionar ${field} válido.` })
-        .int(`${field} no es válido.`)
-        .min(1, `${field} no es válido.`),
+      z.string({ invalid_type_error: `Debe seleccionar ${field} válido.` }).min(1, `${field} no es válido.`),
       z.literal(null),
     ])
     .optional();

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { useState, useEffect, useCallback } from "react";
 import DataTable, { Action } from "@/components/data-table";
 import ProductService from "../_service/product-service";
@@ -22,7 +23,7 @@ enum InventoryPanel {
   Delete = "delete",
 }
 
-type Props = { branchId: number };
+type Props = { branchId: string };
 
 
 export default function MainInvetory({ branchId }: Props) {
@@ -132,7 +133,7 @@ export default function MainInvetory({ branchId }: Props) {
         onClose={() => setActivePanel(null)}
         title="¿Deshabilitar este producto?"
         description={
-          branchId === 0 ? (
+          !hasId(branchId) ? (
             <>Al deshabilitar <strong>{selectedProduct?.name}</strong>, dejará de estar disponible en <strong>todas las sucursales</strong>.</>
           ) : (
             <>Al deshabilitar <strong>{selectedProduct?.name}</strong>, dejará de estar disponible en <strong>la sucursal actual</strong>.</>
@@ -145,7 +146,7 @@ export default function MainInvetory({ branchId }: Props) {
           try {
             await ProductService.softDeleteProduct(selectedProduct.id, branchId);
             toast.success(
-              `El producto ${selectedProduct.name} ha sido desactivado ${!branchId || branchId === 0 ? "en todas las sucursales" : "en la sucursal actual"
+              `El producto ${selectedProduct.name} ha sido desactivado ${!branchId || !hasId(branchId) ? "en todas las sucursales" : "en la sucursal actual"
               }`
             );
             setActivePanel(null);
@@ -192,7 +193,7 @@ export default function MainInvetory({ branchId }: Props) {
           <DialogHeader>
             <DialogTitle>Detalles del Producto</DialogTitle>
             <DialogDescription>
-              {!branchId || branchId === 0
+              {!branchId || !hasId(branchId)
                 ? "Información completa del producto en distintas sucursales."
                 : "Información del producto en esta sucursal."}
             </DialogDescription>

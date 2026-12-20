@@ -120,8 +120,8 @@ export default function CurrentCashSessionPage() {
   const { userInfo } = useUser();
   const { toast } = useToast();
 
-  const branchId = userInfo?.selectedBranch?.id ?? 0;
-  const userId = userInfo?.userId ?? 0;
+  const branchId = userInfo?.selectedBranch?.id ?? "";
+  const userId = userInfo?.userId ?? "";
 
   const [detail, setDetail] = useState<CashSessionDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);

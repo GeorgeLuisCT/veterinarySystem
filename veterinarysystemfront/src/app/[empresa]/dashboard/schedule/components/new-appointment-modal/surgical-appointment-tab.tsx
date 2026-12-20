@@ -25,13 +25,13 @@ interface SurgicalAppointmentTabProps {
   hasFixedBranch: boolean;
   branchOptions: Option[];
   branchesLoading: boolean;
-  syncBranchBetweenForms: (value: number, source: "clinical" | "grooming" | "surgical") => void;
+  syncBranchBetweenForms: (value: string, source: "clinical" | "grooming" | "surgical") => void;
   animalOptions: Option[];
   onSearchAnimals: (query: string) => void;
   onRequestCreateAnimal: (query: string) => void;
   loadEmployees: (query?: string) => Promise<Option[]>;
   open: boolean;
-  selectedBranchId: number | null;
+  selectedBranchId: string | null;
 }
 
 export function SurgicalAppointmentTab({
@@ -99,7 +99,7 @@ export function SurgicalAppointmentTab({
   );
 
   const loadOperatingRoomsByBranch = React.useCallback(
-    async (branch: number) => {
+    async (branch: string) => {
       setOperatingRoomsLoading(true);
       try {
         const rooms = await OperatingRoomService.listByBranch(branch);
@@ -123,7 +123,7 @@ export function SurgicalAppointmentTab({
   );
 
   const fetchSurgicalOrders = React.useCallback(
-    async (animal: number) => {
+    async (animal: string) => {
       setSurgicalOrdersLoading(true);
       try {
         const orders = await SurgicalOrderService.getPendingByAnimal(animal);
@@ -196,7 +196,7 @@ export function SurgicalAppointmentTab({
       return;
     }
 
-    const branchForRooms = branchId ?? selectedBranchId ?? 0;
+    const branchForRooms = branchId ?? selectedBranchId ?? "";
     if (!branchForRooms) {
       setOperatingRoomOptions([]);
       return;
@@ -323,7 +323,7 @@ export function SurgicalAppointmentTab({
                         label="Sucursal"
                         value={field.value ? String(field.value) : ""}
                         onValueChange={(value) => {
-                          const numericValue = Number(value);
+                          const numericValue = value;
                           field.onChange(numericValue);
                           syncBranchBetweenForms(numericValue, "surgical");
                         }}
@@ -381,7 +381,7 @@ export function SurgicalAppointmentTab({
                         if (!value) {
                           field.onChange(undefined);
                         } else {
-                          field.onChange(Number(value));
+                          field.onChange(value);
                         }
                       }}
                       options={surgicalOrderSelectOptions}
@@ -415,7 +415,7 @@ export function SurgicalAppointmentTab({
                       id="surgical-finalServiceId"
                       label="Servicio quirúrgico"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(value) => field.onChange(Number(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={serviceOptions.map((service) => ({
                         value: String(service.id),
                         label: service.label,
@@ -445,7 +445,7 @@ export function SurgicalAppointmentTab({
                       id="surgical-surgeonId"
                       label="Cirujano responsable"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(value) => field.onChange(Number(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={surgeonOptions.map((employee) => ({
                         value: String(employee.id),
                         label: employee.label,
@@ -496,7 +496,7 @@ export function SurgicalAppointmentTab({
                         if (!value) {
                           field.onChange(undefined);
                         } else {
-                          field.onChange(Number(value));
+                          field.onChange(value);
                         }
                       }}
                       options={anesthetistSelectOptions}
@@ -524,7 +524,7 @@ export function SurgicalAppointmentTab({
                         if (!value) {
                           field.onChange(undefined);
                         } else {
-                          field.onChange(Number(value));
+                          field.onChange(value);
                         }
                       }}
                       options={operatingRoomSelectOptions}

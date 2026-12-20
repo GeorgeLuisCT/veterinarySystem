@@ -148,7 +148,7 @@ export default function CalendarPage() {
     open: false,
     date: null,
   });
-  const [detailState, setDetailState] = useState<{ open: boolean; appointmentId: number | null }>({
+  const [detailState, setDetailState] = useState<{ open: boolean; appointmentId: string | null }>({
     open: false,
     appointmentId: null,
   });
@@ -192,11 +192,11 @@ export default function CalendarPage() {
 
     if (selectedEvent) {
       const rawId =
-        typeof selectedEvent.metadata?.appointmentId === "number"
+        typeof selectedEvent.metadata?.appointmentId === "string"
           ? selectedEvent.metadata.appointmentId
-          : Number(selectedEvent.id);
+          : String(selectedEvent.id ?? "");
 
-      if (!Number.isFinite(rawId)) {
+      if (!rawId) {
         setIsEventModalOpen(false);
         return;
       }

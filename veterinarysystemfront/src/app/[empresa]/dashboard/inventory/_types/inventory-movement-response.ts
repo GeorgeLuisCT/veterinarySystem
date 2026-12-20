@@ -4,7 +4,7 @@ import { InventoryMovementProductResponse } from "./inventory-movement-product-r
 import { BranchSummaryResponse } from "./branch-summary-response";
 
 export interface InventoryEmployeeSummary {
-  id: number;
+  id: string;
   fullName?: string | null;
   firstName?: string | null;
   lastName?: string | null;
@@ -12,7 +12,7 @@ export interface InventoryEmployeeSummary {
 
 
 export interface InventoryMovementResponse {
-  id: number;
+  id: string;
   type: InventoryMovementType;
   date: string;
   sourceBranch?: BranchSummaryResponse | null;

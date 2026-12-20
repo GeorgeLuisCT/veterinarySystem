@@ -1,7 +1,7 @@
 import { InventoryMovementType } from "../_enums/inventory-movement-type";
 
 export interface InventoryMovementSummaryResponse {
-  id: number;
+  id: string;
   type: InventoryMovementType;
   date: string;
   description?: string | null;

@@ -5,11 +5,11 @@ import { AdministrationRoute } from '@/app/[empresa]/dashboard/inventory/_enums/
 import { AnimalSpecies } from '@/app/[empresa]/dashboard/crm/patients/enums/animal-species';
 
 const baseVisitCore = z.object({
-  farmId: z.number().int().positive().optional(),
-  zoneId: z.number().int().positive().optional(),
-  fieldVetId: z.number().int().positive(),
-  vehicleId: z.number().int().positive().optional(),
-  companionIds: z.array(z.number().int().positive()).default([]),
+  farmId: z.string().min(1).optional(),
+  zoneId: z.string().min(1).optional(),
+  fieldVetId: z.string().min(1),
+  vehicleId: z.string().min(1).optional(),
+  companionIds: z.array(z.string().min(1)).default([]),
   scheduledDateTime: z.string(),
   objective: z.string().max(1000).optional(),
 });
@@ -43,7 +43,7 @@ const serviceGroupSchema = z.object({
 });
 
 const serviceProductSchema = z.object({
-  productId: z.number().int().positive(),
+  productId: z.string().min(1),
   dose: z.preprocess(
     (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
     z.number({ required_error: "Ingresa la dosis." }).positive("La dosis debe ser mayor a 0.")
@@ -53,26 +53,26 @@ const serviceProductSchema = z.object({
 });
 
 export const addServiceItemSchema = z.object({
-  clinicalServiceId: z.number().int().positive(),
+  clinicalServiceId: z.string().min(1),
   quantity: z.number().int().min(1),
   unitPrice: z.number().min(0),
-  performedById: z.number().int().positive().optional(),
+  performedById: z.string().min(1).optional(),
   notes: z.string().max(1000).optional(),
-  animalIds: z.array(z.number().int().positive()).optional().default([]),
+  animalIds: z.array(z.string().min(1)).optional().default([]),
   groups: z.array(serviceGroupSchema).optional().default([]),
   products: z.array(serviceProductSchema).optional().default([]),
 });
 export type AddServiceItemRequest = z.infer<typeof addServiceItemSchema>;
 
 export const addProductUsageSchema = z.object({
-  productId: z.number().int().positive(),
+  productId: z.string().min(1),
   unit: z.nativeEnum(ProductUnitType),
   quantityUsed: z.number().int().min(1),
   unitPrice: z.preprocess(
     (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
     z.number().positive().optional()
   ),
-  vehicleId: z.number().int().positive().optional(),
+  vehicleId: z.string().min(1).optional(),
   notes: z.string().max(1000).optional(),
 });
 export type AddProductUsageRequest = z.infer<typeof addProductUsageSchema>;

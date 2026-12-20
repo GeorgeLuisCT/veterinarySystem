@@ -1,5 +1,6 @@
 "use client";
 
+import { compareIds } from "@/lib/ids";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";
@@ -223,7 +224,7 @@ export default function OperatingRoomPage() {
         const ta = new Date(a.startTime).getTime();
         const tb = new Date(b.startTime).getTime();
         if (ta !== tb) return tb - ta;
-        return (b.attentionId ?? 0) - (a.attentionId ?? 0) || b.id - a.id;
+        return compareIds(b.attentionId, a.attentionId) || compareIds(b.id, a.id);
       });
   }, [waitingSurgery, reports, filters.status, search]);
 
@@ -261,7 +262,7 @@ export default function OperatingRoomPage() {
         const ta = timeNum(a.scheduledAppointmentStart);
         const tb = timeNum(b.scheduledAppointmentStart);
         if (ta !== tb) return ta - tb;
-        return a.id - b.id;
+        return compareIds(a.id, b.id);
       });
 
     function timeNum(s?: string | null) {

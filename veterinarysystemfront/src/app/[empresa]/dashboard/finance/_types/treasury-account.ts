@@ -2,7 +2,7 @@ import { PaginatedResponse } from "@/types/paginated-response";
 import { AccountMovementType, TreasuryAccountType } from "../_enums/accounts-enums";
 
 export interface TreasuryAccountResponse {
-  id: number;
+  id: string;
   name: string;
   type: TreasuryAccountType;
   description?: string | null;
@@ -11,8 +11,8 @@ export interface TreasuryAccountResponse {
 }
 
 export interface AccountMovementResponse {
-  id: number;
-  treasuryAccountId: number;
+  id: string;
+  treasuryAccountId: string;
   treasuryAccountName: string;
   movementDate: string;
   amount: number;

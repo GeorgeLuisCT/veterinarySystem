@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { FieldTeamStatus } from '../enums/field-team-status';
 
 export const setTeamStatusSchema = z.object({
-  employeeId: z.number().int().positive(),
+  employeeId: z.string().min(1),
   status: z.nativeEnum(FieldTeamStatus),
-  currentVisitId: z.number().int().positive().optional(),
+  currentVisitId: z.string().min(1).optional(),
   locationText: z.string().max(255).optional(),
   gpsCoordinates: z.string().max(255).optional(),
 });

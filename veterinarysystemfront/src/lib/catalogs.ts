@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
  * Mientras el catálogo no ha llegado del servidor (o fuera del panel) se usan los valores por defecto de cada archivo.
  */
 export interface CatalogItem {
-  id: number;
+  id: string;
   code: string;
   label: string;
   pluralLabel: string | null;
@@ -67,7 +67,7 @@ export function catalogItems(key: string): CatalogItem[] {
   const fromServer = store?.[key];
   if (fromServer && fromServer.length) return fromServer;
   return Object.entries(seeds[key] ?? {}).map(([code, s], i) => ({
-    id: -(i + 1),
+    id: `seed-${i + 1}`,
     code,
     label: s.label,
     pluralLabel: s.plural ?? null,

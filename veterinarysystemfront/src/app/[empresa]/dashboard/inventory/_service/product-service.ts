@@ -10,12 +10,12 @@ import { ProductApiCreateRequest, ProductApiUpdateRequest } from "../_types/prod
 
 interface ProductSearchParams {
   name: string;
-  branchId?: number;
+  branchId?: string;
 }
 
 interface ProductIdParams {
-  id: number;
-  branchId?: number;
+  id: string;
+  branchId?: string;
 }
 
 const buildQueryParams = (params: Record<string, unknown>) => {
@@ -41,14 +41,14 @@ export const ProductService = {
     return response.data;
   },
 
-  getProduct: async (id: number): Promise<ProductResponse> => {
+  getProduct: async (id: string): Promise<ProductResponse> => {
     const response = await api.get<ProductResponse>(`/products/get`, {
       params: { id },
     });
     return response.data;
   },
 
-  getProductsByIds: async (ids: number[]): Promise<ProductResponse[]> => {
+  getProductsByIds: async (ids: string[]): Promise<ProductResponse[]> => {
     const response = await api.post<ProductResponse[]>("/products/by-ids", ids);
     return response.data;
   },
@@ -94,7 +94,7 @@ export const ProductService = {
 
   searchProducts: async (
     name: string,
-    branchId?: number
+    branchId?: string
   ): Promise<ProductQuickSearchResponse[]> => {
     const params: ProductSearchParams = { name };
     if (branchId) params.branchId = branchId;
@@ -106,8 +106,8 @@ export const ProductService = {
   },
 
   softDeleteProduct: async (
-    id: number,
-    branchId?: number
+    id: string,
+    branchId?: string
   ): Promise<{ message: string }> => {
     const params: ProductIdParams = { id };
     if (branchId !== undefined) params.branchId = branchId;
@@ -118,7 +118,7 @@ export const ProductService = {
     return response.data;
   },
 
-  hardDeleteProduct: async (id: number): Promise<{ message: string }> => {
+  hardDeleteProduct: async (id: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>(`/products/hard-delete`, {
       params: { id },
     });
@@ -126,8 +126,8 @@ export const ProductService = {
   },
 
   restoreProduct: async (
-    id: number,
-    branchId?: number
+    id: string,
+    branchId?: string
   ): Promise<ProductSummaryResponse> => {
     const params: ProductIdParams = { id };
     if (branchId !== undefined) params.branchId = branchId;

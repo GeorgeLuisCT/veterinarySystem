@@ -7,28 +7,28 @@ import { AnestheticPhase } from "../enums/anesthetic-phase";
 import { AnimalBasicResponse } from "../../crm/patients/types/animal-basic-response";
 
 export interface SurgicalReportSummaryResponse {
-  id: number;
+  id: string;
   version: number;
-  attentionId: number;
+  attentionId: string;
   surgeryStartAt: string;
   surgeryEndAt: string;
   status: SurgicalReportStatus;
   animalBasicResponse: AnimalBasicResponse;
   branch: BranchResponse;
-  surgeonId: number | null;
+  surgeonId: string | null;
   surgeonFullName: string | null;
   clinicalServiceName: string | null;
-  anesthesiologistId: number | null;
+  anesthesiologistId: string | null;
   anesthesiologistFullName: string | null;
-  assistantId: number | null;
+  assistantId: string | null;
   assistantFullName: string | null;
-  operatingRoomId: number | null;
+  operatingRoomId: string | null;
   operatingRoomName: string | null;
 }
 
 export interface AnestheticDrugResponse {
-  id: number;
-  productId: number | null;
+  id: string;
+  productId: string | null;
   productName: string | null;
   phase: AnestheticPhase;
   doseAmount: number | null;
@@ -37,8 +37,8 @@ export interface AnestheticDrugResponse {
 }
 
 export interface SurgicalMaterialResponse {
-  id: number;
-  productId: number | null;
+  id: string;
+  productId: string | null;
   productName: string | null;
   unregisteredProductName: string | null;
   quantity: number;
@@ -46,8 +46,8 @@ export interface SurgicalMaterialResponse {
 }
 
 export interface PostOperativeIndicationResponse {
-  id: number;
-  productId: number | null;
+  id: string;
+  productId: string | null;
   productName: string | null;
   nonDrugInstruction: string | null;
   doseAmount: number | null;
@@ -58,20 +58,20 @@ export interface PostOperativeIndicationResponse {
 }
 
 export interface SurgicalReportDetailResponse {
-  id: number;
+  id: string;
   version: number;
-  attentionId: number;
-  surgicalOrderId: number | null;
+  attentionId: string;
+  surgicalOrderId: string | null;
   status: SurgicalReportStatus;
   surgeryStartAt: string;
   surgeryEndAt: string;
-  surgeonId: number | null;
+  surgeonId: string | null;
   surgeonFullName: string | null;
-  anesthesiologistId: number | null;
+  anesthesiologistId: string | null;
   anesthesiologistFullName: string | null;
-  assistantId: number | null;
+  assistantId: string | null;
   assistantFullName: string | null;
-  operatingRoomId: number | null;
+  operatingRoomId: string | null;
   operatingRoomName: string | null;
   monitoring: string | null;
   findings: string | null;
@@ -83,15 +83,15 @@ export interface SurgicalReportDetailResponse {
 }
 
 export interface SurgicalReportCreatedResponse {
-  surgicalReportId: number;
-  attentionId: number;
+  surgicalReportId: string;
+  attentionId: string;
   surgeryStartAt: string;
   surgeryEndAt: string;
-  surgeonId: number;
+  surgeonId: string;
 }
 
 export interface SurgicalReportPatchResponse {
-  id: number;
+  id: string;
   version: number;
   status: SurgicalReportStatus;
   updated: Record<string, unknown>;

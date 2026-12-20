@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CageSize } from "../enums/cage-size";
 
 export interface CageListParams {
-  branchId?: number;
+  branchId?: string;
   name?: string;
   size?: CageSize;
   isOccupied?: boolean;
@@ -22,7 +22,7 @@ export const cageSchema = z.object({
   }),
 
   branchId: z
-    .number({
+    .string({
       required_error: "La sucursal es requerida",
     })
     .min(1, { message: "La sucursal es requerida" }),

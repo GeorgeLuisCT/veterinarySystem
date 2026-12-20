@@ -12,7 +12,7 @@ export const FarmService = {
     return response.data;
   },
 
-  get: async (id: number): Promise<FarmResponse> => {
+  get: async (id: string): Promise<FarmResponse> => {
     const response = await api.get<FarmResponse>('/farms/detail', {
       params: { id },
     });
@@ -25,7 +25,7 @@ export const FarmService = {
   },
 
   update: async (
-    id: number,
+    id: string,
     data: UpdateFarmRequest
   ): Promise<FarmResponse> => {
     const response = await api.put<FarmResponse>('/farms', data, {
@@ -34,7 +34,7 @@ export const FarmService = {
     return response.data;
   },
 
-  delete: async (id: number): Promise<FarmSummaryResponse> => {
+  delete: async (id: string): Promise<FarmSummaryResponse> => {
     const response = await api.delete<FarmSummaryResponse>('/farms', {
       params: { id },
     });
@@ -43,7 +43,7 @@ export const FarmService = {
 
   quickSearch: async (
     q?: string,
-    zoneId?: number
+    zoneId?: string
   ): Promise<FarmQuickSearchResponse[]> => {
     const response = await api.get<FarmQuickSearchResponse[]>(
       '/farms/quick-search',

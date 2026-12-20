@@ -8,8 +8,8 @@ export interface ProductListParams {
   page?: number;
   size?: number;
   q?: string;
-  categoryId?: number;
-  branchId?: number;
+  categoryId?: string;
+  branchId?: string;
   active?: boolean;
   presentation?: ProductPresentationType;
   unitType?: ProductUnitType;
@@ -20,7 +20,7 @@ export interface ProductListParams {
 }
 
 export interface SaleModeSummary {
-  id: number;
+  id: string;
   unitType: ProductUnitType;
   relativeQuantity: number;
   price: number;
@@ -28,7 +28,7 @@ export interface SaleModeSummary {
 }
 
 export interface ProductBasicResponse {
-  id: number;
+  id: string;
   name: string;
   sku: string;
   unitType: ProductUnitType;
@@ -36,7 +36,7 @@ export interface ProductBasicResponse {
 }
 
 export interface BranchStockSummary {
-  branchId: number;
+  branchId: string;
   branchName: string;
   active: boolean;
   stockMainUnit: number;
@@ -44,7 +44,7 @@ export interface BranchStockSummary {
 }
 
 export interface ProductResponse {
-  id: number;
+  id: string;
   name: string;
   categoryResponse: CategoryProductResponse;
   description: string | null;
@@ -64,7 +64,7 @@ export interface ProductResponse {
 }
 
 export interface ProductSummaryResponse {
-  id: number;
+  id: string;
   name: string;
   categoryName: string | null;
   description: string | null;
@@ -86,7 +86,7 @@ export interface ProductSummaryResponse {
 }
 
 export interface ProductQuickSearchResponse {
-  id: number;
+  id: string;
   name: string;
   presentation: ProductPresentationType;
   sku: string;

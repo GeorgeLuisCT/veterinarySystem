@@ -1,6 +1,7 @@
 // app/dashboard/grooming/page.tsx
 "use client";
 
+import { compareIds } from "@/lib/ids";
 import { AnimalBasicResponse } from "@/app/[empresa]/dashboard/crm/patients/types/animal-basic-response";
 import NewAttentionModal from "@/app/[empresa]/dashboard/schedule/components/new-attention-modal";
 import {
@@ -41,13 +42,13 @@ function toDateParam(v?: string | Date | null): string | undefined {
 type SourceType = "RECEPCION" | "GROOMING";
 
 type UnifiedCardData = {
-  id: number;
+  id: string;
   source: SourceType;
   animalBasicResponse: AnimalBasicResponse;
   reason: string;
   professionalName: string | null;
   startTime: string;
-  attentionId: number;
+  attentionId: string;
   statusLabel: string;
 };
 
@@ -125,7 +126,7 @@ export default function GroomingPage() {
 
       setWaitingRoom(waitingRoomResponse.content);
       const mergedAttending: AttentionResponse[] = [];
-      const seen = new Set<number>();
+      const seen = new Set<string>();
       const addUnique = (list: AttentionResponse[]) => {
         list.forEach((att) => {
           if (seen.has(att.id)) return;
@@ -197,7 +198,7 @@ export default function GroomingPage() {
       const tA = new Date(a.startTime).getTime();
       const tB = new Date(b.startTime).getTime();
       if (tA !== tB) return tB - tA;
-      return b.attentionId - a.attentionId || b.id - a.id;
+      return compareIds(b.attentionId, a.attentionId) || compareIds(b.id, a.id);
     });
   }, [waitingRoom, attendingRoom, sessions]);
 

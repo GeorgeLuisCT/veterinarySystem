@@ -12,7 +12,7 @@ import { addAttachmentSchema, type AddAttachmentRequest } from "../../types/visi
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
-export default function AttachmentDialog({ open, onOpenChange, visitId, onSuccess }: { open: boolean; onOpenChange: (open: boolean) => void; visitId: number; onSuccess: () => void; }) {
+export default function AttachmentDialog({ open, onOpenChange, visitId, onSuccess }: { open: boolean; onOpenChange: (open: boolean) => void; visitId: string; onSuccess: () => void; }) {
   const { toast } = useToast();
   const form = useForm<AddAttachmentRequest>({ resolver: zodResolver(addAttachmentSchema) });
 

@@ -1,7 +1,7 @@
 import { AnimalSpecies } from "../enums/animal-species";
 
 export interface AnimalQuickSearchResponse {
-  id: number;
+  id: string;
   name: string;
   birthDate: string;
   ownerName: string;

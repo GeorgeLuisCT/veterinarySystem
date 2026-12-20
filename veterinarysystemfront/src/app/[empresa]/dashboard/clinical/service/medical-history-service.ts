@@ -15,7 +15,7 @@ export interface ClinicalHistoryListParams {
 }
 
 export interface ClinicalHistoryDetailParams {
-  animalId: number;
+  animalId: string;
   from?: string;
   to?: string;
 }

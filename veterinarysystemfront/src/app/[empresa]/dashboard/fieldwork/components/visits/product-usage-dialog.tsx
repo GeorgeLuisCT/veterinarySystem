@@ -17,7 +17,7 @@ import ProductService from "@/app/[empresa]/dashboard/inventory/_service/product
 import { Textarea } from "@/components/ui/textarea";
 import { useUser } from "@/context/user-context";
 
-export default function ProductUsageDialog({ open, onOpenChange, visitId, onSuccess }: { open: boolean; onOpenChange: (open: boolean) => void; visitId: number; onSuccess: () => void; }) {
+export default function ProductUsageDialog({ open, onOpenChange, visitId, onSuccess }: { open: boolean; onOpenChange: (open: boolean) => void; visitId: string; onSuccess: () => void; }) {
   const { toast } = useToast();
   const { userInfo } = useUser();
   const branchId = userInfo?.selectedBranch?.id;
@@ -88,7 +88,7 @@ export default function ProductUsageDialog({ open, onOpenChange, visitId, onSucc
                     label="Producto *"
                     value={field.value ? String(field.value) : ""}
                     options={productOptions}
-                    onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
+                    onValueChange={(value) => field.onChange(value || undefined)}
                     onSearch={handleSearchProducts}
                     placeholder="Buscar producto…"
                   />

@@ -26,7 +26,7 @@ import { PlusCircle, Trash2 } from "lucide-react";
 import { ProductQuickSearchResponse } from "@/app/[empresa]/dashboard/inventory/_types/product-response";
 
 type CommonProps = {
-  id: number;
+  id: string;
   onClose: () => void;
   onAdded: (data: ClinicalAttentionDetailResponse) => void;
   category: ClinicalServiceCategory;
@@ -78,7 +78,7 @@ export function ServiceItemModal({ id, onClose, onAdded, category }: CommonProps
     }
   };
 
-  const loadServiceDetails = async (serviceId: number) => {
+  const loadServiceDetails = async (serviceId: string) => {
     try {
       const detail: ClinicalServiceResponse = await ClinicalServiceService.getById(serviceId);
       if (!form.getValues("unitPrice") && detail.price) {
@@ -171,7 +171,7 @@ export function ServiceItemModal({ id, onClose, onAdded, category }: CommonProps
                           onSearch={handleSearchServices}
                           value={field.value ? String(field.value) : ""}
                           onValueChange={async (v) => {
-                            const selectedId = v ? Number(v) : undefined;
+                            const selectedId = v || undefined;
                             field.onChange(selectedId);
                             if (selectedId) {
                               const s = searchResults.find((x) => x.id === selectedId);
@@ -274,7 +274,7 @@ export function ServiceItemModal({ id, onClose, onAdded, category }: CommonProps
                     className="gap-2 shrink-0"
                     onClick={() =>
                       append({
-                        productId: undefined as unknown as number,
+                        productId: undefined as unknown as string,
                         dose: 1,
                         unit: Object.values(ProductUnitType)[0],
                         administrationRoute: Object.values(AdministrationRoute)[0],
@@ -307,7 +307,7 @@ export function ServiceItemModal({ id, onClose, onAdded, category }: CommonProps
                                     options={productOptionsMap[index] || []}
                                     onSearch={(q: string) => handleSearchProducts(index, q)}
                                     value={f.value ? String(f.value) : ""}
-                                    onValueChange={(val) => f.onChange(val ? Number(val) : undefined)}
+                                    onValueChange={(val) => f.onChange(val || undefined)}
                                   />
                                 </FormControl>
                                 <FormMessage />

@@ -40,7 +40,7 @@ export const CustomerService = {
     return response.data;
   },
 
-  getCustomer: async (id: number): Promise<CustomerResponse> => {
+  getCustomer: async (id: string): Promise<CustomerResponse> => {
     const response = await api.get<CustomerResponse>(
       `/customers/get?id=${id}`
     );
@@ -74,7 +74,7 @@ export const CustomerService = {
     return response.data;
   },
 
-  softDeleteCustomer: async (id: number): Promise<{ message: string }> => {
+  softDeleteCustomer: async (id: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>(
       "/customers/soft-delete",
       { params: { id } }
@@ -82,7 +82,7 @@ export const CustomerService = {
     return response.data;
   },
 
-  hardDeleteCustomer: async (id: number): Promise<{ message: string }> => {
+  hardDeleteCustomer: async (id: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>(
       `/customers/hard-delete?id=${id}`
     );
@@ -90,7 +90,7 @@ export const CustomerService = {
   },
 
   restoreCustomer: async (
-    id: number
+    id: string
   ): Promise<CustomerSummaryResponse> => {
     const response = await api.put<CustomerSummaryResponse>(
       "/customers/restore",

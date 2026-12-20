@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId, NIL_UUID } from "@/lib/ids";
 import * as React from "react";
 import { Building, Check, ChevronsUpDown, Plus } from "lucide-react";
 
@@ -44,7 +45,7 @@ export function TeamSwitcher({
 
   const handleSelectBranch = async (branch: BranchResponse) => {
     try {
-      await selectBranch(branch.id);
+      await selectBranch(branch.id || NIL_UUID);
 
       if (userInfo) {
         const updatedUser = {
@@ -107,13 +108,13 @@ export function TeamSwitcher({
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={() => handleSelectBranch({ id: 0, name: "Todas las sucursales" } as BranchResponse)}
-                  className={`gap-2 p-2 ${selectedBranch?.id === 0 ? "bg-muted text-primary font-semibold" : "text-primary"
+                  onClick={() => handleSelectBranch({ id: "", name: "Todas las sucursales" } as BranchResponse)}
+                  className={`gap-2 p-2 ${!hasId(selectedBranch?.id) ? "bg-muted text-primary font-semibold" : "text-primary"
                     }`}
                 >
                   <Building className="size-4" />
                   Todas las sucursales
-                  {selectedBranch?.id === 0 && <Check className="ml-auto size-4" />}
+                  {!hasId(selectedBranch?.id) && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
               </>
             )}

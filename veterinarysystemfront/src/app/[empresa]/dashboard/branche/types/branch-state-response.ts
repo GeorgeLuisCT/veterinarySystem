@@ -1,5 +1,5 @@
 export interface BranchStateResponse {
-  branchId: number;
+  branchId: string;
   branchName: string;
   active: boolean;
 }

@@ -138,7 +138,7 @@ export function EditCageModal({ open, onOpenChange, onSuccess, cageToEdit }: Pro
                       id="cage-branchId-edit"
                       label="Sucursal"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(value) => field.onChange(Number(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={branchOptions}
                       disabled={isSubmitting || cageToEdit?.occupied}
                       emptyMessage="No hay sucursales disponibles."

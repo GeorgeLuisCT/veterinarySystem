@@ -33,11 +33,11 @@ export const GroomingSessionService = {
     const response = await api.get<PaginatedResponse<GroomingSessionSummaryResponse>>(`/grooming-sessions${buildQueryString(params)}`);
     return response.data;
   },
-  getDetail: async (id: number): Promise<GroomingSessionDetailResponse> => {
+  getDetail: async (id: string): Promise<GroomingSessionDetailResponse> => {
     const response = await api.get<GroomingSessionDetailResponse>(`/grooming-sessions/${id}`);
     return response.data;
   },
-  getOrCreateByAttention: async (attentionId: number): Promise<GroomingSessionDetailResponse> => {
+  getOrCreateByAttention: async (attentionId: string): Promise<GroomingSessionDetailResponse> => {
     const response = await api.get<GroomingSessionDetailResponse>(`/grooming-sessions/by-attention/${attentionId}`);
     return response.data;
   },
@@ -45,11 +45,11 @@ export const GroomingSessionService = {
     const response = await api.post<GroomingSessionCreatedResponse>("/grooming-sessions", data);
     return response.data;
   },
-  patch: async (id: number, data: UpdateGroomingSessionRequest): Promise<GroomingSessionPatchResponse> => {
+  patch: async (id: string, data: UpdateGroomingSessionRequest): Promise<GroomingSessionPatchResponse> => {
     const response = await api.patch<GroomingSessionPatchResponse>(`/grooming-sessions/${id}`, data);
     return response.data;
   },
-  addMaterial: async (id: number, data: AddGroomingMaterialRequest): Promise<GroomingSessionDetailResponse> => {
+  addMaterial: async (id: string, data: AddGroomingMaterialRequest): Promise<GroomingSessionDetailResponse> => {
     const response = await api.post<GroomingSessionDetailResponse>(`/grooming-sessions/${id}/materials`, data);
     return response.data;
   },

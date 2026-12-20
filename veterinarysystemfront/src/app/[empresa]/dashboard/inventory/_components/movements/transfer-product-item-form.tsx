@@ -54,7 +54,7 @@ export function TransferProductItemForm({
 }: TransferProductItemFormProps) {
     const { toast } = useToast();
 
-    const [selectedProduct, setSelectedProduct] = useState<{ id: number; name: string; sku?: string } | null>(
+    const [selectedProduct, setSelectedProduct] = useState<{ id: string; name: string; sku?: string } | null>(
         value ? { id: value.productId, name: value.productName ?? "", sku: value.sku || undefined } : null
     );
     const [selectedProductId, setSelectedProductId] = useState<string>(value ? String(value.productId) : "");
@@ -154,7 +154,7 @@ export function TransferProductItemForm({
 
     useEffect(() => {
         const draft: TransferProductDraft = {
-            productId: selectedProduct?.id as number | undefined,
+            productId: selectedProduct?.id as string | undefined,
             batchId: selectedBatch?.id,
             batchNumber: selectedBatch?.batchNumber,
             quantity: Number(quantity),
@@ -209,7 +209,7 @@ export function TransferProductItemForm({
                     value={selectedProductId}
                     onValueChange={(v) => {
                         setSelectedProductId(v);
-                        const id = v ? parseInt(v) : undefined;
+                        const id = v || undefined;
                         const found = productOptions.find((p) => p.id === id) || (selectedProduct && selectedProduct.id === id ? selectedProduct : null);
                         const nextProduct = found ?? null;
                         const productChanged = nextProduct?.id !== selectedProduct?.id;
@@ -279,11 +279,7 @@ export function TransferProductItemForm({
                                 setSelectedBatch(null);
                                 return;
                             }
-                            const parsed = Number(v);
-                            if (Number.isNaN(parsed)) {
-                                setSelectedBatch(null);
-                                return;
-                            }
+                            const parsed = v;
                             const found =
                                 batchOptions.find((b) => b.id === parsed) ||
                                 (selectedBatch && selectedBatch.id === parsed ? selectedBatch : null);

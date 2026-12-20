@@ -7,7 +7,7 @@ import type { VehicleResponse } from "../../types/vehicle-response";
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
-export default function VehicleSelectorCard({ value, onChange, onRefresh }: { value: number | null; onChange: (id: number | null) => void; onRefresh?: () => void }) {
+export default function VehicleSelectorCard({ value, onChange, onRefresh }: { value: string | null; onChange: (id: string | null) => void; onRefresh?: () => void }) {
   const { toast } = useToast();
   const [vehicles, setVehicles] = React.useState<VehicleResponse[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -29,9 +29,7 @@ export default function VehicleSelectorCard({ value, onChange, onRefresh }: { va
 
   const handleVehicleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const raw = e.target.value;
-    if (raw === "") return onChange(null);
-    const num = Number(raw);
-    onChange(Number.isNaN(num) ? null : num);
+    onChange(raw === "" ? null : raw);
   };
 
   return (

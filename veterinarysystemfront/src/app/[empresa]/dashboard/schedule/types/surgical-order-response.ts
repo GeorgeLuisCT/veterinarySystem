@@ -4,32 +4,32 @@ export interface SurgicalOrderListParams {
   page?: number;
   size?: number;
   status?: SurgicalOrderStatus;
-  animalId?: number;
-  branchId?: number;
-  recommendedServiceId?: number;
+  animalId?: string;
+  branchId?: string;
+  recommendedServiceId?: string;
 }
 
 export interface SurgicalOrderResponse {
-  id: number;
-  animalId: number;
+  id: string;
+  animalId: string;
   animalName: string;
   operationRoomName: string;
-  operationRoomId: number;
-  recommendedServiceId: number;
+  operationRoomId: string;
+  recommendedServiceId: string;
   recommendedServiceName: string;
-  requestedById: number;
+  requestedById: string;
   requestedByFullName: string;
   status: SurgicalOrderStatus;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
-  scheduledAppointmentId: number | null;
+  scheduledAppointmentId: string | null;
   scheduledAppointmentStart: string | null;
 }
 
 export interface SurgicalOrderSummaryResponse {
-  id: number;
-  recommendedServiceId: number;
+  id: string;
+  recommendedServiceId: string;
   recommendedServiceName: string;
   status: SurgicalOrderStatus;
   notes: string | null;

@@ -117,8 +117,8 @@ export default function CashHistoryFilters({ value, onChange, onReset }: Props) 
     [apply, state]
   );
 
-  const toSelectValue = (v?: number | string) => (v ? String(v) : ALL);
-  const fromSelectValue = (v: string) => (v === ALL ? undefined : Number(v));
+  const toSelectValue = (v?: string) => (v ? String(v) : ALL);
+  const fromSelectValue = (v: string) => (v === ALL ? undefined : v);
 
   const handleReset = () => {
     const next = { ...DEFAULTS, branchId: state.branchId };

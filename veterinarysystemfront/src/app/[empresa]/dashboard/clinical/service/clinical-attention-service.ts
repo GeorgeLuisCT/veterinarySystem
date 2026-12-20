@@ -36,7 +36,7 @@ export const ClinicalAttentionService = {
     return response.data;
   },
 
-  getDetail: async (id: number): Promise<ClinicalAttentionDetailResponse> => {
+  getDetail: async (id: string): Promise<ClinicalAttentionDetailResponse> => {
     const response = await api.get<ClinicalAttentionDetailResponse>(`/clinical-attentions/${id}`);
     return response.data;
   },
@@ -46,37 +46,37 @@ export const ClinicalAttentionService = {
     return response.data;
   },
 
-  getOrCreateByAttentionId: async (attentionId: number): Promise<ClinicalAttentionDetailResponse> => {
+  getOrCreateByAttentionId: async (attentionId: string): Promise<ClinicalAttentionDetailResponse> => {
     const response = await api.get<ClinicalAttentionDetailResponse>(`/clinical-attentions/by-attention/${attentionId}`);
     return response.data;
   },
 
-  patch: async (id: number, data: UpdateClinicalAttentionRequest): Promise<ClinicalAttentionPatchResponse> => {
+  patch: async (id: string, data: UpdateClinicalAttentionRequest): Promise<ClinicalAttentionPatchResponse> => {
     const response = await api.patch<ClinicalAttentionPatchResponse>(`/clinical-attentions/${id}`, data);
     return response.data;
   },
 
-  addMedication: async (id: number, data: AddClinicalAttentionMedicationRequest): Promise<ClinicalAttentionDetailResponse> => {
+  addMedication: async (id: string, data: AddClinicalAttentionMedicationRequest): Promise<ClinicalAttentionDetailResponse> => {
     const response = await api.post<ClinicalAttentionDetailResponse>(`/clinical-attentions/${id}/medication-administrations`, data);
     return response.data;
   },
 
-  addServiceItem: async (id: number, data: AddClinicalAttentionServiceItemRequest): Promise<ClinicalAttentionDetailResponse> => {
+  addServiceItem: async (id: string, data: AddClinicalAttentionServiceItemRequest): Promise<ClinicalAttentionDetailResponse> => {
     const response = await api.post<ClinicalAttentionDetailResponse>(`/clinical-attentions/${id}/service-items`, data);
     return response.data;
   },
 
-  addSurgicalOrder: async (id: number, data: AddClinicalAttentionSurgicalOrderRequest): Promise<ClinicalAttentionDetailResponse> => {
+  addSurgicalOrder: async (id: string, data: AddClinicalAttentionSurgicalOrderRequest): Promise<ClinicalAttentionDetailResponse> => {
     const response = await api.post<ClinicalAttentionDetailResponse>(`/clinical-attentions/${id}/surgical-orders`, data);
     return response.data;
   },
 
-  addLaboratoryRequest: async (id: number, data: AddClinicalAttentionLaboratoryRequest): Promise<ClinicalAttentionDetailResponse> => {
+  addLaboratoryRequest: async (id: string, data: AddClinicalAttentionLaboratoryRequest): Promise<ClinicalAttentionDetailResponse> => {
     const response = await api.post<ClinicalAttentionDetailResponse>(`/clinical-attentions/${id}/laboratory-requests`, data);
     return response.data;
   },
 
-  listActiveGrouped: async (attendingEmployeeId?: number): Promise<ClinicalAttentionStatusGroupResponse[]> => {
+  listActiveGrouped: async (attendingEmployeeId?: string): Promise<ClinicalAttentionStatusGroupResponse[]> => {
     const params: Record<string, string> = {};
     if (attendingEmployeeId !== undefined) params.attendingEmployeeId = String(attendingEmployeeId);
     const response = await api.get<ClinicalAttentionStatusGroupResponse[]>("/clinical-attentions/active/grouped", { params });

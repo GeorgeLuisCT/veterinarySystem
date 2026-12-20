@@ -1,17 +1,17 @@
 export interface FieldRouteStopResponse {
-  id: number;
+  id: string;
   position: number;
-  fieldVisitId: number;
+  fieldVisitId: string;
   farmName?: string | null;
   eta?: string | null;
 }
 
 export interface FieldRouteDayResponse {
-  id: number;
+  id: string;
   routeDate: string;
-  employeeId?: number | null;
+  employeeId?: string | null;
   employeeName?: string | null;
-  vehicleId?: number | null;
+  vehicleId?: string | null;
   vehicleName?: string | null;
   stops: FieldRouteStopResponse[];
 }

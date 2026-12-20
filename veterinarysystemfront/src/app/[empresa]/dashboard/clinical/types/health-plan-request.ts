@@ -33,9 +33,9 @@ const optionalTrimmedString = (max: number, msg: string) =>
   );
 
 export const healthPlanServiceItemSchema = z.object({
-  clinicalServiceId: integerFromInput("Debes seleccionar un servicio clínico.").pipe(
-    z.number().min(1, "Debes seleccionar un servicio clínico.")
-  ),
+  clinicalServiceId: z
+    .string({ required_error: "Debes seleccionar un servicio clínico.", invalid_type_error: "Debes seleccionar un servicio clínico." })
+    .min(1, "Debes seleccionar un servicio clínico."),
   quantity: integerFromInput("La cantidad es obligatoria.").pipe(
     z.number().min(1, "La cantidad debe ser mayor o igual a 1.")
   ),
@@ -70,7 +70,7 @@ export const createHealthPlanSchema = z
       return;
     }
 
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     data.serviceItems.forEach((item, index) => {
       if (item?.clinicalServiceId === undefined || item?.clinicalServiceId === null) {
         ctx.addIssue({

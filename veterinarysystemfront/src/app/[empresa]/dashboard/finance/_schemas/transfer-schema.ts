@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const transferSchema = z
   .object({
-    sourceAccountId: z.number({ required_error: "Selecciona la cuenta origen" }),
-    targetAccountId: z.number({ required_error: "Selecciona la cuenta destino" }),
+    sourceAccountId: z.string({ required_error: "Selecciona la cuenta origen" }),
+    targetAccountId: z.string({ required_error: "Selecciona la cuenta destino" }),
     amount: z
       .number({ required_error: "Ingresa el monto" })
       .positive("El monto debe ser mayor a cero"),

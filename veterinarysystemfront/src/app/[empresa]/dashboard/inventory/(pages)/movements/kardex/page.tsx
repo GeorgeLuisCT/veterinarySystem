@@ -1,6 +1,7 @@
 // app/dashboard/inventory/kardex/page.tsx
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Tag, Package, Boxes, ClipboardList } from "lucide-react";
 import { format } from "date-fns";
@@ -30,9 +31,9 @@ const DATE_FORMAT = "dd/MM/yyyy";
 const toBackendDate = (date?: Date) => (date ? format(date, "yyyy-MM-dd") : undefined);
 
 type KardexActiveFilters = {
-  productId: number;
-  branchId?: number;
-  batchId?: number;
+  productId: string;
+  branchId?: string;
+  batchId?: string;
   startDate?: string;
   endDate?: string;
 };
@@ -53,7 +54,7 @@ export default function KardexPage() {
 
   const normalizedBranchId = useMemo(() => {
     const id = userInfo?.selectedBranch?.id;
-    return id && id > 0 ? id : undefined;
+    return hasId(id) ? id : undefined;
   }, [userInfo?.selectedBranch?.id]);
 
   // filtros UI

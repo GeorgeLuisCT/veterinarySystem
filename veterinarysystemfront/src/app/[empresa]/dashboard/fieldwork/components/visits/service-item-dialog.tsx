@@ -56,7 +56,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  visitId: number;
+  visitId: string;
   onSuccess: () => void;
 };
 
@@ -181,7 +181,7 @@ export default function ServiceItemDialog({ open, onOpenChange, visitId, onSucce
   const productFieldCount = productFields.length;
 
   const animalSelectOptions = React.useMemo(() => {
-    const map = new Map<number, AnimalQuickSearchResponse>();
+    const map = new Map<string, AnimalQuickSearchResponse>();
     animalOptions.forEach((animal) => map.set(animal.id, animal));
     selectedAnimalIds.forEach((id) => {
       if (!map.has(id)) {
@@ -203,7 +203,7 @@ export default function ServiceItemDialog({ open, onOpenChange, visitId, onSucce
   }, [animalOptions, selectedAnimalIds]);
 
   const loadServiceDetails = React.useCallback(
-    async (serviceId: number) => {
+    async (serviceId: string) => {
       try {
         const detail: ClinicalServiceResponse = await ClinicalServiceService.getById(serviceId);
         const currentPrice = getValues("unitPrice");
@@ -293,7 +293,7 @@ export default function ServiceItemDialog({ open, onOpenChange, visitId, onSucce
       try {
         const results = await AnimalService.searchAnimals(query);
         setAnimalOptions((prev) => {
-          const merged = new Map<number, AnimalQuickSearchResponse>();
+          const merged = new Map<string, AnimalQuickSearchResponse>();
           prev.forEach((animal) => merged.set(animal.id, animal));
           results.forEach((animal) => merged.set(animal.id, animal));
           return Array.from(merged.values());
@@ -402,7 +402,7 @@ export default function ServiceItemDialog({ open, onOpenChange, visitId, onSucce
   const handleAddProduct = React.useCallback(() => {
     const newIndex = productFieldCount;
     appendProduct({
-      productId: 0,
+      productId: "",
       dose: 1,
       unit: defaultUnit,
       administrationRoute: defaultRoute,
@@ -493,7 +493,7 @@ export default function ServiceItemDialog({ open, onOpenChange, visitId, onSucce
                                   setProductOptionsMap({});
                                   return;
                                 }
-                                const id = Number(value);
+                                const id = value;
                                 field.onChange(id);
                                 const found = serviceResults.find((service) => service.id === id);
                                 if (found?.price != null) {
@@ -525,7 +525,7 @@ export default function ServiceItemDialog({ open, onOpenChange, visitId, onSucce
                                   field.onChange(undefined);
                                   return;
                                 }
-                                field.onChange(Number(value));
+                                field.onChange(value);
                               }}
                               onSearch={handleSearchEmployees}
                               placeholder="Buscar colaborador..."
@@ -612,7 +612,7 @@ export default function ServiceItemDialog({ open, onOpenChange, visitId, onSucce
                       <FormItem>
                         <FormControl>
                           <div className="flex flex-col gap-2">
-                            <FloatingLabelMultiSelect<number>
+                            <FloatingLabelMultiSelect<string>
                               id="animalIds"
                               label="Animales atendidos"
                               options={animalSelectOptions}

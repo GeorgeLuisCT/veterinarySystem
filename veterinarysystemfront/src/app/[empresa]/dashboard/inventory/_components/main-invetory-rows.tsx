@@ -1,3 +1,4 @@
+import { hasId } from "@/lib/ids";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ColumnDef } from "@tanstack/react-table";
@@ -13,7 +14,7 @@ import { getSaleModeSummaryText } from "../_utils/product-util-labels";
 const currency = (n: number | string) =>
     new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", maximumFractionDigits: 2 }).format(Number(n));
 
-export const useInventoryColumns = (branchId: number) => {
+export const useInventoryColumns = (branchId: string) => {
     const inventoryColumns: ColumnDef<ProductSummaryResponse>[] = useMemo(() => {
         const cols: ColumnDef<ProductSummaryResponse>[] = [
             {
@@ -137,13 +138,13 @@ export const useInventoryColumns = (branchId: number) => {
             },
             {
                 id: "stock",
-                header: branchId && branchId !== 0 ? "Stock" : "Stock",
+                header: hasId(branchId) ? "Stock" : "Stock",
                 cell: ({ row }) => {
                     const p = row.original as ProductSummaryResponse;
 
                     const formatStock = (u: number, f: number) => (f > 0 ? `${u} ${getProductPresentationTypeLabelByQuantity(p.presentation, u)} + ${f} ${getProductUnitTypeLabelByQuantity(p.unitType, f)}` : `${u} ${getProductPresentationTypeLabelByQuantity(p.presentation, u)}`);
 
-                    if (branchId && branchId !== 0) {
+                    if (hasId(branchId)) {
                         const b = p.branchStocks?.find((x) => x.branchId === branchId);
                         if (!b) return <span className="text-xs text-muted-foreground">—</span>;
 
@@ -222,7 +223,7 @@ export const useInventoryColumns = (branchId: number) => {
                 cell: ({ row }) => {
                     const p = row.original as ProductSummaryResponse;
 
-                    if (branchId && branchId !== 0) {
+                    if (hasId(branchId)) {
                         const b = p.branchStocks?.find((x) => x.branchId === branchId);
                         if (!b) return <span className="text-xs text-muted-foreground">—</span>;
                         return (

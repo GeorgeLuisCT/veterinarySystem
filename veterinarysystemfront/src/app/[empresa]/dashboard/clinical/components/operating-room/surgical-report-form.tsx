@@ -37,7 +37,7 @@ export interface SurgicalReportFormHandle {
 }
 
 interface Props {
-    reportId: number;
+    reportId: string;
     detail: SurgicalReportDetailResponse;
     setDetail: (d: SurgicalReportDetailResponse) => void;
     optionsLoading: boolean;
@@ -301,7 +301,7 @@ const SurgicalReportForm = forwardRef<SurgicalReportFormHandle, Props>(
                                                     options={assistantOptions}
                                                     value={field.value ? String(field.value) : ""}
                                                     onValueChange={(value: string) => {
-                                                        const v = value ? Number(value) : null;
+                                                        const v = value || null;
                                                         field.onChange(v);
                                                         autosave("assistantId", v);
                                                     }}
@@ -325,7 +325,7 @@ const SurgicalReportForm = forwardRef<SurgicalReportFormHandle, Props>(
                                                         options={operatingRoomOptions}
                                                         value={field.value ? String(field.value) : ""}
                                                         onValueChange={(value: string) => {
-                                                            const v = value ? Number(value) : null;
+                                                            const v = value || null;
                                                             field.onChange(v);
                                                             autosave("operatingRoomId", v);
                                                         }}
@@ -350,7 +350,7 @@ const SurgicalReportForm = forwardRef<SurgicalReportFormHandle, Props>(
                                                     options={surgeonOptions}
                                                     value={field.value ? String(field.value) : ""}
                                                     onValueChange={(value: string) => {
-                                                        const v = value ? Number(value) : null;
+                                                        const v = value || null;
                                                         field.onChange(v);
                                                         autosave("surgeonId", v);
                                                     }}
@@ -374,7 +374,7 @@ const SurgicalReportForm = forwardRef<SurgicalReportFormHandle, Props>(
                                                     options={anesthetistOptions}
                                                     value={field.value ? String(field.value) : ""}
                                                     onValueChange={(value: string) => {
-                                                        const v = value ? Number(value) : null;
+                                                        const v = value || null;
                                                         field.onChange(v);
                                                         autosave("anesthesiologistId", v);
                                                     }}

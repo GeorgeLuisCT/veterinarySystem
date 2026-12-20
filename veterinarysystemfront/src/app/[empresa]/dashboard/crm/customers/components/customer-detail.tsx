@@ -9,7 +9,7 @@ import CustomerService from "../service/customer-service";
 import { CustomerResponse } from "../types/customer-response";
 
 interface CustomerDetailProps {
-  customerId: number;
+  customerId: string;
   onClose?: () => void;
 }
 

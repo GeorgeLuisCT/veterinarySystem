@@ -27,12 +27,12 @@ export const CatalogService = {
   items: async (key: string): Promise<CatalogItem[]> =>
     (await api.get(`/catalogs/${key}`, { params: { includeInactive: true } })).data,
   create: async (key: string, body: CatalogItemRequest): Promise<CatalogItem> => (await api.post(`/catalogs/${key}`, body)).data,
-  update: async (key: string, id: number, body: CatalogItemRequest): Promise<CatalogItem> =>
+  update: async (key: string, id: string, body: CatalogItemRequest): Promise<CatalogItem> =>
     (await api.put(`/catalogs/${key}/${id}`, body)).data,
-  remove: async (key: string, id: number): Promise<void> => {
+  remove: async (key: string, id: string): Promise<void> => {
     await api.delete(`/catalogs/${key}/${id}`);
   },
-  reorder: async (key: string, ids: number[]): Promise<CatalogItem[]> => (await api.put(`/catalogs/${key}/order`, { ids })).data,
+  reorder: async (key: string, ids: string[]): Promise<CatalogItem[]> => (await api.put(`/catalogs/${key}/order`, { ids })).data,
 };
 
 export default CatalogService;

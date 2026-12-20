@@ -6,7 +6,7 @@ export const categoryService = {
     return res.data;
   },
 
-  getById: async (id: number) => {
+  getById: async (id: string) => {
     const res = await api.get("/products/categories/get", {
       params: { id },
     });
@@ -18,26 +18,26 @@ export const categoryService = {
     return res.data;
   },
 
-  updateName: async (id: number, name: string) => {
+  updateName: async (id: string, name: string) => {
     const res = await api.put("/products/categories/update-name", null, {
       params: { id, name },
     });
     return res.data;
   },
 
-  softDelete: async (id: number) => {
+  softDelete: async (id: string) => {
     await api.delete("/products/categories/soft", {
       params: { id },
     });
   },
 
-  hardDelete: async (id: number) => {
+  hardDelete: async (id: string) => {
     await api.delete("/products/categories/hard", {
       params: { id },
     });
   },
 
-  restore: async (id: number) => {
+  restore: async (id: string) => {
     await api.put("/products/categories/restore", null, {
       params: { id },
     });

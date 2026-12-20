@@ -1,5 +1,5 @@
 export interface EmployeeQuickSearchResponse {
-    id: number;
+    id: string;
     fullName: string;
     email: string;
 }  

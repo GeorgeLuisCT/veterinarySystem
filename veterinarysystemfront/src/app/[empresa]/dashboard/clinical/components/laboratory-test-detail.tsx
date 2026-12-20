@@ -11,7 +11,7 @@ import { LabValueTypeLabels } from "@/app/[empresa]/dashboard/clinical/enums/lab
 import { LabUnitLabels } from "@/app/[empresa]/dashboard/clinical/enums/lab-unit";
 
 interface LaboratoryTestDetailProps {
-  labTestId: number;
+  labTestId: string;
 }
 
 const getReferenceRange = (param: LaboratoryTestParameterResponse): string => {

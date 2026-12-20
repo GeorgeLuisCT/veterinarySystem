@@ -47,12 +47,12 @@ export const SurgicalReportService = {
     return response.data;
   },
 
-  getDetail: async (id: number): Promise<SurgicalReportDetailResponse> => {
+  getDetail: async (id: string): Promise<SurgicalReportDetailResponse> => {
     const response = await api.get<SurgicalReportDetailResponse>(`/surgical-reports/${id}`);
     return response.data;
   },
 
-  getOrCreateByAttention: async (attentionId: number): Promise<SurgicalReportDetailResponse> => {
+  getOrCreateByAttention: async (attentionId: string): Promise<SurgicalReportDetailResponse> => {
     const response = await api.get<SurgicalReportDetailResponse>(
       `/surgical-reports/by-attention/${attentionId}`
     );
@@ -65,7 +65,7 @@ export const SurgicalReportService = {
   },
 
   patch: async (
-    id: number,
+    id: string,
     data: UpdateSurgicalReportRequest
   ): Promise<SurgicalReportPatchResponse> => {
     const response = await api.patch<SurgicalReportPatchResponse>(`/surgical-reports/${id}`, data);
@@ -73,7 +73,7 @@ export const SurgicalReportService = {
   },
 
   addAnestheticDrug: async (
-    id: number,
+    id: string,
     data: AddSurgicalReportAnestheticDrugRequest
   ): Promise<SurgicalReportDetailResponse> => {
     const response = await api.post<SurgicalReportDetailResponse>(
@@ -84,7 +84,7 @@ export const SurgicalReportService = {
   },
 
   addMaterial: async (
-    id: number,
+    id: string,
     data: AddSurgicalReportMaterialRequest
   ): Promise<SurgicalReportDetailResponse> => {
     const response = await api.post<SurgicalReportDetailResponse>(
@@ -95,7 +95,7 @@ export const SurgicalReportService = {
   },
 
   addPostOperativeIndication: async (
-    id: number,
+    id: string,
     data: AddSurgicalReportPostOperativeIndicationRequest
   ): Promise<SurgicalReportDetailResponse> => {
     const response = await api.post<SurgicalReportDetailResponse>(

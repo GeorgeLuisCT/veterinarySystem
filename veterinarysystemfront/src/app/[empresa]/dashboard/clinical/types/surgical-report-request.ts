@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nullableIdSchema } from "@/lib/ids";
 import { ProductUnitType } from "../../inventory/_enums/product-unit-type";
 import { AdministrationRoute } from "../../inventory/_enums/administration-route";
 import { FrequencyUnit } from "../enums/frequency-unit";
@@ -9,11 +10,11 @@ export interface SurgicalReportListParams {
   page?: number;
   size?: number;
   statuses?: SurgicalReportStatus[];
-  branchId?: number;
-  animalId?: number;
-  attentionId?: number;
-  surgeonId?: number;
-  operatingRoomId?: number;
+  branchId?: string;
+  animalId?: string;
+  attentionId?: string;
+  surgeonId?: string;
+  operatingRoomId?: string;
   startDate?: string;
   endDate?: string;
 }
@@ -43,11 +44,10 @@ const nullableInt = z.preprocess(
 
 export const createSurgicalReportSchema = z.object({
   attentionId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar una atención clínica.",
       invalid_type_error: "La atención seleccionada no es válida.",
     })
-    .int("La atención seleccionada no es válida.")
     .min(1, "Debes seleccionar una atención clínica."),
   surgeryStartAt: z
     .string({
@@ -60,20 +60,18 @@ export const createSurgicalReportSchema = z.object({
     })
     .min(1, { message: "La fecha de fin de cirugía es obligatoria." }),
   surgeonId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar un cirujano.",
       invalid_type_error: "El cirujano seleccionado no es válido.",
     })
-    .int("El cirujano seleccionado no es válido.")
     .min(1, "Debes seleccionar un cirujano."),
-  anesthesiologistId: nullableInt,
-  assistantId: nullableInt,
+  anesthesiologistId: nullableIdSchema,
+  assistantId: nullableIdSchema,
   operatingRoomId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar un quirófano.",
       invalid_type_error: "El quirófano seleccionado no es válido.",
     })
-    .int("El quirófano seleccionado no es válido.")
     .min(1, "Debes seleccionar un quirófano."),
   monitoring: nullableString,
   findings: nullableString,
@@ -106,10 +104,10 @@ export const updateSurgicalReportSchema = z.object({
     .string()
     .optional()
     .nullable(),
-  surgeonId: nullableInt,
-  anesthesiologistId: nullableInt,
-  assistantId: nullableInt,
-  operatingRoomId: nullableInt,
+  surgeonId: nullableIdSchema,
+  anesthesiologistId: nullableIdSchema,
+  assistantId: nullableIdSchema,
+  operatingRoomId: nullableIdSchema,
   monitoring: nullableString,
   findings: nullableString,
   surgicalTechniqueDescription: nullableString,
@@ -119,11 +117,10 @@ export type UpdateSurgicalReportRequest = z.infer<typeof updateSurgicalReportSch
 
 export const addSurgicalReportAnestheticDrugSchema = z.object({
   productId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar un producto.",
       invalid_type_error: "El producto seleccionado no es válido.",
     })
-    .int("El producto seleccionado no es válido.")
     .min(1, "Debes seleccionar un producto."),
   phase: z.nativeEnum(AnestheticPhase, {
     errorMap: () => ({ message: "La fase seleccionada no es válida." }),
@@ -149,7 +146,7 @@ export type AddSurgicalReportAnestheticDrugRequest = z.infer<
 
 export const addSurgicalReportMaterialSchema = z
   .object({
-    productId: nullableInt,
+    productId: nullableIdSchema,
     unregisteredProductName: nullableString,
     quantity: z.preprocess(
       (value) => (value === "" || value === undefined ? undefined : Number(value)),
@@ -191,7 +188,7 @@ export type AddSurgicalReportMaterialRequest = z.infer<typeof addSurgicalReportM
 
 export const addSurgicalReportPostOpIndicationSchema = z
   .object({
-    productId: nullableInt,
+    productId: nullableIdSchema,
     doseAmount: nullableNumber,
     doseUnit: z
       .nativeEnum(ProductUnitType, {

@@ -9,19 +9,19 @@ const baseEmployeeSchema = z.object({
 });
 
 export const employeeCreateSchema = baseEmployeeSchema.extend({
-    branchIds: z.array(z.number(), {
+    branchIds: z.array(z.string(), {
         required_error: "Debes seleccionar al menos una sucursal",
     }).min(1, "Debes seleccionar al menos una sucursal"),
 });
 
 export const employeeUpdateSchema = baseEmployeeSchema.extend({
-    id: z.number({ required_error: "El ID del empleado es obligatorio" }),
+    id: z.string({ required_error: "El ID del empleado es obligatorio" }),
 });
 
 export type EmployeeCreateRequest = z.infer<typeof employeeCreateSchema>;
 export type EmployeeUpdateRequest = z.infer<typeof employeeUpdateSchema>;
 
 export type EmployeeRequest = z.infer<typeof baseEmployeeSchema> & {
-    id?: number;
-    branchIds?: number[];
+    id?: string;
+    branchIds?: string[];
 };

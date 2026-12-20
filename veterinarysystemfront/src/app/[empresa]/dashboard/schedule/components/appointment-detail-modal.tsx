@@ -32,7 +32,7 @@ import { CreateAttentionFromAppointmentForm, createAttentionFromAppointmentFormS
 
 interface AppointmentDetailModalProps {
   open: boolean;
-  appointmentId: number | null;
+  appointmentId: string | null;
   onClose: () => void;
 }
 
@@ -133,7 +133,7 @@ const typeSections: Record<
 };
 
 type EmployeeOption = {
-  id: number;
+  id: string;
   label: string;
 };
 
@@ -502,7 +502,7 @@ export function AppointmentDetailModal({ open, appointmentId, onClose }: Appoint
                                 id="attention-attendingEmployeeId"
                                 label="Profesional responsable"
                                 value={field.value ? String(field.value) : ""}
-                                onValueChange={(value) => field.onChange(Number(value))}
+                                onValueChange={(value) => field.onChange(value)}
                                 options={employeeOptions.map((employee) => ({
                                   value: String(employee.id),
                                   label: employee.label,

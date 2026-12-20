@@ -4,8 +4,8 @@ import { GroomingStatus } from "../enums/grooming-status";
 import { AnimalBasicResponse } from "../../crm/patients/types/animal-basic-response";
 
 export interface GroomingMaterialResponse {
-  id: number;
-  productId: number | null;
+  id: string;
+  productId: string | null;
   productName: string | null;
   unregisteredProductName: string | null;
   quantity: number;
@@ -15,28 +15,28 @@ export interface GroomingMaterialResponse {
 }
 
 export interface GroomingSessionSummaryResponse {
-  id: number;
+  id: string;
   version: number;
-  attentionId: number;
+  attentionId: string;
   startedAt: string | null;
   finishedAt: string | null;
   status: GroomingStatus;
   animalBasicResponse: AnimalBasicResponse;
   serviceName: string | null;
   branch: BranchResponse | null;
-  assignedProfessionalId: number | null;
+  assignedProfessionalId: string | null;
   assignedProfessionalFullName: string | null;
   chargedPrice: number | null;
 }
 
 export interface GroomingSessionDetailResponse {
-  id: number;
+  id: string;
   version: number;
-  attentionId: number;
+  attentionId: string;
   status: GroomingStatus;
   startedAt: string | null;
   finishedAt: string | null;
-  assignedProfessionalId: number | null;
+  assignedProfessionalId: string | null;
   assignedProfessionalFullName: string | null;
   chargedPrice: number | null;
   behaviorNotes: string | null;
@@ -47,16 +47,16 @@ export interface GroomingSessionDetailResponse {
 }
 
 export interface GroomingSessionCreatedResponse {
-  groomingSessionId: number;
-  attentionId: number;
+  groomingSessionId: string;
+  attentionId: string;
   startedAt: string | null;
   finishedAt: string | null;
-  assignedProfessionalId: number | null;
+  assignedProfessionalId: string | null;
   status: GroomingStatus;
 }
 
 export interface GroomingSessionPatchResponse {
-  id: number;
+  id: string;
   version: number;
   status: GroomingStatus;
   updated: Record<string, unknown>;

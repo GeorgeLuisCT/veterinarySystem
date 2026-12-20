@@ -1,7 +1,7 @@
 export interface FarmQuickSearchResponse {
-  id: number;
+  id: string;
   name: string;
   customerName?: string | null;
-  zoneId?: number | null;
+  zoneId?: string | null;
   zoneName?: string | null;
 }

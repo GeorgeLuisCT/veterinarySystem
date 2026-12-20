@@ -31,7 +31,7 @@ export function mapToCreateRequest(data: ProductRequest): ProductApiCreateReques
   };
 }
 
-export function mapToUpdateRequest(data: ProductRequest, id: number): ProductApiUpdateRequest {
+export function mapToUpdateRequest(data: ProductRequest, id: string): ProductApiUpdateRequest {
   const mainUnitType = presentationToUnitMap[data.presentation] ?? ProductUnitType.UNIT;
 
   return {

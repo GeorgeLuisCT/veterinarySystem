@@ -34,7 +34,7 @@ type Props = {
 };
 
 type CustomerOption = {
-  id: number;
+  id: string;
   name: string;
 };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import DataTable, { Action } from "@/components/data-table";
 import { ColumnDef } from "@tanstack/react-table";
@@ -30,7 +31,7 @@ enum EmployeePanel {
 }
 
 type Props = {
-  branchId: number;
+  branchId: string;
 };
 
 const DEFAULT_FILTERS: EmployeeFiltersShape = {
@@ -85,7 +86,7 @@ export default function MainEmployee({ branchId }: Props) {
       },
     ];
 
-    if (branchId === 0) {
+    if (!hasId(branchId)) {
       columns.splice(columns.length - 1, 0, {
         accessorKey: "branchNames",
         header: "Disponible en",
@@ -246,7 +247,7 @@ export default function MainEmployee({ branchId }: Props) {
         onClose={() => setActivePanel(null)}
         title="¿Estás seguro de deshabilitar este empleado?"
         description={
-          branchId === 0 ? (
+          !hasId(branchId) ? (
             <>
               Al deshabilitar <strong>{selectedEmployee?.firstName}</strong>,
               será removido de <strong>todas las sucursales</strong>.
@@ -287,7 +288,7 @@ export default function MainEmployee({ branchId }: Props) {
           <DialogHeader>
             <DialogTitle>Detalles del Empleado</DialogTitle>
             <DialogDescription>
-              {branchId === 0
+              {!hasId(branchId)
                 ? "Visualiza la información completa del empleado en todas las sucursales."
                 : "Visualiza la información completa del empleado en esta sucursal."}
             </DialogDescription>

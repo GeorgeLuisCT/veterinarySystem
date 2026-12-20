@@ -1,12 +1,12 @@
 export interface ProductBatchSummaryResponse {
-  id: number;
+  id: string;
   batchNumber: string;
   expirationDate?: string | null;
 }
 
 export interface ProductBatchSearchResponse {
-  id: number;
+  id: string;
   batchNumber: string;
-  productId: number;
+  productId: string;
   expirationDate: string | null;
 }

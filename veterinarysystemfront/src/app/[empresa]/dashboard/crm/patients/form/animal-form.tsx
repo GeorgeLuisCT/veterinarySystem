@@ -23,7 +23,7 @@ import { AnimalSpecies, AnimalSpeciesOptions } from "../enums/animal-species";
 
 interface AnimalFormProps {
   setOpen: (open: boolean) => void;
-  animalId?: number;
+  animalId?: string;
   animalContext?: ReturnType<typeof useAnimalContext>;
   onSuccess?: (animal: AnimalSummaryResponse) => void;
   fixedCustomer?: CustomerQuickSearchResponse;
@@ -45,7 +45,7 @@ export function AnimalForm({
     resolver: zodResolver(schema),
     defaultValues: {
       name: "",
-      ownerId: fixedCustomer ? fixedCustomer.id : 0,
+      ownerId: fixedCustomer ? fixedCustomer.id : "",
       species: AnimalSpecies.CANINE,
       breed: "",
       birthDate: "",
@@ -137,7 +137,7 @@ export function AnimalForm({
                         label="Dueño"
                         value={String(field.value ?? "")}
                         onSearch={searchCustomers}
-                        onValueChange={(value) => field.onChange(parseInt(value))}
+                        onValueChange={(value) => field.onChange(value)}
                         options={ownersList.map((owner) => ({
                           value: String(owner.id),
                           label: owner.name,

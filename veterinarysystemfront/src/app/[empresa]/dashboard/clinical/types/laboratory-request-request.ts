@@ -4,16 +4,16 @@ import { LabRequestStatus } from "../enums/lab-request-status";
 const nullableStr = z.string().transform((v) => v.trim()).optional().nullable();
 
 export const laboratoryRequestItemSchema = z.object({
-  testId: z.number(),
+  testId: z.string(),
   unitPrice: z.number(),
   quantity: z.number(),
   notes: nullableStr,
 });
 
 export const createLaboratoryRequestSchema = z.object({
-  animalId: z.number(),
-  laboratoryId: z.number(),
-  requestingEmployeeId: z.number().optional().nullable(),
+  animalId: z.string(),
+  laboratoryId: z.string(),
+  requestingEmployeeId: z.string().optional().nullable(),
   clinicalNotes: nullableStr,
   items: z.array(laboratoryRequestItemSchema).min(1),
 });
@@ -21,7 +21,7 @@ export const createLaboratoryRequestSchema = z.object({
 export type CreateLaboratoryRequest = z.infer<typeof createLaboratoryRequestSchema>;
 
 export const resultValueItemSchema = z.object({
-    parameterId: z.number(),
+    parameterId: z.string(),
     numericValue: z.number().optional().nullable(),
     textValue: z.string().optional().nullable(),
     booleanValue: z.boolean().optional().nullable(),

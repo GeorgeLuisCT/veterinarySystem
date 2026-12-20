@@ -7,48 +7,48 @@ export interface AppointmentListParams {
   status?: AppointmentStatus;
   startDate?: string;
   endDate?: string;
-  assignedEmployeeId?: number;
+  assignedEmployeeId?: string;
 }
 
 export interface AppointmentSummaryResponse {
-  id: number;
+  id: string;
   type: AppointmentType;
   status: AppointmentStatus;
   startDateTime: string;
   estimatedDurationMinutes: number | null;
   branch: BranchResponse;
-  animalId: number;
+  animalId: string;
   animalName: string;
-  assignedEmployeeId: number | null;
+  assignedEmployeeId: string | null;
   assignedEmployeeFullName: string | null;
 }
 
 export interface ClinicalAppointmentDetailResponse {
-  clinicalServiceId: number;
+  clinicalServiceId: string;
   clinicalServiceName: string;
-  veterinarianId: number;
+  veterinarianId: string;
   veterinarianFullName: string;
   consultationReason: string | null;
   clinicalNotes: string | null;
 }
 
 export interface SurgicalAppointmentDetailResponse {
-  orderId: number;
-  finalServiceId: number;
+  orderId: string;
+  finalServiceId: string;
   finalServiceName: string;
-  surgeonId: number;
+  surgeonId: string;
   surgeonFullName: string;
-  anesthetistId: number | null;
+  anesthetistId: string | null;
   anesthetistFullName: string | null;
-  operatingRoomId: number | null;
+  operatingRoomId: string | null;
   operatingRoomName: string | null;
   prepInstructions: string | null;
 }
 
 export interface GroomingAppointmentDetailResponse {
-  clinicalServiceId: number;
+  clinicalServiceId: string;
   clinicalServiceName: string;
-  stylistId: number;
+  stylistId: string;
   stylistFullName: string;
   ownerSpecialNotes: string | null;
 }

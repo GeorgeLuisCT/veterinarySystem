@@ -10,7 +10,7 @@ import { AnimalResponse } from "../types/animal-response";
 import { AnimalSpeciesLabels } from "../enums/animal-species";
 
 interface AnimalDetailProps {
-  animalId: number;
+  animalId: string;
   onClose?: () => void;
 }
 

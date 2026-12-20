@@ -6,7 +6,7 @@ interface SupplierContextType {
   suppliers: PaginatedResponse<SupplierSummaryResponse>;
   setSuppliers: React.Dispatch<React.SetStateAction<PaginatedResponse<SupplierSummaryResponse>>>;
   addSupplier: (supplier: SupplierSummaryResponse) => void;
-  removeSupplier: (id: number) => void;
+  removeSupplier: (id: string) => void;
   updateSupplier: (supplier: SupplierSummaryResponse) => void;
 }
 
@@ -34,7 +34,7 @@ export const SupplierProvider = ({ children }: { children: React.ReactNode }) =>
     }));
   };
 
-  const removeSupplier = (id: number) => {
+  const removeSupplier = (id: string) => {
     setSuppliers(prev => ({
       ...prev,
       content: prev.content.filter(s => s.id !== id),

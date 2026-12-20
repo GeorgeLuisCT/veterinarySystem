@@ -1,5 +1,5 @@
 export interface CustomerQuickSearchResponse {
-    id: number;
+    id: string;
     name: string;
     documentNumber: string;
   }

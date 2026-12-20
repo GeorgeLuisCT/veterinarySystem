@@ -66,11 +66,11 @@ export type ReportCollection = {
 export type ReportFilterState = {
   from?: string | null;
   to?: string | null;
-  branchIds?: number[];
-  employeeIds?: number[];
-  customerIds?: number[];
-  animalIds?: number[];
-  zoneIds?: number[];
+  branchIds?: string[];
+  employeeIds?: string[];
+  customerIds?: string[];
+  animalIds?: string[];
+  zoneIds?: string[];
   statuses?: string[];
   species?: string[];
   modules?: ReportModule[];
@@ -85,7 +85,7 @@ export type ReportsDashboard = {
 };
 
 export type ReportsFiltersState = {
-  branchIds: number[];
+  branchIds: string[];
   dateRange?: DateRange;
   statuses: string[];
   modules: ReportModule[];

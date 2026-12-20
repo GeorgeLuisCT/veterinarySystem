@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ColumnDef } from "@tanstack/react-table";
@@ -45,7 +46,7 @@ const typeBadgeClass = (t?: string) => {
 export default function MainInventoryMovements() {
   const { userInfo } = useUser();
   const selectedBranchId = userInfo?.selectedBranch?.id;
-  const normalizedBranchId = selectedBranchId && selectedBranchId !== 0 ? selectedBranchId : undefined;
+  const normalizedBranchId = hasId(selectedBranchId) ? selectedBranchId : undefined;
 
   const [pageData, setPageData] = useState<PaginatedResponse<InventoryMovementSummaryResponse> | null>(null);
   const [pageIndex, setPageIndex] = useState(0);

@@ -1,15 +1,15 @@
 import { AccountMovementResponse } from "./treasury-account";
 
 export interface ExpenseRequest {
-  treasuryAccountId: number;
+  treasuryAccountId: string;
   description: string;
   amount: number;
   occurredAt?: string;
 }
 
 export interface TransferRequest {
-  sourceAccountId: number;
-  targetAccountId: number;
+  sourceAccountId: string;
+  targetAccountId: string;
   amount: number;
   description?: string;
   occurredAt?: string;

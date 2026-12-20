@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/lib/navigation";
@@ -41,9 +42,7 @@ export default function MedicalHistoryDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const animalId = useMemo(() => {
-    const value = Array.isArray(params?.id) ? params?.id[0] : params?.id;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : NaN;
+    return routeId(params?.id) ?? "";
   }, [params?.id]);
 
   const [filters, setFilters] = useState<DateFilters>({});
@@ -54,7 +53,7 @@ export default function MedicalHistoryDetailPage() {
   const hasHistory = useRef(false);
 
   const fetchHistory = useCallback(async () => {
-    if (!Number.isFinite(animalId)) {
+    if (!animalId) {
       setError("Identificador de paciente inválido.");
       return;
     }
@@ -84,7 +83,7 @@ export default function MedicalHistoryDetailPage() {
   }, [fetchHistory]);
 
   useEffect(() => {
-    if (!Number.isFinite(animalId)) {
+    if (!animalId) {
       router.replace("/dashboard/clinical/medical-history");
     }
   }, [animalId, router]);
@@ -93,7 +92,7 @@ export default function MedicalHistoryDetailPage() {
     setFilters({});
   };
 
-  if (!Number.isFinite(animalId)) {
+  if (!animalId) {
     return null;
   }
 

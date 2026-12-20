@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 
 type Props = {
-  branchId: number;
+  branchId: string;
   onAddProduct: (product: ProductQuickSearchResponse, saleMode: SaleModeSummary) => void;
   disabled?: boolean;
 };
@@ -37,9 +37,9 @@ export default function AddProductsSection({ branchId, onAddProduct, disabled = 
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ProductQuickSearchResponse[]>([]);
-  const [saleModesMap, setSaleModesMap] = useState<Record<number, SaleModeSummary[]>>({});
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-  const [loadingModesFor, setLoadingModesFor] = useState<number | null>(null);
+  const [saleModesMap, setSaleModesMap] = useState<Record<string, SaleModeSummary[]>>({});
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [loadingModesFor, setLoadingModesFor] = useState<string | null>(null);
   const debounceRef = useRef<number | null>(null);
 
   const [open, setOpen] = useState(false);

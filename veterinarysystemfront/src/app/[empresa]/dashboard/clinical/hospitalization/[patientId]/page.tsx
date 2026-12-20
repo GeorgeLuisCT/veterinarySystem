@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { FloatingLabelDateInput } from "@/components/floating-label-date-input";
 import { FloatingLabelInput } from "@/components/floating-label-input";
@@ -85,7 +86,7 @@ export default function HospitalizationChartPage() {
     return `${hours}:${minutes}`;
   }, []);
 
-  const hospitalizationId = Number(params.patientId);
+  const hospitalizationId = routeId(params.patientId);
 
   const fetchHospitalization = useCallback(async () => {
     if (!hospitalizationId) return;

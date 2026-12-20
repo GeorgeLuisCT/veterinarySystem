@@ -68,8 +68,8 @@ function PointOfSaleContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const branchId = userInfo?.selectedBranch?.id ?? 0;
-  const sellerId = userInfo?.userId ?? 0;
+  const branchId = userInfo?.selectedBranch?.id ?? "";
+  const sellerId = userInfo?.userId ?? "";
 
   const [sale, setSale] = useState<SaleResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -77,7 +77,7 @@ function PointOfSaleContent() {
   const [itemsError, setItemsError] = useState<string | undefined>(undefined);
   const [paymentsError, setPaymentsError] = useState<string | undefined>(undefined);
   const [isInitialLoadDone, setIsInitialLoadDone] = useState(false);
-  const [blockedSaleId, setBlockedSaleId] = useState<number | null>(null);
+  const [blockedSaleId, setBlockedSaleId] = useState<string | null>(null);
 
   const isEditing = useMemo(() => sale?.status === SaleStatus.DRAFT, [sale]);
   const isFinalized = useMemo(() => !!sale && sale.status !== SaleStatus.DRAFT, [sale]);
@@ -176,7 +176,7 @@ function PointOfSaleContent() {
   );
 
   const loadSale = useCallback(
-    async (id: number) => {
+    async (id: string) => {
       setSubmitting(true);
       try {
         const data = await SalesService.getSale(id);
@@ -210,8 +210,8 @@ function PointOfSaleContent() {
   );
 
   useEffect(() => {
-    const id = Number(searchParams.get("saleId") ?? 0);
-    if (id > 0) {
+    const id = searchParams.get("saleId") ?? "";
+    if (id) {
       if (blockedSaleId === id) return;
       if (sale?.id !== id && !submitting) loadSale(id);
     } else {

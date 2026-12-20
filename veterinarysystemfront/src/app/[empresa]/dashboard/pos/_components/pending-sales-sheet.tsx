@@ -31,7 +31,7 @@ import type { SaleSummaryResponse } from "../_types/sale-response";
 import { SaleStatusLabels } from "../_types/sale-enums";
 
 interface Props {
-  branchId?: number;
+  branchId?: string;
 }
 
 const PEN = new Intl.NumberFormat("es-PE", {

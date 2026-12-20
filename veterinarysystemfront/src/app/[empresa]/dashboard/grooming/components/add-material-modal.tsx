@@ -1,6 +1,7 @@
 // app/dashboard/grooming/components/grooming/add-material-modal.tsx
 "use client";
 
+import { hasId } from "@/lib/ids";
 import React from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,7 +22,7 @@ import { AddGroomingMaterialRequest } from "../types/grooming-session-request";
 import { ProductQuickSearchResponse } from "../../inventory/_types/product-response";
 
 type Props = {
-  sessionId: number;
+  sessionId: string;
   open: boolean;
   onClose: () => void;
   onSubmit: (data: AddGroomingMaterialRequest) => Promise<void>;
@@ -29,7 +30,7 @@ type Props = {
 
 const schema = z
   .object({
-    productId: z.number().int().min(1).optional().nullable(),
+    productId: z.string().min(1).optional().nullable(),
     unregisteredProductName: z
       .string()
       .transform((v) => v?.trim() || "")
@@ -64,7 +65,7 @@ export function AddGroomingMaterialModal({ open, onClose, onSubmit }: Props) {
   const [productInput, setProductInput] = React.useState("");
   const [results, setResults] = React.useState<ProductQuickSearchResponse[]>([]);
   const [searching, setSearching] = React.useState(false);
-  const [selected, setSelected] = React.useState<{ id: number; label: string } | null>(null);
+  const [selected, setSelected] = React.useState<{ id: string; label: string } | null>(null);
   const timeoutRef = React.useRef<number | null>(null);
 
   const form = useForm<z.infer<typeof schema>>({
@@ -107,8 +108,8 @@ export function AddGroomingMaterialModal({ open, onClose, onSubmit }: Props) {
       timeoutRef.current = window.setTimeout(async () => {
         try {
           setSearching(true);
-          const branchId = userInfo?.selectedBranch?.id ?? 0;
-          const data = await ProductService.searchProducts(trimmed, branchId > 0 ? branchId : undefined);
+          const branchId = userInfo?.selectedBranch?.id ?? "";
+          const data = await ProductService.searchProducts(trimmed, hasId(branchId) ? branchId : undefined);
           setResults(data);
         } catch {
           setResults([]);

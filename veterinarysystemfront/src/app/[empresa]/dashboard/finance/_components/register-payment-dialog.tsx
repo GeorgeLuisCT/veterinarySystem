@@ -103,7 +103,7 @@ export default function RegisterPaymentDialog({ open, onOpenChange, outstanding,
                       id="treasuryAccountId"
                       label="Cuenta de tesorería"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                      onValueChange={(v) => field.onChange(v || undefined)}
                       options={accounts.map((a) => ({ value: String(a.id), label: a.name }))}
                       emptyMessage="Sin cuentas"
                     />

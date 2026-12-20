@@ -4,9 +4,9 @@ import { AdmissionTiming } from "../enums/admission-timing";
 import { HospitalizationCause } from "../enums/hospitalization-cause";
 
 export interface HospitalizationListParams {
-  branchId?: number;
-  animalId?: number;
-  cageId?: number;
+  branchId?: string;
+  animalId?: string;
+  cageId?: string;
   statuses?: HospitalizationStatus[];
   startDate?: string;
   endDate?: string;
@@ -15,19 +15,19 @@ export interface HospitalizationListParams {
 }
 
 export const createHospitalizationSchema = z.object({
-  animalId: z.number({
+  animalId: z.string({
     required_error: "Falta el paciente.",
     invalid_type_error: "ID de paciente inválido.",
-  }).int("El ID de paciente debe ser entero.").min(1, "Paciente inválido."),
+  }).min(1, "Paciente inválido."),
 
-  cageId: z.number({
+  cageId: z.string({
     required_error: "Selecciona una jaula.",
     invalid_type_error: "ID de jaula inválido.",
-  }).int("El ID de jaula debe ser entero.").min(1, "Debes elegir una jaula."),
+  }).min(1, "Debes elegir una jaula."),
 
-  attentionId: z.number({
+  attentionId: z.string({
     invalid_type_error: "ID de atención inválido.",
-  }).int("El ID de atención debe ser entero.").min(1, "Atención inválida.").optional().nullable(),
+  }).min(1, "Atención inválida.").optional().nullable(),
 
   admissionTiming: z.nativeEnum(AdmissionTiming, {
     required_error: "Selecciona el momento de admisión.",
@@ -38,9 +38,9 @@ export const createHospitalizationSchema = z.object({
     invalid_type_error: "Causa inválida.",
   }).optional().nullable(),
 
-  clinicalServiceId: z.number({
+  clinicalServiceId: z.string({
     invalid_type_error: "ID de servicio inválido.",
-  }).int("El ID de servicio debe ser entero.").min(1, "Servicio inválido.").optional().nullable(),
+  }).min(1, "Servicio inválido.").optional().nullable(),
 
   admissionNotes: z.string({
     required_error: "Agrega notas de admisión.",
@@ -56,13 +56,13 @@ export const updateHospitalizationSchema = z.object({
   admissionNotes: z.string().optional().nullable(),
   status: z.nativeEnum(HospitalizationStatus).optional().nullable(),
   cause: z.nativeEnum(HospitalizationCause).optional().nullable(),
-  clinicalServiceId: z.number().int().min(1).optional().nullable(),
+  clinicalServiceId: z.string().min(1).optional().nullable(),
 });
 
 export type UpdateHospitalizationRequest = z.infer<typeof updateHospitalizationSchema>;
 
 export const addEvolutionNoteSchema = z.object({
-  authorId: z.number().int().min(1),
+  authorId: z.string().min(1),
   note: z.string().min(1),
 });
 
@@ -72,8 +72,7 @@ import { ProductUnitType } from "@/app/[empresa]/dashboard/inventory/_enums/prod
 
 const treatmentProductUsageSchema = z.object({
   productId: z
-    .number({ required_error: "Selecciona un producto." })
-    .int("ID de producto inválido.")
+    .string({ required_error: "Selecciona un producto." })
     .min(1, "Producto inválido."),
   quantity: z
     .number({ invalid_type_error: "Ingresa una cantidad." })
@@ -85,7 +84,7 @@ export type TreatmentScheduleProductUsageInput = z.infer<typeof treatmentProduct
 
 export const updateTreatmentScheduleSchema = z.object({
   isCompleted: z.boolean(),
-  completedByEmployeeId: z.number().int().min(1).optional().nullable(),
+  completedByEmployeeId: z.string().min(1).optional().nullable(),
   notes: z.string().optional().nullable(),
   products: z.array(treatmentProductUsageSchema).min(1, "Registra al menos un producto utilizado."),
 });
@@ -96,7 +95,7 @@ import { FrequencyUnit } from "../enums/frequency-unit";
 
 export const createHospitalizationVitalSignSchema = z
   .object({
-    recordedByEmployeeId: z.number().int().min(1),
+    recordedByEmployeeId: z.string().min(1),
     recordedAt: z.string().datetime().optional(),
     weightKg: z.number().positive().optional(),
     temperatureCelsius: z.number().positive().optional(),

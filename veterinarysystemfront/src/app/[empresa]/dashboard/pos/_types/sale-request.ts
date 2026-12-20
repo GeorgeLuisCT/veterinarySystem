@@ -13,9 +13,9 @@ export type SaleListParams = {
   page?: number;
   size?: number;
   q?: string;
-  branchId?: number;
-  customerId?: number;
-  sellerId?: number;
+  branchId?: string;
+  customerId?: string;
+  sellerId?: string;
   status?: SaleStatus;
   documentType?: SalesDocumentType;
   documentNumber?: string;
@@ -35,7 +35,7 @@ const positive = (field: string) =>
     .refine((v) => v > 0, { message: `${field} debe ser mayor que 0` });
 
 const optionalId = (label: string) =>
-  z.number({ invalid_type_error: `${label} debe ser numérico` }).int().positive().optional();
+  z.string({ invalid_type_error: `${label} no es válido` }).min(1, `${label} no es válido`).optional();
 
 const optionalIsoDateTime = z.string().datetime({ message: "Fecha/hora inválida (usar ISO 8601)" }).optional();
 
@@ -105,9 +105,9 @@ export type SalePaymentRequest = z.infer<typeof salePaymentSchema>;
 export const createSaleRequestSchema = z
   .object({
     finalizeSale: z.boolean().default(false),
-    branchId: z.number({ required_error: "La sucursal es obligatoria" }).int().positive("Sucursal inválida"),
-    sellerId: z.number({ required_error: "El vendedor es obligatorio" }).int().positive("Vendedor inválido"),
-    customerId: z.number().int().positive().optional(),
+    branchId: z.string({ required_error: "La sucursal es obligatoria" }).min(1, "Sucursal inválida"),
+    sellerId: z.string({ required_error: "El vendedor es obligatorio" }).min(1, "Vendedor inválido"),
+    customerId: z.string().min(1).optional(),
     documentType: z.nativeEnum(SalesDocumentType).optional(),
     documentNumber: optionalNonEmptyString(32),
     items: z
@@ -154,7 +154,7 @@ export type VoidSaleRequest = z.infer<typeof voidSaleRequestSchema>;
 export const saleFormSchema = z.object({
   documentType: z.nativeEnum(SalesDocumentType).optional(),
   documentNumber: optionalNonEmptyString(32),
-  customerId: z.number().int().positive().optional(),
+  customerId: z.string().min(1).optional(),
   notes: optionalNonEmptyString(1000),
 });
 
@@ -162,13 +162,13 @@ export type SaleFormValues = z.infer<typeof saleFormSchema>;
 
 export const updateSaleRequestSchema = z.object({
   branchId: z
-    .number({ required_error: "La sucursal es obligatoria" })
-    .int()
-    .positive("Sucursal inválida"),
+    .string({ required_error: "La sucursal es obligatoria" })
+    
+    .min(1, "Sucursal inválida"),
   sellerId: z
-    .number({ required_error: "El vendedor es obligatorio" })
-    .int()
-    .positive("Vendedor inválido"),
+    .string({ required_error: "El vendedor es obligatorio" })
+    
+    .min(1, "Vendedor inválido"),
   customerId: optionalId("customerId"),
   documentType: z.nativeEnum(SalesDocumentType).optional(),
   documentNumber: optionalNonEmptyString(32),

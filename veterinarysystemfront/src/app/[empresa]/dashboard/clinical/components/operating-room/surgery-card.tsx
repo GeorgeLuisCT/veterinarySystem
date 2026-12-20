@@ -12,8 +12,8 @@ import { toneBorderLeft, type StatusTone } from "@/components/page/status-tone";
 
 export type SurgeryCardData = {
     kind: "WAITING" | "REPORT";
-    id: number;
-    attentionId?: number;
+    id: string;
+    attentionId?: string;
     animalName: string;
     species?: keyof typeof AnimalSpeciesDetails | string | null | undefined;
     breed?: string | null | undefined;

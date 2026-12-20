@@ -4,9 +4,8 @@ import { AttentionStatus } from "../enums/attention-status";
 
 const requiredId = (field: string) =>
   z
-    .number({ required_error: `Debe seleccionar ${field}.`, invalid_type_error: `Debe seleccionar ${field} válido.` })
-    .int(`${field} no es válido.`)
-    .min(1, `${field} no es válido.`);
+    .string({ required_error: `Debe seleccionar ${field}.`, invalid_type_error: `Debe seleccionar ${field} válido.` })
+    .min(1, `Debe seleccionar ${field}.`);
 
 export const createAttentionSchema = z.object({
   branchId: requiredId("una sucursal"),

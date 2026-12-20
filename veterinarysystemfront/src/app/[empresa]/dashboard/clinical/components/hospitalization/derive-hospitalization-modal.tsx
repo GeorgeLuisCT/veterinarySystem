@@ -86,8 +86,8 @@ export default function DeriveHospitalizationModal({ open, onOpenChange, detail,
   const form = useForm<CreateHospitalizationRequest>({
     resolver: zodResolver(createHospitalizationSchema),
     defaultValues: {
-      animalId: animalId ?? 0,
-      cageId: 0,
+      animalId: animalId ?? "",
+      cageId: "",
       attentionId: detail.attention?.id ?? null,
       admissionTiming: AdmissionTiming.DURING_ATTENTION,
       cause: null,
@@ -101,8 +101,8 @@ export default function DeriveHospitalizationModal({ open, onOpenChange, detail,
   useEffect(() => {
     if (!open) return;
     form.reset({
-      animalId: animalId ?? 0,
-      cageId: 0,
+      animalId: animalId ?? "",
+      cageId: "",
       attentionId: detail.attention?.id ?? null,
       admissionTiming: AdmissionTiming.DURING_ATTENTION,
       cause: null,
@@ -277,7 +277,7 @@ export default function DeriveHospitalizationModal({ open, onOpenChange, detail,
                       id="derive-cageId"
                       label="Jaula"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(v) => field.onChange(Number(v))}
+                      onValueChange={(v) => field.onChange(v)}
                       options={cages.map((c) => ({
                         value: String(c.id),
                         label: `${c.name} • ${CageSizeLabels[c.size] ?? c.size} • ${c.branchName}`,
@@ -307,7 +307,7 @@ export default function DeriveHospitalizationModal({ open, onOpenChange, detail,
                       label="Servicio asociado"
                       value={field.value ? String(field.value) : ""}
                       onValueChange={(v) =>
-                        field.onChange(v ? Number(v) : null)
+                        field.onChange(v || null)
                       }
                       options={serviceItems.map((si) => ({
                         value: String(si.clinicalServiceId),

@@ -10,21 +10,20 @@ export interface ClinicalAttentionListParams {
   page?: number;
   size?: number;
   statuses?: ClinicalAttentionStatus[];
-  branchId?: number;
-  animalId?: number;
-  attentionId?: number;
-  attendingEmployeeId?: number;
+  branchId?: string;
+  animalId?: string;
+  attentionId?: string;
+  attendingEmployeeId?: string;
   startDate?: string;
   endDate?: string;
 }
 
 export const createClinicalAttentionSchema = z.object({
   attentionId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar una atención.",
       invalid_type_error: "La selección de la atención no es válida.",
     })
-    .int("La selección de la atención no es válida.")
     .min(1, "Debes seleccionar una atención."),
   visitDate: z
     .string()
@@ -86,11 +85,10 @@ export type UpdateClinicalAttentionRequest = z.infer<typeof updateClinicalAttent
 
 export const addClinicalAttentionMedicationSchema = z.object({
   productId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar un producto.",
       invalid_type_error: "La selección del producto no es válida.",
     })
-    .int("La selección del producto no es válida.")
     .min(1, "Debes seleccionar un producto."),
   administeredAt: z
     .string({ required_error: "La fecha y hora de administración es obligatoria." })
@@ -120,8 +118,7 @@ export const addClinicalAttentionMedicationSchema = z.object({
     .optional()
     .nullable(),
   administeredByEmployeeId: z
-    .number({ invalid_type_error: "La selección del empleado no es válida." })
-    .int("La selección del empleado no es válida.")
+    .string({ invalid_type_error: "La selección del empleado no es válida." })
     .min(1, "Debes seleccionar un empleado.")
     .optional()
     .nullable(),
@@ -132,8 +129,7 @@ export type AddClinicalAttentionMedicationRequest = z.infer<typeof addClinicalAt
 
 export const addClinicalServiceProductRequestSchema = z.object({
   productId: z
-    .number({ required_error: "Debes seleccionar un producto.", invalid_type_error: "Producto inválido." })
-    .int("Producto inválido.")
+    .string({ required_error: "Debes seleccionar un producto.", invalid_type_error: "Producto inválido." })
     .min(1, "Debes seleccionar un producto."),
   dose: z.preprocess(
     (val) => (val === "" || val === undefined ? undefined : Number(val)),
@@ -147,11 +143,10 @@ export type AddClinicalServiceProductRequest = z.infer<typeof addClinicalService
 
 export const addClinicalAttentionServiceItemSchema = z.object({
   clinicalServiceId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar un servicio.",
       invalid_type_error: "La selección del servicio no es válida.",
     })
-    .int("La selección del servicio no es válida.")
     .min(1, "Debes seleccionar un servicio."),
   unitPrice: z.preprocess(
     (val) => (val === "" || val === undefined ? undefined : Number(val)),
@@ -175,24 +170,22 @@ export type AddClinicalAttentionServiceItemRequest = z.infer<typeof addClinicalA
 
 export const addClinicalAttentionSurgicalOrderSchema = z.object({
   recommendedServiceId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar un servicio.",
       invalid_type_error: "La selección del servicio no es válida.",
     })
-    .int("La selección del servicio no es válida.")
     .min(1, "Debes seleccionar un servicio."),
   requestedByEmployeeId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar un solicitante.",
       invalid_type_error: "La selección del solicitante no es válida.",
     })
-    .int("La selección del solicitante no es válida.")
     .min(1, "Debes seleccionar un solicitante."),
     operatingRoomId: z
-    .number({
+    .string({
       invalid_type_error: "La selección de la sala de operaciones no es válida.",
     })
-    .int()
+    
     .min(1, { message: "Debes seleccionar una sala de operaciones." })
     .optional(),  
   status: z
@@ -208,11 +201,10 @@ export type AddClinicalAttentionSurgicalOrderRequest = z.infer<typeof addClinica
 
 export const laboratoryRequestItemSchema = z.object({
   testId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar una prueba.",
       invalid_type_error: "La selección de la prueba no es válida.",
     })
-    .int("La selección de la prueba no es válida.")
     .min(1, "Debes seleccionar una prueba."),
   unitPrice: z.preprocess(
     (val) => (val === "" || val === undefined ? undefined : Number(val)),
@@ -233,15 +225,13 @@ export const laboratoryRequestItemSchema = z.object({
 
 export const addClinicalAttentionLaboratorySchema = z.object({
   laboratoryId: z
-    .number({
+    .string({
       required_error: "Debes seleccionar un laboratorio.",
       invalid_type_error: "La selección del laboratorio no es válida.",
     })
-    .int("La selección del laboratorio no es válida.")
     .min(1, "Debes seleccionar un laboratorio."),
   requestingEmployeeId: z
-    .number({ invalid_type_error: "La selección del solicitante no es válida." })
-    .int("La selección del solicitante no es válida.")
+    .string({ invalid_type_error: "La selección del solicitante no es válida." })
     .min(1, "Debes seleccionar un solicitante.")
     .optional()
     .nullable(),

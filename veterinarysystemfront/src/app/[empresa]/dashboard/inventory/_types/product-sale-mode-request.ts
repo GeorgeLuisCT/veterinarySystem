@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ProductUnitType } from "../_enums/product-unit-type";
 
 export const ProductSaleModeRequestSchema = z.object({
-  id: z.number().optional(),
+  id: z.string().optional(),
 
   unitType: z.nativeEnum(ProductUnitType, {
     required_error: "El modo de venta es obligatorio",

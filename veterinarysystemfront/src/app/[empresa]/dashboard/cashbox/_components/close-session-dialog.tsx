@@ -55,11 +55,11 @@ export default function CloseSessionDialog({
     [breakdown]
   );
 
-  const [allocations, setAllocations] = useState<Partial<Record<PaymentMethod, number>>>({});
+  const [allocations, setAllocations] = useState<Partial<Record<PaymentMethod, string>>>({});
 
   useEffect(() => {
     if (!open) return;
-    const initial: Partial<Record<PaymentMethod, number>> = {};
+    const initial: Partial<Record<PaymentMethod, string>> = {};
     actionableBreakdown.forEach((b) => {
       initial[b.paymentMethod] = accounts[0]?.id;
     });
@@ -97,7 +97,7 @@ export default function CloseSessionDialog({
       notes: values.notes?.trim() || undefined,
       paymentTransfers: transfers.map((t) => ({
         paymentMethod: t.paymentMethod,
-        treasuryAccountId: t.treasuryAccountId as number,
+        treasuryAccountId: t.treasuryAccountId as string,
       })),
     });
 
@@ -190,7 +190,7 @@ export default function CloseSessionDialog({
                       onValueChange={(v) =>
                         setAllocations((prev) => ({
                           ...prev,
-                          [item.paymentMethod]: v ? Number(v) : undefined,
+                          [item.paymentMethod]: v || undefined,
                         }))
                       }
                       options={accountOptions}

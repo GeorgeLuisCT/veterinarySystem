@@ -9,9 +9,9 @@ export const userCreateSchema = z
       .max(128, "La contraseña debe tener entre 8 y 128 caracteres"),
     confirmPassword: z.string().min(1, "Confirma la contraseña"),
     employeeId: z
-      .number({ coerce: true })
-      .int()
-      .positive("Selecciona un empleado"),
+      .string()
+      
+      .min(1, "Selecciona un empleado"),
     roles: z.array(z.string()).min(1, "Selecciona al menos un rol"),
   })
   .refine((data) => data.password === data.confirmPassword, {

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -26,7 +27,7 @@ import { AdjustmentProductItemForm } from "./adjustment-product-item-form";
 interface AdjustmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultBranchId?: number;
+  defaultBranchId?: string;
   onCreated: () => void;
 }
 
@@ -68,8 +69,8 @@ export function AdjustmentDialog({ open, onOpenChange, defaultBranchId, onCreate
         const list = await BranchService.getBranches();
         setAllBranches(list);
 
-        const userSelId = userInfo?.selectedBranch?.id ?? 0;
-        const effectiveDefault = userSelId && userSelId > 0 ? userSelId : (defaultBranchId ?? undefined);
+        const userSelId = userInfo?.selectedBranch?.id ?? "";
+        const effectiveDefault = hasId(userSelId) ? userSelId : (defaultBranchId ?? undefined);
         if (effectiveDefault) {
           form.setValue("branchId", effectiveDefault, { shouldValidate: true });
         }
@@ -140,7 +141,7 @@ export function AdjustmentDialog({ open, onOpenChange, defaultBranchId, onCreate
 
   const branchSelectOptions = useMemo<BranchResponse[]>(() => {
     const userSel = userInfo?.selectedBranch;
-    if (userSel?.id && userSel.id > 0) {
+    if (userSel?.id && hasId(userSel.id)) {
       const found = allBranches.find((b) => b.id === userSel.id);
       return found ? [found] : [userSel];
     }

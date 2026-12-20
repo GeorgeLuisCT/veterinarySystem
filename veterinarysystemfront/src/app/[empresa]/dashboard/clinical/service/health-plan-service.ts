@@ -28,7 +28,7 @@ export const HealthPlanService = {
     return response.data;
   },
 
-  getById: async (id: number): Promise<HealthPlanResponse> => {
+  getById: async (id: string): Promise<HealthPlanResponse> => {
     const response = await api.get<HealthPlanResponse>(`/health-plans/detail?id=${id}`);
     return response.data;
   },
@@ -38,12 +38,12 @@ export const HealthPlanService = {
     return response.data;
   },
 
-  update: async (id: number, data: UpdateHealthPlanRequest): Promise<HealthPlanResponse> => {
+  update: async (id: string, data: UpdateHealthPlanRequest): Promise<HealthPlanResponse> => {
     const response = await api.put<HealthPlanResponse>(`/health-plans?id=${id}`, data);
     return response.data;
   },
 
-  delete: async (id: number): Promise<HealthPlanResponse> => {
+  delete: async (id: string): Promise<HealthPlanResponse> => {
     const response = await api.delete<HealthPlanResponse>(`/health-plans?id=${id}`);
     return response.data;
   },

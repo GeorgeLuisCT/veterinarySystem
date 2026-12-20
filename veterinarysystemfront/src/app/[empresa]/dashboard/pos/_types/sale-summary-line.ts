@@ -1,5 +1,5 @@
 export interface SaleSummaryLine {
-    saleId: number;
+    saleId: string;
     itemDescription: string;
     quantity: number;
     unitPrice: number;

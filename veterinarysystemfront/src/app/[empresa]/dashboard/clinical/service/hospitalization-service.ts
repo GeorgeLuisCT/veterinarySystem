@@ -36,7 +36,7 @@ export const HospitalizationService = {
     return response.data;
   },
 
-  getById: async (id: number): Promise<HospitalizationResponse> => {
+  getById: async (id: string): Promise<HospitalizationResponse> => {
     const response = await api.get<HospitalizationResponse>(`/hospitalizations/${id}`);
     return response.data;
   },
@@ -46,19 +46,19 @@ export const HospitalizationService = {
     return response.data;
   },
 
-  patch: async (id: number, data: UpdateHospitalizationRequest): Promise<HospitalizationPatchResponse> => {
+  patch: async (id: string, data: UpdateHospitalizationRequest): Promise<HospitalizationPatchResponse> => {
     const response = await api.patch<HospitalizationPatchResponse>(`/hospitalizations/${id}`, data);
     return response.data;
   },
 
-  addEvolutionNote: async (id: number, data: AddEvolutionNoteRequest): Promise<HospitalizationResponse> => {
+  addEvolutionNote: async (id: string, data: AddEvolutionNoteRequest): Promise<HospitalizationResponse> => {
     const response = await api.post<HospitalizationResponse>(`/hospitalizations/${id}/evolution-notes`, data);
     return response.data;
   },
 
   updateTreatmentSchedule: async (
-    hospitalizationId: number,
-    scheduleId: number,
+    hospitalizationId: string,
+    scheduleId: string,
     data: UpdateTreatmentScheduleRequest
   ): Promise<HospitalizationResponse> => {
     const response = await api.patch<HospitalizationResponse>(
@@ -69,7 +69,7 @@ export const HospitalizationService = {
   },
 
   addTreatmentSchedule: async (
-    hospitalizationId: number,
+    hospitalizationId: string,
     data: CreateTreatmentScheduleRequest
   ): Promise<HospitalizationResponse> => {
     const response = await api.post<HospitalizationResponse>(
@@ -80,7 +80,7 @@ export const HospitalizationService = {
   },
 
   addVitalSigns: async (
-    hospitalizationId: number,
+    hospitalizationId: string,
     data: CreateHospitalizationVitalSignRequest
   ): Promise<HospitalizationResponse> => {
     const response = await api.post<HospitalizationResponse>(

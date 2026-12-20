@@ -43,7 +43,7 @@ function calcAge(iso?: string) {
   return `${days} día${days !== 1 ? "s" : ""}`;
 }
 
-export default function AnimalDetails({ animalId, className }: { animalId: number; className?: string }) {
+export default function AnimalDetails({ animalId, className }: { animalId: string; className?: string }) {
   const [animal, setAnimal] = React.useState<AnimalResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
   const { toast } = useToast();

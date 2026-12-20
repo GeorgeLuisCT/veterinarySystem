@@ -4,12 +4,12 @@ import * as React from "react";
 
 import { FloatingLabelSelect } from "@/components/floating-label-select";
 
-export type AnimalPickerOption = { id: number; label: string };
+export type AnimalPickerOption = { id: string; label: string };
 
 type Props = {
   id: string;
-  value?: number | null;
-  onChange: (animalId: number) => void;
+  value?: string | null;
+  onChange: (animalId: string) => void;
   options: AnimalPickerOption[];
   onSearch?: (query: string) => void;
   /** Muestra "+ Registrar nueva mascota" al final de la lista; recibe lo que se estaba buscando. */
@@ -36,7 +36,7 @@ export function AnimalPickerField({
       id={id}
       label={label}
       value={value ? String(value) : ""}
-      onValueChange={(v) => onChange(Number(v))}
+      onValueChange={(v) => onChange(v)}
       options={options.map((o) => ({ value: String(o.id), label: o.label }))}
       onSearch={onSearch}
       disabled={disabled}

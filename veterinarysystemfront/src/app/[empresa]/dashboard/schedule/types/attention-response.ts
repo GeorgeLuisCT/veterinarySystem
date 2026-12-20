@@ -8,49 +8,49 @@ export interface AttentionListParams {
   size?: number;
   type?: AttentionType;
   status?: AttentionStatus;
-  branchId?: number;
-  animalId?: number;
+  branchId?: string;
+  animalId?: string;
   emergency?: boolean;
-  appointmentId?: number;
-  clinicalServiceId?: number;
+  appointmentId?: string;
+  clinicalServiceId?: string;
   startDate?: string;
   endDate?: string;
 }
 
 export interface AttentionSummaryResponse {
-  id: number;
+  id: string;
   checkInTime: string;
   status: AttentionStatus;
   type: AttentionType;
   emergency: boolean;
 
-  animalId: number;
+  animalId: string;
   animalName: string;
 
-  branchId: number;
+  branchId: string;
   branchName: string;
 
-  attendingEmployeeId: number;
+  attendingEmployeeId: string;
   attendingEmployeeFullName: string;
 
-  clinicalServiceId: number | null;
+  clinicalServiceId: string | null;
   clinicalServiceName: string | null;
 
-  appointmentId: number | null;
-  surgicalOrderId: number | null;
+  appointmentId: string | null;
+  surgicalOrderId: string | null;
 }
 
 export interface AttentionResponse {
-  id: number;
-  appointmentId: number | null;
+  id: string;
+  appointmentId: string | null;
   branch: BranchResponse;
   animalBasicResponse: AnimalBasicResponse;
-  attendingEmployeeId: number | null;
+  attendingEmployeeId: string | null;
   attendingEmployeeFullName: string | null;
   checkInTime: string;
   type: AttentionType;
   emergency: boolean;
   status: AttentionStatus;
-  clinicalServiceId: number;
+  clinicalServiceId: string;
   clinicalServiceName: string;
 }

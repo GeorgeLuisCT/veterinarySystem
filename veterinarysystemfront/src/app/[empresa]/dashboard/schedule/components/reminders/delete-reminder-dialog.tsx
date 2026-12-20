@@ -16,7 +16,7 @@ import ReminderService from "../../service/reminder-service";
 
 type Props = {
   open: boolean;
-  reminderId: number | null;
+  reminderId: string | null;
   onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
 };

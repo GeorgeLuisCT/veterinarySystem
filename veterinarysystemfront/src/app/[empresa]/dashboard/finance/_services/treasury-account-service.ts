@@ -34,23 +34,23 @@ const TreasuryAccountService = {
     return response.data;
   },
 
-  async update(id: number, payload: TreasuryAccountPayload): Promise<TreasuryAccountResponse> {
+  async update(id: string, payload: TreasuryAccountPayload): Promise<TreasuryAccountResponse> {
     const response = await api.put<TreasuryAccountResponse>(`/treasury-accounts/${id}`, payload);
     return response.data;
   },
 
-  async remove(id: number): Promise<void> {
+  async remove(id: string): Promise<void> {
     await api.delete(`/treasury-accounts/${id}`);
   },
 
-  async getMovements(id: number, params: MovementListParams): Promise<PaginatedResponse<AccountMovementResponse>> {
+  async getMovements(id: string, params: MovementListParams): Promise<PaginatedResponse<AccountMovementResponse>> {
     const response = await api.get<PaginatedResponse<AccountMovementResponse>>(`/treasury-accounts/${id}/movements`, {
       params,
     });
     return response.data;
   },
 
-  async registerManualMovement(id: number, payload: ManualMovementPayload): Promise<AccountMovementResponse> {
+  async registerManualMovement(id: string, payload: ManualMovementPayload): Promise<AccountMovementResponse> {
     const response = await api.post<AccountMovementResponse>(`/treasury-accounts/${id}/movements`, payload);
     return response.data;
   },

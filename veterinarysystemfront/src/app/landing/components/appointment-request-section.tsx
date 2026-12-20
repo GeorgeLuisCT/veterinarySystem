@@ -86,10 +86,10 @@ export function AppointmentRequestSection({
     setAppointmentSubmitting(true);
     try {
       const payload: PublicAppointmentRequestPayload = {
-        documentTypeId: Number(values.documentTypeId),
+        documentTypeId: values.documentTypeId,
         documentNumber: values.documentNumber.trim(),
-        animalId: Number(values.animalId),
-        branchId: Number(values.branchId),
+        animalId: values.animalId,
+        branchId: values.branchId,
         type: values.appointmentType,
         preferredDateTime: buildLocalDateTime(values.preferredDate, values.preferredTime),
         estimatedDurationMinutes: 30,
@@ -139,7 +139,7 @@ export function AppointmentRequestSection({
       return;
     }
     await onLookupAnimals({
-      documentTypeId: Number(parsed.data.documentTypeId),
+      documentTypeId: parsed.data.documentTypeId,
       documentNumber: parsed.data.documentNumber.trim(),
     });
   };

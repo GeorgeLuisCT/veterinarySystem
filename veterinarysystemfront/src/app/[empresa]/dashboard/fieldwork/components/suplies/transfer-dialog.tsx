@@ -16,7 +16,7 @@ import type { ProductResponse } from "@/app/[empresa]/dashboard/inventory/_types
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
-export default function TransferDialog({ product, vehicleId, branchId, onClose, onTransferred }: { product: ProductResponse | null; vehicleId: number | null; branchId: number | null; onClose: () => void; onTransferred: () => void; }) {
+export default function TransferDialog({ product, vehicleId, branchId, onClose, onTransferred }: { product: ProductResponse | null; vehicleId: string | null; branchId: string | null; onClose: () => void; onTransferred: () => void; }) {
   const open = product != null && vehicleId != null;
   const { toast } = useToast();
 

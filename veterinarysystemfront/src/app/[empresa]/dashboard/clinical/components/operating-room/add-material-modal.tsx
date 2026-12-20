@@ -25,7 +25,7 @@ import { ProductQuickSearchResponse } from "@/app/[empresa]/dashboard/inventory/
 type Option = { value: string; label: string };
 
 interface AddMaterialModalProps {
-  reportId: number;
+  reportId: string;
   open: boolean;
   onClose: () => void;
   onAdded: (detail: SurgicalReportDetailResponse) => void;
@@ -129,7 +129,7 @@ export function AddMaterialModal({ reportId, open, onClose, onAdded }: AddMateri
                             options={productOptions}
                             onSearch={handleSearchProducts}
                             value={field.value ? String(field.value) : ""}
-                            onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                            onValueChange={(v) => field.onChange(v || undefined)}
                           />
                         </FormControl>
                         <p className="text-xs text-muted-foreground">Escribe 2+ caracteres para buscar por nombre.</p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
@@ -21,9 +22,9 @@ import PatientDetails from "../../components/consultory/patient-details";
 import { OperatingRoomResponse } from "@/app/[empresa]/dashboard/branche/types/operating-room-response";
 
 
-const ensureOption = (options: Option[], attentionId: number | null, label: string | null) => {
+const ensureOption = (options: Option[], attentionId: string | null, label: string | null) => {
   if (!attentionId || !label) return options;
-  const exists = options.some((option) => Number(option.value) === attentionId);
+  const exists = options.some((option) => option.value === attentionId);
   if (exists) return options;
   return [...options, { value: String(attentionId), label }];
 };
@@ -33,7 +34,7 @@ export default function SurgicalReportDetailPage() {
   const attentionIdParam = params?.attentionId;
   const { toast } = useToast();
 
-  const [reportId, setReportId] = useState<number | null>(null);
+  const [reportId, setReportId] = useState<string | null>(null);
   const [detail, setDetail] = useState<SurgicalReportDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,7 +50,7 @@ export default function SurgicalReportDetailPage() {
 
   const formRef = useRef<SurgicalReportFormHandle>(null);
 
-  const fetchAttention = useCallback(async (attentionId: number) => {
+  const fetchAttention = useCallback(async (attentionId: string) => {
     try {
       const res = await AttentionService.getById(attentionId);
       setAttention(res);
@@ -64,7 +65,7 @@ export default function SurgicalReportDetailPage() {
     }
   }, [toast]);
 
-  const fetchDetail = useCallback(async (attentionId: number) => {
+  const fetchDetail = useCallback(async (attentionId: string) => {
     setLoading(true);
     try {
       const response = await SurgicalReportService.getOrCreateByAttention(attentionId);
@@ -86,13 +87,7 @@ export default function SurgicalReportDetailPage() {
       toast({ variant: "destructive", title: "Reporte no encontrado", description: "No se proporcionó un identificador válido." });
       return;
     }
-    const numericAttentionId = Number(Array.isArray(attentionIdParam) ? attentionIdParam[0] : attentionIdParam);
-    if (Number.isNaN(numericAttentionId)) {
-      setLoading(false);
-      toast({ variant: "destructive", title: "Identificador inválido", description: "El identificador no es un número válido." });
-      return;
-    }
-    void fetchDetail(numericAttentionId);
+    void fetchDetail(routeId(attentionIdParam)!);
   }, [attentionIdParam, fetchDetail, toast]);
 
   useEffect(() => {

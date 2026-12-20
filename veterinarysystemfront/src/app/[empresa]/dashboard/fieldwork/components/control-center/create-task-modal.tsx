@@ -133,7 +133,7 @@ export function CreateTaskModal({ open, onOpenChange, onCreated }: Props) {
                         label="Zona (opcional)"
                         value={field.value ? String(field.value) : ""}
                         onValueChange={(val) => {
-                          const parsed = val ? Number(val) : undefined;
+                          const parsed = val || undefined;
                           field.onChange(parsed);
                           form.setValue("farmIds", [], { shouldDirty: true });
                         }}

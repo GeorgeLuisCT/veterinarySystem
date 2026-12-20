@@ -31,7 +31,7 @@ import { ZodTypeAny } from "zod";
 interface SupplierFormProps {
   open: boolean;
   setOpen: (open: boolean) => void;
-  supplierId?: number;
+  supplierId?: string;
 }
 
 const defaultFormValues: SupplierRequest = {

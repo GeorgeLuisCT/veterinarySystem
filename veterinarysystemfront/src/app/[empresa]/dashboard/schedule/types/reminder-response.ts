@@ -3,7 +3,7 @@ import { ReminderStatus } from "../enums/reminder-status";
 import { ReminderType } from "../enums/reminder-type";
 
 export interface ReminderListItemResponse {
-  id: number | null;
+  id: string | null;
   externalId: string | null;
   automatic: boolean;
   deletable: boolean;
@@ -12,10 +12,10 @@ export interface ReminderListItemResponse {
   dueDate: string;
   subject: string;
   detail?: string | null;
-  animalId: number;
+  animalId: string;
   animalName: string;
   animalSpecies: AnimalSpecies;
-  ownerId?: number | null;
+  ownerId?: string | null;
   ownerName?: string | null;
   ownerPhone?: string | null;
   ownerEmail?: string | null;
@@ -23,7 +23,7 @@ export interface ReminderListItemResponse {
 }
 
 export interface ReminderCreateRequest {
-  animalId: number;
+  animalId: string;
   reminderType: ReminderType;
   dueDate: string;
 }

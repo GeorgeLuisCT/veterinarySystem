@@ -171,7 +171,7 @@ export default function FieldworkVisitsPage() {
     (detail: FieldVisitResponse, status: FieldVisitStatus): UpdateVisitRequest => ({
       farmId: detail.farmId ?? undefined,
       zoneId: detail.zoneId ?? undefined,
-      fieldVetId: detail.fieldVetId ?? 0,
+      fieldVetId: detail.fieldVetId ?? "",
       vehicleId: detail.vehicleId ?? undefined,
       companionIds: detail.companions?.map((c) => c.employeeId) ?? [],
       scheduledDateTime: detail.scheduledDateTime,
@@ -183,7 +183,7 @@ export default function FieldworkVisitsPage() {
   );
 
   const updateVisitStatus = React.useCallback(
-    async (visitId: number, nextStatus: FieldVisitStatus) => {
+    async (visitId: string, nextStatus: FieldVisitStatus) => {
       try {
         const detail = await VisitService.get(visitId);
         const payload: UpdateVisitRequest = mapVisitDetailToUpdate(detail, nextStatus);

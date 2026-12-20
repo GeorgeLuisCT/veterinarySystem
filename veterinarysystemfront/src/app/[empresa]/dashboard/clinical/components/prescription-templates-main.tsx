@@ -40,7 +40,7 @@ export function PrescriptionTemplatesMain() {
   const [templateForEdit, setTemplateForEdit] = React.useState<PrescriptionTemplateResponse | null>(
     null
   );
-  const [templateDeleteId, setTemplateDeleteId] = React.useState<number | null>(null);
+  const [templateDeleteId, setTemplateDeleteId] = React.useState<string | null>(null);
   const [templatePendingDelete, setTemplatePendingDelete] =
     React.useState<PrescriptionTemplateResponse | null>(null);
 

@@ -63,11 +63,11 @@ export const ReminderService = {
     return response.data;
   },
 
-  async delete(id: number): Promise<void> {
+  async delete(id: string): Promise<void> {
     await api.delete(`/reminders/${id}`);
   },
 
-  async updateStatus(id: number, status: string): Promise<ReminderListItemResponse> {
+  async updateStatus(id: string, status: string): Promise<ReminderListItemResponse> {
     const response = await api.patch<ReminderListItemResponse>(
       `/reminders/${id}/status`,
       { status }

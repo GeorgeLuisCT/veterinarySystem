@@ -23,7 +23,7 @@ interface GroomingAppointmentTabProps {
   hasFixedBranch: boolean;
   branchOptions: Option[];
   branchesLoading: boolean;
-  syncBranchBetweenForms: (value: number, source: "clinical" | "grooming" | "surgical") => void;
+  syncBranchBetweenForms: (value: string, source: "clinical" | "grooming" | "surgical") => void;
   animalOptions: Option[];
   onSearchAnimals: (query: string) => void;
   onRequestCreateAnimal: (query: string) => void;
@@ -148,7 +148,7 @@ export function GroomingAppointmentTab({
                         label="Sucursal"
                         value={field.value ? String(field.value) : ""}
                         onValueChange={(value) => {
-                          const numericValue = Number(value);
+                          const numericValue = value;
                           field.onChange(numericValue);
                           syncBranchBetweenForms(numericValue, "grooming");
                         }}
@@ -202,7 +202,7 @@ export function GroomingAppointmentTab({
                       id="grooming-serviceId"
                       label="Servicio"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(value) => field.onChange(Number(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={serviceOptions.map((service) => ({
                         value: String(service.id),
                         label: service.label,
@@ -227,7 +227,7 @@ export function GroomingAppointmentTab({
                       id="grooming-stylistId"
                       label="Estilista responsable"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(value) => field.onChange(Number(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={stylistOptions.map((employee) => ({
                         value: String(employee.id),
                         label: employee.label,

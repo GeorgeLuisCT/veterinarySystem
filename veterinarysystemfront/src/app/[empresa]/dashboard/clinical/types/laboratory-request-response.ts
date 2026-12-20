@@ -5,8 +5,8 @@ import { LaboratoryTestParameterResponse } from "./laboratory-test-response";
 
 
 export interface LaboratoryResultValueResponse {
-    id: number;
-    parameterId: number;
+    id: string;
+    parameterId: string;
     parameterName: string;
     numericValue: number | null;
     textValue: string | null;
@@ -18,8 +18,8 @@ export interface LaboratoryResultValueResponse {
 }
 
 export interface LaboratoryRequestItemResponse {
-    id: number;
-    testId: number;
+    id: string;
+    testId: string;
     testName: string;
     testCode: string;
     status: LabRequestItemStatus;
@@ -36,14 +36,14 @@ export interface LaboratoryRequestItemResponse {
 }
 
 export interface LaboratoryRequestSummaryResponse {
-    id: number;
-    animalId: number;
+    id: string;
+    animalId: string;
     animalName: string;
     animalSpecies: string;
     animalBreed: string | null;
-    laboratoryId: number;
+    laboratoryId: string;
     laboratoryName: string;
-    requestingEmployeeId: number | null;
+    requestingEmployeeId: string | null;
     requestingEmployeeFullName: string | null;
     status: LabRequestStatus;
     createdAt: string;
@@ -58,10 +58,10 @@ export interface LaboratoryRequestListParams {
     page?: number;
     size?: number;
     statuses?: LabRequestStatus[];
-    branchId?: number;
-    animalId?: number;
-    laboratoryId?: number;
-    requestingEmployeeId?: number;
+    branchId?: string;
+    animalId?: string;
+    laboratoryId?: string;
+    requestingEmployeeId?: string;
     startDate?: string;
     endDate?: string;
 }

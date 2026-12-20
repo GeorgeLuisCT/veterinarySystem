@@ -9,7 +9,7 @@ export interface SupplierListParams {
 }
 
 export interface SupplierResponse {
-  id: number;
+  id: string;
   name: string;
   ruc: string;
   address?: string;
@@ -23,7 +23,7 @@ export interface SupplierResponse {
 }
 
 export interface SupplierSummaryResponse {
-  id: number;
+  id: string;
   name: string;
   ruc: string;
   phone?: string;
@@ -33,7 +33,7 @@ export interface SupplierSummaryResponse {
 }
 
 export interface SupplierQuickSearchResponse {
-  id: number;
+  id: string;
   name: string;
   email: string;
 }

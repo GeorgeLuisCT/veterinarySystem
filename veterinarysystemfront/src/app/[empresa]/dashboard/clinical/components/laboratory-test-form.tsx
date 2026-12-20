@@ -28,7 +28,7 @@ import { LabUnit, LabUnitLabels, LabUnitSymbols } from "../enums/lab-unit";
 
 interface LaboratoryTestFormProps {
   setOpen: (open: boolean) => void;
-  testId?: number;
+  testId?: string;
   onSuccess?: (test: LaboratoryTestResponse) => void;
 }
 

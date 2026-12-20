@@ -1,4 +1,4 @@
 export interface BranchSummaryResponse {
-  id: number;
+  id: string;
   name: string;
 }

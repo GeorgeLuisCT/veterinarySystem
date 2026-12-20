@@ -8,9 +8,8 @@ export const baseAnimalSchema = z.object({
     .max(100, { message: "El nombre no debe exceder los 100 caracteres" }),
 
   ownerId: z
-    .number({ required_error: "El dueño del animal es obligatorio" })
-    .int({ message: "El dueño debe ser un número entero" })
-    .positive({ message: "Debes seleccionar un dueño" }),
+    .string({ required_error: "El dueño del animal es obligatorio" })
+    .min(1, { message: "Debes seleccionar un dueño" }),
 
   species: z.nativeEnum(AnimalSpecies, {
     required_error: "La especie del animal es obligatoria",
@@ -37,11 +36,10 @@ export const animalCreateSchema = baseAnimalSchema;
 
 export const animalUpdateSchema = baseAnimalSchema.extend({
   id: z
-    .number({ required_error: "El ID del animal es obligatorio" })
-    .int({ message: "El ID debe ser un número entero" })
-    .positive({ message: "El ID debe ser mayor que 0" }),
+    .string({ required_error: "El ID del animal es obligatorio" })
+    .min(1, { message: "El ID debe ser mayor que 0" }),
 });
 
 export type AnimalCreateRequest = z.infer<typeof animalCreateSchema>;
 export type AnimalUpdateRequest = z.infer<typeof animalUpdateSchema>;
-export type AnimalRequest = z.infer<typeof baseAnimalSchema> & { id?: number };
+export type AnimalRequest = z.infer<typeof baseAnimalSchema> & { id?: string };

@@ -163,8 +163,8 @@ export default function FieldCalendarPage() {
   useEffect(() => {
     if (!isEventModalOpen) return;
     if (selectedEvent) {
-      const rawId = Number(selectedEvent.id);
-      if (!Number.isFinite(rawId)) { setIsEventModalOpen(false); return; }
+      const rawId = String(selectedEvent.id ?? "");
+      if (!rawId) { setIsEventModalOpen(false); return; }
       window.location.href = withTenant(`/dashboard/fieldwork/visits/${rawId}`, getTenant());
       setIsEventModalOpen(false);
     } else {

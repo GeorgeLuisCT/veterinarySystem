@@ -6,7 +6,7 @@ interface CustomerContextType {
   customers: PaginatedResponse<CustomerSummaryResponse>;
   setCustomers: React.Dispatch<React.SetStateAction<PaginatedResponse<CustomerSummaryResponse>>>;
   addCustomer: (customer: CustomerSummaryResponse) => void;
-  removeCustomer: (id: number) => void;
+  removeCustomer: (id: string) => void;
   updateCustomer: (customer: CustomerSummaryResponse) => void;
 }
 
@@ -34,7 +34,7 @@ export const CustomerProvider = ({ children }: { children: React.ReactNode }) =>
     }));
   };
 
-  const removeCustomer = (id: number) => {
+  const removeCustomer = (id: string) => {
     setCustomers(prev => ({
       ...prev,
       content: prev.content.filter(c => c.id !== id),

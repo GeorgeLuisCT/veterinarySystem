@@ -5,21 +5,21 @@ import { AnimalSpecies } from '@/app/[empresa]/dashboard/crm/patients/enums/anim
 import { ProductSummaryResponse } from '../../inventory/_types/product-response';
 
 export interface FieldVisitCompanionResponse {
-  employeeId: number;
+  employeeId: string;
   employeeName: string;
 }
 
 export interface FieldVisitSummaryResponse {
-  id: number;
-  farmId?: number | null;
+  id: string;
+  farmId?: string | null;
   farmName?: string | null;
-  zoneId?: number | null;
+  zoneId?: string | null;
   zoneName?: string | null;
   scheduledDateTime: string;
   status: FieldVisitStatus;
-  fieldVetId?: number | null;
+  fieldVetId?: string | null;
   fieldVetName?: string | null;
-  vehicleId?: number | null;
+  vehicleId?: string | null;
   vehicleName?: string | null;
   objective?: string | null;
   companions: FieldVisitCompanionResponse[];
@@ -34,12 +34,12 @@ export interface FieldVisitResponse extends FieldVisitSummaryResponse {
 }
 
 export interface FieldVisitServiceItemResponse {
-  id: number;
-  clinicalServiceId: number;
+  id: string;
+  clinicalServiceId: string;
   clinicalServiceName: string;
   quantity: number;
   unitPrice: number;
-  performedById?: number | null;
+  performedById?: string | null;
   performedByName?: string | null;
   notes?: string | null;
   animals: FieldVisitServiceAnimalResponse[];
@@ -48,15 +48,15 @@ export interface FieldVisitServiceItemResponse {
 }
 
 export interface FieldVisitServiceAnimalResponse {
-  id: number;
-  animalId: number | null;
+  id: string;
+  animalId: string | null;
   animalName: string | null;
   species: AnimalSpecies | null;
   breed: string | null;
 }
 
 export interface FieldVisitServiceGroupResponse {
-  id: number;
+  id: string;
   species: AnimalSpecies | null;
   breed: string | null;
   quantity: number | null;
@@ -64,7 +64,7 @@ export interface FieldVisitServiceGroupResponse {
 }
 
 export interface FieldVisitServiceProductResponse {
-  id: number;
+  id: string;
   product: ProductSummaryResponse | null;
   dose: number | null;
   unit: ProductUnitType;
@@ -72,20 +72,20 @@ export interface FieldVisitServiceProductResponse {
 }
 
 export interface FieldVisitProductUsageResponse {
-  id: number;
-  productId: number;
+  id: string;
+  productId: string;
   productName: string;
   unit: ProductUnitType;
   quantityUsed: number;
   unitPrice?: number | null;
   subtotal?: number | null;
-  vehicleId?: number | null;
+  vehicleId?: string | null;
   vehicleName?: string | null;
   notes?: string | null;
 }
 
 export interface FieldVisitAttachmentResponse {
-  id: number;
+  id: string;
   fileName: string;
   fileUrl: string;
   mimeType?: string | null;
@@ -99,7 +99,7 @@ export interface FieldVisitBiosecurityResponse {
 }
 
 export interface FieldVisitReportResponse {
-  id: number;
+  id: string;
   version: number;
   findings?: string | null;
   diagnoses?: string | null;
@@ -112,10 +112,10 @@ export interface FieldVisitListParams {
   size?: number;
   q?: string;
   status?: FieldVisitStatus;
-  vetId?: number;
-  farmId?: number;
-  zoneId?: number;
-  vehicleId?: number;
+  vetId?: string;
+  farmId?: string;
+  zoneId?: string;
+  vehicleId?: string;
   from?: string;
   to?: string;
 }

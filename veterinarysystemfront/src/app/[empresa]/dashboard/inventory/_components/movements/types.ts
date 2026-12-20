@@ -2,7 +2,7 @@ import { ProductUnitType } from "../../_enums/product-unit-type";
 import { AdjustmentType } from "../../_enums/adjustment-type";
 
 export interface PurchaseProductDraft {
-  productId: number;
+  productId: string;
   productName: string;
   sku?: string | null;
   batchNumber: string;
@@ -13,20 +13,20 @@ export interface PurchaseProductDraft {
 }
 
 export interface TransferProductDraft {
-  productId: number;
+  productId: string;
   productName: string;
   sku?: string | null;
-  batchId?: number;
+  batchId?: string;
   batchNumber?: string;
   quantity: number;
   unitType: ProductUnitType;
 }
 
 export interface AdjustmentProductDraft {
-  productId: number;
+  productId: string;
   productName: string;
   sku?: string | null;
-  batchId?: number;
+  batchId?: string;
   batchNumber?: string;
   quantity: number;
   unitType: ProductUnitType;

@@ -1,5 +1,5 @@
 export interface CategoryProductResponse {
-    id: number;
+    id: string;
     name: string;
     active: boolean;
 }

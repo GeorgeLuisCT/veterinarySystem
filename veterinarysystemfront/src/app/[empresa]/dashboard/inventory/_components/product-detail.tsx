@@ -1,5 +1,6 @@
 "use client"
 
+import { hasId } from "@/lib/ids";
 import { useEffect, useState } from "react"
 import {
     FileText,
@@ -21,8 +22,8 @@ import { getProductPresentationTypeLabel } from "../_enums/product-presentation-
 import { getProductUnitTypeAbbreviation, getProductUnitTypeLabel } from "../_enums/product-unit-type"
 
 interface ProductDetailProps {
-    productId: number
-    branchId?: number
+    productId: string
+    branchId?: string
     onClose?: () => void
 }
 
@@ -125,7 +126,7 @@ export function ProductDetail({ productId, branchId, onClose }: ProductDetailPro
 
             <Separator />
 
-            {(!branchId || branchId === 0) ? (
+            {(!branchId || !hasId(branchId)) ? (
                 <div className="space-y-1">
                     <div className="flex items-center gap-2 text-sm font-semibold">
                         <Warehouse className="w-5 h-5" />

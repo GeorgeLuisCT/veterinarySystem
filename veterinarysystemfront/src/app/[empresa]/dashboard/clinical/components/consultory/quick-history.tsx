@@ -25,7 +25,7 @@ function formatDate(iso: string): string {
   }
 }
 
-export default function QuickHistory({ animalId, className }: { animalId: number, className?: string }) {
+export default function QuickHistory({ animalId, className }: { animalId: string, className?: string }) {
   const [items, setItems] = React.useState<MedicalRecordSummaryResponse[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);

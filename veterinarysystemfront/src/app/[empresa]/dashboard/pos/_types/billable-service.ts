@@ -2,9 +2,9 @@ import { BillableServiceType } from "./sale-enums";
 
 export interface BillableServiceItem {
   type: BillableServiceType;
-  itemId: number;
+  itemId: string;
   description: string;
-  branchId?: number;
+  branchId?: string;
   unitPrice: number;
   quantity: number;
   taxRate?: number;
@@ -12,9 +12,9 @@ export interface BillableServiceItem {
 }
 
 export interface BillableServiceListParams {
-  branchId?: number;
-  attentionId?: number;
-  patientId?: number;
+  branchId?: string;
+  attentionId?: string;
+  patientId?: string;
   search?: string;
   pendingOnly?: boolean;
 }

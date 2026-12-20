@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/lib/navigation";
@@ -50,21 +51,11 @@ export default function ConsultationPage() {
         }
 
         const getOrCreateClinicalAttention = async () => {
-            const numericAttentionId = parseInt(attentionIdParam as string, 10);
-
-            if (isNaN(numericAttentionId)) {
-                setLoading(false);
-                toast({
-                    title: "ID inválido",
-                    description: "El ID de atención en la URL no es un número válido.",
-                    variant: "destructive",
-                });
-                return;
-            }
+            const attentionId = routeId(attentionIdParam)!;
 
             setLoading(true);
             try {
-                const response = await ClinicalAttentionService.getOrCreateByAttentionId(numericAttentionId);
+                const response = await ClinicalAttentionService.getOrCreateByAttentionId(attentionId);
                 setClinicalAttention(response);
                 toast({
                     title: "Atención clínica cargada",

@@ -40,7 +40,7 @@ export function AdjustmentForm({ form, branchOptions }: AdjustmentFormProps) {
                   id="branchId"
                   label="Sucursal *"
                   value={field.value != null ? String(field.value) : ""}
-                  onValueChange={(v) => field.onChange(v ? parseInt(v) : undefined)}
+                  onValueChange={(v) => field.onChange(v || undefined)}
                   options={branchOpts}
                 />
               </FormControl>

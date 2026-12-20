@@ -44,7 +44,7 @@ const optionalString = z
 
 
 export const purchaseProductSchema = z.object({
-  productId: z.number({ required_error: "Selecciona un producto" }).min(1, "Selecciona un producto"),
+  productId: z.string({ required_error: "Selecciona un producto" }).min(1, "Selecciona un producto"),
   batchNumber: z.string({ required_error: "El número de lote es obligatorio" }).trim().min(1, "El número de lote no puede estar vacío"),
   expirationDate: z
     .string()
@@ -58,8 +58,8 @@ export const purchaseProductSchema = z.object({
 });
 
 export const purchaseCreateBaseSchema = z.object({
-  branchId: z.number({ required_error: "Selecciona una sucursal" }).min(1, "Selecciona una sucursal"),
-  supplierId: z.number({ required_error: "Selecciona un proveedor" }).min(1, "Selecciona un proveedor"),
+  branchId: z.string({ required_error: "Selecciona una sucursal" }).min(1, "Selecciona una sucursal"),
+  supplierId: z.string({ required_error: "Selecciona un proveedor" }).min(1, "Selecciona un proveedor"),
   date: z.string({ required_error: "La fecha de compra es obligatoria" }).min(1, "La fecha de compra es obligatoria"),
   description: optionalString,
   products: z.array(purchaseProductSchema).min(1, "Agrega al menos un producto"),
@@ -68,7 +68,7 @@ export const purchaseCreateBaseSchema = z.object({
     .number({ required_error: "Ingresa el monto a pagar" })
     .positive("El monto debe ser mayor a cero")
     .optional(),
-  paymentTreasuryAccountId: z.number().optional(),
+  paymentTreasuryAccountId: z.string().optional(),
 });
 
 export const purchaseCreateSchema = purchaseCreateBaseSchema.superRefine((data, ctx) => {
@@ -83,9 +83,9 @@ export const purchaseCreateSchema = purchaseCreateBaseSchema.superRefine((data, 
 });
 
 export const transferProductSchema = z.object({
-  productId: z.number({ required_error: "Selecciona un producto" }).min(1, "Selecciona un producto"),
+  productId: z.string({ required_error: "Selecciona un producto" }).min(1, "Selecciona un producto"),
   batchId: z
-    .number({ required_error: "Selecciona un lote" })
+    .string({ required_error: "Selecciona un lote" })
     .min(1, "Selecciona un lote válido")
     .optional(),
   quantity: positiveQuantity,
@@ -94,8 +94,8 @@ export const transferProductSchema = z.object({
 
 
 export const transferCreateBaseSchema = z.object({
-  sourceBranchId: z.number({ required_error: "Selecciona la sucursal de origen" }).min(1, "Selecciona la sucursal de origen"),
-  targetBranchId: z.number({ required_error: "Selecciona la sucursal de destino" }).min(1, "Selecciona la sucursal de destino"),
+  sourceBranchId: z.string({ required_error: "Selecciona la sucursal de origen" }).min(1, "Selecciona la sucursal de origen"),
+  targetBranchId: z.string({ required_error: "Selecciona la sucursal de destino" }).min(1, "Selecciona la sucursal de destino"),
   description: optionalString,
   products: z.array(transferProductSchema).min(1, "Agrega al menos un producto"),
 });
@@ -111,9 +111,9 @@ export const transferCreateSchema = transferCreateBaseSchema.superRefine((data, 
 });
 
 export const adjustmentProductSchema = z.object({
-  productId: z.number({ required_error: "Selecciona un producto" }).min(1, "Selecciona un producto"),
+  productId: z.string({ required_error: "Selecciona un producto" }).min(1, "Selecciona un producto"),
   batchId: z
-    .number({ required_error: "Selecciona un lote" })
+    .string({ required_error: "Selecciona un lote" })
     .min(1, "Selecciona un lote válido")
     .optional(),
   quantity: positiveQuantity,
@@ -123,7 +123,7 @@ export const adjustmentProductSchema = z.object({
 });
 
 export const adjustmentCreateSchema = z.object({
-  branchId: z.number({ required_error: "Selecciona una sucursal" }).min(1, "Selecciona una sucursal"),
+  branchId: z.string({ required_error: "Selecciona una sucursal" }).min(1, "Selecciona una sucursal"),
   description: optionalString,
   products: z.array(adjustmentProductSchema).min(1, "Agrega al menos un producto"),
 });
@@ -140,7 +140,7 @@ export type AdjustmentCreateRequest = z.infer<typeof adjustmentCreateSchema>;
 export interface InventoryMovementListParams {
   page?: number;
   size?: number;
-  branchId?: number;
+  branchId?: string;
   types?: InventoryMovementType[];
   startDate?: string;
   endDate?: string;

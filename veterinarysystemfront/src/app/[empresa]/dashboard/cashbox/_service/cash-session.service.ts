@@ -26,24 +26,24 @@ const CashSessionService = {
     return response.data;
   },
 
-  async getActiveSession(branchId: number): Promise<CashSessionDetailResponse> {
+  async getActiveSession(branchId: string): Promise<CashSessionDetailResponse> {
     const response = await api.get<CashSessionDetailResponse>("/cash-sessions/active", {
       params: { branchId },
     });
     return response.data;
   },
 
-  async getSessionDetail(id: number): Promise<CashSessionDetailResponse> {
+  async getSessionDetail(id: string): Promise<CashSessionDetailResponse> {
     const response = await api.get<CashSessionDetailResponse>(`/cash-sessions/${id}`);
     return response.data;
   },
 
-  async registerMovement(id: number, payload: RegisterCashMovementRequest): Promise<CashSessionDetailResponse> {
+  async registerMovement(id: string, payload: RegisterCashMovementRequest): Promise<CashSessionDetailResponse> {
     const response = await api.post<CashSessionDetailResponse>(`/cash-sessions/${id}/movements`, payload);
     return response.data;
   },
 
-  async closeSession(id: number, payload: CloseCashSessionRequest): Promise<CashSessionSummaryResponse> {
+  async closeSession(id: string, payload: CloseCashSessionRequest): Promise<CashSessionSummaryResponse> {
     const response = await api.post<CashSessionSummaryResponse>(`/cash-sessions/${id}/close`, payload);
     return response.data;
   },

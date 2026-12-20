@@ -6,7 +6,7 @@ interface EmployeeContextType {
   employees: PaginatedResponse<EmployeeSummaryResponse>;
   setEmployees: React.Dispatch<React.SetStateAction<PaginatedResponse<EmployeeSummaryResponse>>>;
   addEmployee: (employee: EmployeeSummaryResponse) => void;
-  removeEmployee: (id: number) => void;
+  removeEmployee: (id: string) => void;
   updateEmployee: (employee: EmployeeSummaryResponse) => void;
 }
 
@@ -34,7 +34,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }));
   };
 
-  const removeEmployee = (id: number) => {
+  const removeEmployee = (id: string) => {
     setEmployees(prev => ({
       ...prev,
       content: prev.content.filter(e => e.id !== id),

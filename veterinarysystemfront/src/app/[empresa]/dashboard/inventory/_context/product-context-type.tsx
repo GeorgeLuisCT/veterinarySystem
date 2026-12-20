@@ -6,7 +6,7 @@ interface ProductContextType {
   products: PaginatedResponse<ProductSummaryResponse>;
   setProducts: React.Dispatch<React.SetStateAction<PaginatedResponse<ProductSummaryResponse>>>;
   addProduct: (product: ProductSummaryResponse) => void;
-  removeProduct: (id: number) => void;
+  removeProduct: (id: string) => void;
   updateProduct: (product: ProductSummaryResponse) => void;
 }
 
@@ -34,7 +34,7 @@ export const ProductProvider = ({ children }: { children: React.ReactNode }) => 
     }));
   };
 
-  const removeProduct = (id: number) => {
+  const removeProduct = (id: string) => {
     setProducts(prev => ({
       ...prev,
       content: prev.content.filter(p => p.id !== id),

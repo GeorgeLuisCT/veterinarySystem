@@ -25,7 +25,7 @@ export const LaboratoryTestService = {
         return response.data;
     },
 
-    getById: async (id: number): Promise<LaboratoryTestResponse> => {
+    getById: async (id: string): Promise<LaboratoryTestResponse> => {
         const response = await api.get<LaboratoryTestResponse>(`/laboratory-tests/${id}`);
         return response.data;
     },
@@ -35,17 +35,17 @@ export const LaboratoryTestService = {
         return response.data;
     },
 
-    update: async (id: number, data: UpdateLaboratoryTestRequest): Promise<LaboratoryTestResponse> => {
+    update: async (id: string, data: UpdateLaboratoryTestRequest): Promise<LaboratoryTestResponse> => {
         const response = await api.put<LaboratoryTestResponse>(`/laboratory-tests/${id}`, data);
         return response.data;
     },
 
-    delete: async (id: number): Promise<LaboratoryTestSummaryResponse> => {
+    delete: async (id: string): Promise<LaboratoryTestSummaryResponse> => {
         const response = await api.delete<LaboratoryTestSummaryResponse>(`/laboratory-tests/${id}`);
         return response.data;
     },
 
-    setLaboratoryActivation: async (id: number, data: { laboratoryId: number; active: boolean }): Promise<LaboratoryTestSummaryResponse> => {
+    setLaboratoryActivation: async (id: string, data: { laboratoryId: string; active: boolean }): Promise<LaboratoryTestSummaryResponse> => {
         const response = await api.patch<LaboratoryTestSummaryResponse>(
             `/laboratory-tests/laboratory-activation?id=${id}`,
             data
@@ -53,7 +53,7 @@ export const LaboratoryTestService = {
         return response.data;
     },
 
-    quickSearch: async (name: string, laboratoryId?: number): Promise<LaboratoryTestQuickSearchResponse[]> => {
+    quickSearch: async (name: string, laboratoryId?: string): Promise<LaboratoryTestQuickSearchResponse[]> => {
         const params = new URLSearchParams();
         params.append("name", name);
         if (laboratoryId) {

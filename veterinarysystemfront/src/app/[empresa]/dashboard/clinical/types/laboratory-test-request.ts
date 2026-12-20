@@ -3,7 +3,7 @@ import { LabValueType } from "../enums/lab-value-type";
 import { LabUnit } from "../enums/lab-unit";
 
 export const laboratoryTestParameterSchema = z.object({
-    id: z.number().optional(),
+    id: z.string().optional(),
     name: z
       .string()
       .min(1, "El nombre del parámetro es requerido.")
@@ -18,7 +18,7 @@ export const laboratoryTestParameterSchema = z.object({
   });
 
 export const laboratoryActivationSchema = z.object({
-    laboratoryId: z.number(),
+    laboratoryId: z.string(),
     active: z.boolean(),
 });
 

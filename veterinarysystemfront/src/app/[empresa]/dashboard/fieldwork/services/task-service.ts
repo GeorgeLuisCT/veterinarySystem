@@ -12,9 +12,9 @@ export interface TaskListParams {
   q?: string;
   status?: FieldTaskStatus;
   priority?: FieldTaskPriority;
-  assignedToId?: number;
-  farmId?: number;
-  zoneId?: number;
+  assignedToId?: string;
+  farmId?: string;
+  zoneId?: string;
   dueFrom?: string;
   dueTo?: string;
 }
@@ -24,23 +24,23 @@ export const TaskService = {
     const response = await api.get<PaginatedResponse<FieldTaskSummaryResponse>>('/fieldwork/tasks', { params });
     return response.data;
   },
-  get: async (id: number): Promise<FieldTaskResponse> => {
+  get: async (id: string): Promise<FieldTaskResponse> => {
     const response = await api.get<FieldTaskResponse>('/fieldwork/tasks/detail', { params: { id } });
     return response.data;
   },
-  create: async (data: CreateTaskRequest, createdById?: number): Promise<FieldTaskResponse[]> => {
+  create: async (data: CreateTaskRequest, createdById?: string): Promise<FieldTaskResponse[]> => {
     const response = await api.post<FieldTaskResponse[]>('/fieldwork/tasks', data, { params: { createdById } });
     return response.data;
   },
-  update: async (id: number, data: UpdateTaskRequest): Promise<FieldTaskResponse> => {
+  update: async (id: string, data: UpdateTaskRequest): Promise<FieldTaskResponse> => {
     const response = await api.put<FieldTaskResponse>('/fieldwork/tasks', data, { params: { id } });
     return response.data;
   },
-  assign: async (taskId: number, data: AssignTaskRequest, assignedById?: number): Promise<FieldVisitSummaryResponse> => {
+  assign: async (taskId: string, data: AssignTaskRequest, assignedById?: string): Promise<FieldVisitSummaryResponse> => {
     const response = await api.post<FieldVisitSummaryResponse>('/fieldwork/tasks/assign', data, { params: { taskId, assignedById } });
     return response.data;
   },
-  delete: async (id: number): Promise<FieldTaskSummaryResponse> => {
+  delete: async (id: string): Promise<FieldTaskSummaryResponse> => {
     const response = await api.delete<FieldTaskSummaryResponse>('/fieldwork/tasks', { params: { id } });
     return response.data;
   },

@@ -33,7 +33,7 @@ type UpdateTreatmentScheduleFormValues = z.input<typeof updateTreatmentScheduleS
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    hospitalizationId: number;
+    hospitalizationId: string;
     schedule: TreatmentScheduleResponse;
     onSuccess: (updated: HospitalizationResponse) => void;
 };
@@ -54,7 +54,7 @@ export function CompleteTreatmentModal({ open, onOpenChange, hospitalizationId, 
                     }))
                     : [
                         {
-                            productId: 0,
+                            productId: "",
                             quantity: 0,
                             unit: ProductUnitType.UNIT,
                         },
@@ -210,7 +210,7 @@ export function CompleteTreatmentModal({ open, onOpenChange, hospitalizationId, 
                                                             options={productOptionsMap[productField.id] ?? []}
                                                             onSearch={(query) => handleSearchProducts(query, productField.id)}
                                                             value={field.value ? String(field.value) : ""}
-                                                            onValueChange={(value) => field.onChange(value ? Number(value) : 0)}
+                                                            onValueChange={(value) => field.onChange(value || "")}
                                                         />
                                                     </FormControl>
                                                     <FormMessage />
@@ -264,7 +264,7 @@ export function CompleteTreatmentModal({ open, onOpenChange, hospitalizationId, 
                                 variant="outline"
                                 onClick={() =>
                                     append({
-                                        productId: 0,
+                                        productId: "",
                                         quantity: 0,
                                         unit: ProductUnitType.UNIT,
                                     })

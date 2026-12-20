@@ -4,7 +4,7 @@ import { AppointmentStatus } from "@/app/[empresa]/dashboard/schedule/enums/appo
 import { AppointmentType } from "@/app/[empresa]/dashboard/schedule/enums/appointment-type";
 
 export interface PublicAnimalSummary {
-  id: number;
+  id: string;
   name: string;
   photoUrl?: string | null;
   species: AnimalSpecies;
@@ -14,10 +14,10 @@ export interface PublicAnimalSummary {
 }
 
 export interface PublicAppointmentRequestPayload {
-  documentTypeId: number;
+  documentTypeId: string;
   documentNumber: string;
-  animalId: number;
-  branchId: number;
+  animalId: string;
+  branchId: string;
   type: AppointmentType;
   preferredDateTime: string;
   estimatedDurationMinutes?: number | null;
@@ -28,7 +28,7 @@ export interface PublicAppointmentRequestPayload {
 }
 
 export interface PublicAppointmentResponse {
-  appointmentId: number;
+  appointmentId: string;
   status: AppointmentStatus;
   type: AppointmentType;
   requestedStart: string;

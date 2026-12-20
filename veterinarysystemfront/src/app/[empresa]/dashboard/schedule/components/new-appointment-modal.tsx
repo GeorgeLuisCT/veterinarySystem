@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -80,7 +81,7 @@ export function NewAppointmentModal({ open, onOpenChange, onCreated, initialDate
   const { userInfo } = useUser();
   const selectedBranch = userInfo?.selectedBranch ?? null;
   const selectedBranchId = selectedBranch?.id ?? null;
-  const hasFixedBranch = selectedBranchId !== null && selectedBranchId !== 0;
+  const hasFixedBranch = selectedBranchId !== null && hasId(selectedBranchId);
   const fixedBranchId = hasFixedBranch ? selectedBranchId : undefined;
 
   const [activeTab, setActiveTab] = React.useState<NewAppointmentModalTab>("clinical");
@@ -189,7 +190,7 @@ export function NewAppointmentModal({ open, onOpenChange, onCreated, initialDate
   );
 
   const syncBranchBetweenForms = React.useCallback(
-    (value: number, source: "clinical" | "grooming" | "surgical") => {
+    (value: string, source: "clinical" | "grooming" | "surgical") => {
       if (source !== "clinical") {
         clinicalForm.setValue("branchId", value, { shouldValidate: true, shouldDirty: true });
       }

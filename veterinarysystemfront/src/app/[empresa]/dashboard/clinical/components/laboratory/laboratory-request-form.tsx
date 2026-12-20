@@ -1,5 +1,6 @@
 "use client";
 
+import { compareIds } from "@/lib/ids";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   forwardRef,
@@ -36,7 +37,7 @@ type ResultValueItem = z.infer<typeof resultValueItemSchema>;
 
 export type ResultInputHandle = {
   getCurrentClean(): ResultValueItem;
-  getContext(): { itemId: number; parameterId: number };
+  getContext(): { itemId: string; parameterId: string };
 };
 
 function useDebounced<Args extends unknown[]>(fn: (...args: Args) => void, ms: number) {
@@ -325,8 +326,8 @@ const LaboratoryRequestForm = forwardRef<LaboratoryRequestFormHandle, Props>(({ 
   const sortedItems = useMemo(() => {
     return detail.items
       .map((it) => {
-        const sortedParams = [...it.parameters].sort((a, b) => a.id - b.id);
-        const sortedResults = [...it.results].sort((a, b) => a.parameterId - b.parameterId);
+        const sortedParams = [...it.parameters].sort((a, b) => compareIds(a.id, b.id));
+        const sortedResults = [...it.results].sort((a, b) => compareIds(a.parameterId, b.parameterId));
         return { ...it, parameters: sortedParams, results: sortedResults };
       })
       .sort((a, b) => {
@@ -338,7 +339,7 @@ const LaboratoryRequestForm = forwardRef<LaboratoryRequestFormHandle, Props>(({ 
 
   useImperativeHandle(ref, (): LaboratoryRequestFormHandle => ({
     triggerSaveAll: async () => {
-      const perItem: Record<number, ResultValueItem[]> = {};
+      const perItem: Record<string, ResultValueItem[]> = {};
 
       for (const key of Object.keys(inputRefs.current)) {
         const handle = inputRefs.current[key];
@@ -369,7 +370,7 @@ const LaboratoryRequestForm = forwardRef<LaboratoryRequestFormHandle, Props>(({ 
       }
 
       const tasks = Object.entries(perItem).map(async ([itemIdStr, results]) => {
-        const itemId = Number(itemIdStr);
+        const itemId = itemIdStr;
         const payload: AddResultValuesRequest = { results };
         await LaboratoryRequestService.addResults(itemId, payload);
       });

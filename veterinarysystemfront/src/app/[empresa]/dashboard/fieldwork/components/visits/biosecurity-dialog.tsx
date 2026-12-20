@@ -12,7 +12,7 @@ import { setBiosecuritySchema, type SetBiosecurityRequest } from "../../types/vi
 import { useToast } from "@/hooks/use-toast";
 import { getAaxiosErrorMessage } from "@/helpers/error";
 
-export default function BiosecurityDialog({ open, onOpenChange, visitId, onSuccess }: { open: boolean; onOpenChange: (open: boolean) => void; visitId: number; onSuccess: () => void; }) {
+export default function BiosecurityDialog({ open, onOpenChange, visitId, onSuccess }: { open: boolean; onOpenChange: (open: boolean) => void; visitId: string; onSuccess: () => void; }) {
   const { toast } = useToast();
   const form = useForm<SetBiosecurityRequest>({ resolver: zodResolver(setBiosecuritySchema), defaultValues: { vehicleAndEquipmentCleaned: true, ppeUsed: true, handHygiene: true } });
 

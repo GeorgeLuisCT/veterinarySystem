@@ -2,8 +2,8 @@ import { PaymentMethod } from "../../pos/_types/sale-enums";
 import { CashMovementType } from "./cash-session-enums";
 
 export interface OpenCashSessionRequest {
-  branchId: number;
-  cashierId: number;
+  branchId: string;
+  cashierId: string;
   openingAmount: number;
 }
 
@@ -15,20 +15,20 @@ export interface CloseCashSessionRequest {
 
 export interface CashboxTransferAllocation {
   paymentMethod: PaymentMethod;
-  treasuryAccountId: number;
+  treasuryAccountId: string;
 }
 
 export interface RegisterCashMovementRequest {
   movementType: CashMovementType;
   amount: number;
   reason: string;
-  registeredById: number;
+  registeredById: string;
   reference?: string;
 }
 
 export interface CashSessionHistoryParams {
-  branchId?: number;
-  cashierId?: number;
+  branchId?: string;
+  cashierId?: string;
   startDate?: string;
   endDate?: string;
   page?: number;

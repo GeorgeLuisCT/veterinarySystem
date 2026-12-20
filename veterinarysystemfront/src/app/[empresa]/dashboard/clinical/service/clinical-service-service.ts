@@ -32,7 +32,7 @@ export const ClinicalServiceService = {
     return response.data;
   },
 
-  getById: async (id: number): Promise<ClinicalServiceResponse> => {
+  getById: async (id: string): Promise<ClinicalServiceResponse> => {
     const response = await api.get<ClinicalServiceResponse>(`/clinical-services/detail?id=${id}`);
     return response.data;
   },
@@ -42,24 +42,24 @@ export const ClinicalServiceService = {
     return response.data;
   },
 
-  update: async (id: number, data: UpdateClinicalServiceRequest): Promise<ClinicalServiceResponse> => {
+  update: async (id: string, data: UpdateClinicalServiceRequest): Promise<ClinicalServiceResponse> => {
     const response = await api.put<ClinicalServiceResponse>(`/clinical-services?id=${id}`, data);
     return response.data;
   },
 
-  setBranchActivation: async (id: number, data: BranchActivationInput): Promise<ClinicalServiceSummaryResponse> => {
+  setBranchActivation: async (id: string, data: BranchActivationInput): Promise<ClinicalServiceSummaryResponse> => {
     const response = await api.patch<ClinicalServiceSummaryResponse>(`/clinical-services/branch-activation?id=${id}`, data);
     return response.data;
   },
 
-  delete: async (id: number): Promise<ClinicalServiceSummaryResponse> => {
+  delete: async (id: string): Promise<ClinicalServiceSummaryResponse> => {
     const response = await api.delete<ClinicalServiceSummaryResponse>(`/clinical-services?id=${id}`);
     return response.data;
   },
 
   quickSearch: async (
     name: string,
-    branchId?: number,
+    branchId?: string,
     category?: ClinicalServiceCategory
   ): Promise<ClinicalServiceQuickSearchResponse[]> => {
     const params: Record<string, string> = { name };

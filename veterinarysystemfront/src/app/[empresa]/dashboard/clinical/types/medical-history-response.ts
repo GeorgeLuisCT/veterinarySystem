@@ -7,7 +7,7 @@ import { HospitalizationStatus } from "../enums/hospitalization-status";
 import { LabRequestStatus } from "../enums/lab-request-status";
 
 export interface ClinicalHistoryAnimalSummaryResponse {
-  animalId: number;
+  animalId: string;
   animalName: string;
   species: AnimalSpecies;
   speciesLabel?: string;
@@ -41,7 +41,7 @@ export interface ClinicalHistoryDetailResponse {
 }
 
 export interface ClinicalHistoryPatientInfo {
-  animalId: number;
+  animalId: string;
   name: string;
   photoUrl?: string;
   species: AnimalSpecies;
@@ -62,7 +62,7 @@ export interface ClinicalHistoryPatientInfo {
 }
 
 export interface ClinicalHistoryOwnerInfo {
-  id: number;
+  id: string;
   name: string;
   email?: string;
   phoneNumber?: string;
@@ -72,7 +72,7 @@ export interface ClinicalHistoryOwnerInfo {
 }
 
 export interface ClinicalHistoryConsultation {
-  id: number;
+  id: string;
   visitDate: string;
   serviceCategory?: ClinicalServiceCategory;
   clinicalServiceName?: string;
@@ -97,7 +97,7 @@ export interface ClinicalHistoryVitals {
 }
 
 export interface ClinicalHistoryMedication {
-  id: number;
+  id: string;
   productName?: string;
   doseAmount?: number;
   doseUnit?: string;
@@ -110,7 +110,7 @@ export interface ClinicalHistoryMedication {
 }
 
 export interface ClinicalHistoryServiceItem {
-  id: number;
+  id: string;
   clinicalServiceName?: string;
   category?: ClinicalServiceCategory;
   quantity?: number;
@@ -119,7 +119,7 @@ export interface ClinicalHistoryServiceItem {
 }
 
 export interface ClinicalHistoryProcedure {
-  id: number;
+  id: string;
   type: "SURGERY" | "HOSPITALIZATION";
   title: string;
   startedAt?: string;
@@ -136,7 +136,7 @@ export interface ClinicalHistoryPreventiveCare {
 }
 
 export interface ClinicalHistoryPreventiveEvent {
-  serviceItemId: number;
+  serviceItemId: string;
   serviceName: string;
   category: ClinicalServiceCategory;
   performedAt?: string;
@@ -146,7 +146,7 @@ export interface ClinicalHistoryPreventiveEvent {
 }
 
 export interface ClinicalHistoryGroomingEntry {
-  id: number;
+  id: string;
   serviceName: string;
   status: GroomingStatus;
   startedAt?: string;
@@ -157,7 +157,7 @@ export interface ClinicalHistoryGroomingEntry {
 }
 
 export interface ClinicalHistoryLabResult {
-  requestId: number;
+  requestId: string;
   laboratoryName?: string;
   requestingVeterinarian?: string;
   requestedAt?: string;
@@ -180,11 +180,11 @@ export interface ClinicalHistoryLabParameter {
 export interface ClinicalHistoryWeightEntry {
   recordedAt: string;
   weightKg: number;
-  sourceClinicalAttentionId: number;
+  sourceClinicalAttentionId: string;
 }
 
 export interface ClinicalHistoryHospitalization {
-  id: number;
+  id: string;
   admissionDate: string;
   dischargeDate?: string;
   status: HospitalizationStatus;
@@ -197,7 +197,7 @@ export interface ClinicalHistoryHospitalization {
 }
 
 export interface ClinicalHistoryTreatmentSchedule {
-  id: number;
+  id: string;
   treatmentName: string;
   scheduledTime: string;
   completed: boolean;
@@ -207,7 +207,7 @@ export interface ClinicalHistoryTreatmentSchedule {
 }
 
 export interface ClinicalHistoryEvolutionNote {
-  id: number;
+  id: string;
   timestamp: string;
   author?: string;
   note: string;

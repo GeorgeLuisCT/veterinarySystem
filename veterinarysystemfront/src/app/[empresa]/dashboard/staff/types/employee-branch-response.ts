@@ -1,6 +1,6 @@
 export interface EmployeeBranchResponse {
-    id: number;
-    branchId: number;
+    id: string;
+    branchId: string;
     branchName: string;
     active: boolean;
 }

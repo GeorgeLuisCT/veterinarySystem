@@ -14,7 +14,7 @@ import { getSaleModeSummaryText } from "../../inventory/_utils/product-util-labe
 
 export interface PosCartItem extends SaleItemRequest {
   id: string; // ID local único para React
-  detailId?: number; // ID de la base de datos (SaleDetail.id)
+  detailId?: string; // ID de la base de datos (SaleDetail.id)
   name: string; // Descripción para mostrar en el carrito
   lineSubtotal: number;
   saleModeLabel?: string;

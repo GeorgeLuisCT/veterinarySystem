@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import DataTable, { Action } from "@/components/data-table";
 import { ColumnDef } from "@tanstack/react-table";
@@ -29,7 +30,7 @@ enum UsersPanel {
   Delete = "delete",
 }
 
-type Props = { branchId: number; refreshKey?: number };
+type Props = { branchId: string; refreshKey?: number };
 
 const DEFAULT_FILTERS: UsersFiltersShape = {
   q: undefined,
@@ -82,7 +83,7 @@ export default function MainUsers({ branchId, refreshKey = 0 }: Props) {
       },
     ];
 
-    if (branchId === 0) {
+    if (!hasId(branchId)) {
       columns.splice(columns.length - 2, 0, {
         accessorKey: "branchNames",
         header: "Disponible en",

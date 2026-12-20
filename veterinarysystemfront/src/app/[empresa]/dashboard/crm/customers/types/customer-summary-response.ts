@@ -1,5 +1,5 @@
 export interface CustomerSummaryResponse {
-    id: number;
+    id: string;
     name: string;
     documentNumber: string;
     documentTypeName: string;

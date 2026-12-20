@@ -47,7 +47,7 @@ export function TransferForm({ form, sourceOptions, targetOptions }: TransferFor
                     id="sourceBranchId"
                     label="Sucursal de origen *"
                     value={field.value != null ? String(field.value) : ""}
-                    onValueChange={(v) => field.onChange(v ? parseInt(v) : undefined)}
+                    onValueChange={(v) => field.onChange(v || undefined)}
                     options={srcOpts}
                   />
                 </FormControl>
@@ -66,7 +66,7 @@ export function TransferForm({ form, sourceOptions, targetOptions }: TransferFor
                     id="targetBranchId"
                     label="Sucursal de destino *"
                     value={field.value != null ? String(field.value) : ""}
-                    onValueChange={(v) => field.onChange(v ? parseInt(v) : undefined)}
+                    onValueChange={(v) => field.onChange(v || undefined)}
                     options={dstOpts}
                   />
                 </FormControl>

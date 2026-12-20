@@ -20,7 +20,7 @@ import { PageHeader } from "@/components/page/page-header";
 
 export default function EmployeePage() {
   const { userInfo } = useUser();
-  const branchId = userInfo?.selectedBranch?.id ?? 0;
+  const branchId = userInfo?.selectedBranch?.id ?? "";
 
   const [openCreate, setOpenCreate] = React.useState(false);
 

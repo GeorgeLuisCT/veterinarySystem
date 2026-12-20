@@ -135,7 +135,7 @@ export function NewCageModal({ open, onOpenChange, onSuccess }: Props) {
                       id="cage-branchId"
                       label="Sucursal"
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(value) => field.onChange(Number(value))}
+                      onValueChange={(value) => field.onChange(value)}
                       options={branchOptions}
                       disabled={isSubmitting}
                       emptyMessage="No hay sucursales disponibles."

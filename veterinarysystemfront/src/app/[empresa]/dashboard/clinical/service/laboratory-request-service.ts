@@ -20,7 +20,7 @@ export const LaboratoryRequestService = {
         return response.data;
     },
 
-    getDetail: async (id: number): Promise<LaboratoryRequestDetailResponse> => {
+    getDetail: async (id: string): Promise<LaboratoryRequestDetailResponse> => {
         const response = await api.get<LaboratoryRequestDetailResponse>(`/laboratory-requests/${id}`);
         return response.data;
     },
@@ -30,12 +30,12 @@ export const LaboratoryRequestService = {
         return response.data;
     },
 
-    addResults: async (requestItemId: number, data: AddResultValuesRequest): Promise<LaboratoryRequestDetailResponse> => {
+    addResults: async (requestItemId: string, data: AddResultValuesRequest): Promise<LaboratoryRequestDetailResponse> => {
         const response = await api.post<LaboratoryRequestDetailResponse>(`/laboratory-requests/items/${requestItemId}/results`, data);
         return response.data;
     },
 
-    updateStatus: async (id: number, status: LabRequestStatus): Promise<LaboratoryRequestDetailResponse> => {
+    updateStatus: async (id: string, status: LabRequestStatus): Promise<LaboratoryRequestDetailResponse> => {
         const payload: UpdateLabRequestStatusRequest = { status };
         const response = await api.patch<LaboratoryRequestDetailResponse>(
           `/laboratory-requests/${id}/status`,

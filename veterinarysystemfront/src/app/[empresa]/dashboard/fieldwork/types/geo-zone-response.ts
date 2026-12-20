@@ -2,10 +2,10 @@
 import { GeoZoneType } from '../enums/geo-zone-type';
 
 export interface GeoZoneSummaryResponse {
-  id: number;
+  id: string;
   name: string;
   type: GeoZoneType;
-  parentId?: number | null;
+  parentId?: string | null;
   parentName?: string | null;
   active: boolean;
 }
@@ -19,7 +19,7 @@ export interface GeoZoneListParams {
   size?: number;
   q?: string;
   type?: GeoZoneType;
-  parentId?: number;
+  parentId?: string;
   active?: boolean;
 }
 

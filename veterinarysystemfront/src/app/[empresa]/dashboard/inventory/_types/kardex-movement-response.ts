@@ -1,12 +1,12 @@
 import { KardexMovementType } from "../_enums/kardex-movement-type";
 
 export interface KardexMovementResponse {
-  id: number;
+  id: string;
   date: string;
   type: KardexMovementType;
   quantity: string;
   resultingStock: string;
-  originId: number;
+  originId: string;
   originType: string;
   productName?: string | null;
   batchNumber?: string | null;

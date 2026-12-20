@@ -7,7 +7,7 @@ type UserQueryParams = {
   page: number;
   size: number;
   active: boolean;
-  branchId?: number;
+  branchId?: string;
   q?: string;
 };
 
@@ -15,7 +15,7 @@ export type CreateUserRequest = {
   email: string;
   password: string;
   roles: string[];
-  employeeId: number;
+  employeeId: string;
 };
 
 export const UserService = {
@@ -23,7 +23,7 @@ export const UserService = {
     page: number = 0,
     size: number = 10,
     active: boolean,
-    branchId?: number,
+    branchId?: string,
     query?: string
   ): Promise<PaginatedResponse<UserSummaryResponse>> => {
     const params: UserQueryParams = { page, size, active };
@@ -45,13 +45,13 @@ export const UserService = {
     return response.data;
   },
 
-  getUserDetail: async (userId: number): Promise<UserDetailResponse> => {
+  getUserDetail: async (userId: string): Promise<UserDetailResponse> => {
     const response = await api.get<UserDetailResponse>(`/user/${userId}`);
     return response.data;
   },
 
   updateUserStatus: async (
-    userId: number,
+    userId: string,
     active: boolean
   ): Promise<UserSummaryResponse> => {
     const response = await api.patch<UserSummaryResponse>(
@@ -61,7 +61,7 @@ export const UserService = {
     return response.data;
   },
 
-  deleteUser: async (userId: number): Promise<{ message: string }> => {
+  deleteUser: async (userId: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>(
       `/user/${userId}`
     );

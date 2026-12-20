@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/lib/navigation";
@@ -120,10 +121,10 @@ export default function SalesDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const saleId = Number(params.id);
+  const saleId = routeId(params.id);
 
   useEffect(() => {
-    if (isNaN(saleId) || saleId <= 0) {
+    if (!saleId) {
       setError("ID de venta no válido.");
       setLoading(false);
       return;

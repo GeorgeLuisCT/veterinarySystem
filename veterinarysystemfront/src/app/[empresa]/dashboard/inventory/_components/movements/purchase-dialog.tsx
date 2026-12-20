@@ -49,7 +49,7 @@ interface PurchaseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   branchOptions: BranchResponse[];
-  defaultBranchId?: number;
+  defaultBranchId?: string;
   onCreated: () => void;
 }
 

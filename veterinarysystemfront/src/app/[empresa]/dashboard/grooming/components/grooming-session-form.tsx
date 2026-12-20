@@ -34,7 +34,7 @@ export interface GroomingSessionFormHandle {
 }
 
 interface Props {
-  sessionId: number;
+  sessionId: string;
   detail: GroomingSessionDetailResponse;
   setDetail: (d: GroomingSessionDetailResponse) => void;
   employeeOptions: Option[];
@@ -230,7 +230,7 @@ const GroomingSessionForm = forwardRef<GroomingSessionFormHandle, Props>(
                         options={employeeOptions}
                         value={field.value ? String(field.value) : ""}
                         onValueChange={(value) => {
-                          const v = value ? Number(value) : null;
+                          const v = value || null;
                           field.onChange(v);
                           autosave("assignedProfessionalId", v);
                         }}

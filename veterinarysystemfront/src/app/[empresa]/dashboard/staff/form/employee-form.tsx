@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,7 +26,7 @@ import { getAaxiosErrorMessage } from "@/helpers/error";
 
 interface EmployeeFormProps {
   setOpen: (open: boolean) => void;
-  employeeId?: number;
+  employeeId?: string;
   onSave?: () => void;
 }
 
@@ -56,8 +57,8 @@ export function EmployeeForm({ setOpen, employeeId, onSave }: EmployeeFormProps)
         const branchesData = await BranchService.getBranches();
         setBranches(branchesData);
 
-        const selectedId = userInfo?.selectedBranch?.id ?? 0;
-        form.setValue("branchIds", selectedId > 0 ? [selectedId] : branchesData.map((b) => b.id));
+        const selectedId = userInfo?.selectedBranch?.id ?? "";
+        form.setValue("branchIds", hasId(selectedId) ? [selectedId] : branchesData.map((b) => b.id));
 
         if (employeeId) {
           const employee = await EmployeeService.getEmployee(employeeId);
@@ -102,12 +103,12 @@ export function EmployeeForm({ setOpen, employeeId, onSave }: EmployeeFormProps)
         const created = await EmployeeService.createEmployee(mapToCreateRequest(data));
         toast.success("Empleado registrado exitosamente");
 
-        const selectedId = userInfo?.selectedBranch?.id ?? 0;
+        const selectedId = userInfo?.selectedBranch?.id ?? "";
         const isSelectedIncluded = created.branchNames.includes(
           userInfo?.selectedBranch?.name || ""
         );
 
-        if (selectedId === 0 || isSelectedIncluded) {
+        if (!hasId(selectedId) || isSelectedIncluded) {
           addEmployee(created);
         } else {
           toast.warning("El empleado fue creado, pero la sucursal actual no fue seleccionada.");

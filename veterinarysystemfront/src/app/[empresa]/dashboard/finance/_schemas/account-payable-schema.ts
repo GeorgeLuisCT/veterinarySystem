@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const accountPayableSchema = z.object({
-  supplierId: z.number().optional(),
+  supplierId: z.string().optional(),
   description: z.string().trim().min(1, "La descripción es obligatoria"),
   issueDateTime: z.string().min(1, "La fecha es obligatoria"),
   totalAmount: z

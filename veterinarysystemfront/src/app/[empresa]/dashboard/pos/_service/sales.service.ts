@@ -26,14 +26,14 @@ const SalesService = {
   },
 
   async updateSale(
-    id: number,
+    id: string,
     payload: UpdateSaleRequest
   ): Promise<SaleResponse> {
     const response = await api.put<SaleResponse>(`/sales/${id}`, payload);
     return response.data;
   },
 
-  async getSale(id: number): Promise<SaleResponse> {
+  async getSale(id: string): Promise<SaleResponse> {
     const response = await api.get<SaleResponse>(`/sales/${id}`);
     return response.data;
   },
@@ -78,20 +78,20 @@ const SalesService = {
     return response.data;
   },
 
-  async listPendingSales(branchId?: number): Promise<SaleSummaryResponse[]> {
+  async listPendingSales(branchId?: string): Promise<SaleSummaryResponse[]> {
     const response = await api.get<SaleSummaryResponse[]>("/sales/pending", {
       params: { branchId },
     });
     return response.data;
   },
 
-  async voidSale(id: number, payload: VoidSaleRequest): Promise<SaleResponse> {
+  async voidSale(id: string, payload: VoidSaleRequest): Promise<SaleResponse> {
     const response = await api.post<SaleResponse>(`/sales/${id}/void`, payload);
     return response.data;
   },
 
   async addDetailToSale(
-    saleId: number,
+    saleId: string,
     payload: SaleItemRequest
   ): Promise<SaleResponse> {
     const response = await api.post<SaleResponse>(
@@ -102,8 +102,8 @@ const SalesService = {
   },
 
   async updateSaleDetail(
-    saleId: number,
-    detailId: number,
+    saleId: string,
+    detailId: string,
     payload: SaleItemRequest
   ): Promise<SaleResponse> {
     const response = await api.put<SaleResponse>(
@@ -113,12 +113,12 @@ const SalesService = {
     return response.data;
   },
 
-  async deleteSaleDetail(saleId: number, detailId: number): Promise<void> {
+  async deleteSaleDetail(saleId: string, detailId: string): Promise<void> {
     await api.delete(`/sales/${saleId}/details/${detailId}`);
   },
 
   async addPaymentToSale(
-    saleId: number,
+    saleId: string,
     payload: SalePaymentRequest
   ): Promise<SaleResponse> {
     const response = await api.post<SaleResponse>(
@@ -129,8 +129,8 @@ const SalesService = {
   },
 
   async updateSalePayment(
-    saleId: number,
-    paymentId: number,
+    saleId: string,
+    paymentId: string,
     payload: SalePaymentRequest
   ): Promise<SaleResponse> {
     const response = await api.put<SaleResponse>(
@@ -140,11 +140,11 @@ const SalesService = {
     return response.data;
   },
 
-  async deleteSalePayment(saleId: number, paymentId: number): Promise<void> {
+  async deleteSalePayment(saleId: string, paymentId: string): Promise<void> {
     await api.delete(`/sales/${saleId}/payments/${paymentId}`);
   },
   async finalizeSale(
-    id: number,
+    id: string,
     payload: FinalizeSaleRequest
   ): Promise<SaleResponse> {
     const response = await api.post<SaleResponse>(

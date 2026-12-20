@@ -36,7 +36,7 @@ export const SurgicalOrderService = {
     return response.data;
   },
 
-  getById: async (id: number): Promise<SurgicalOrderResponse> => {
+  getById: async (id: string): Promise<SurgicalOrderResponse> => {
     const response = await api.get<SurgicalOrderResponse>(`/surgical-orders/${id}`);
     return response.data;
   },
@@ -46,16 +46,16 @@ export const SurgicalOrderService = {
     return response.data;
   },
 
-  update: async (id: number, data: UpdateSurgicalOrderRequest): Promise<SurgicalOrderResponse> => {
+  update: async (id: string, data: UpdateSurgicalOrderRequest): Promise<SurgicalOrderResponse> => {
     const response = await api.put<SurgicalOrderResponse>(`/surgical-orders/${id}`, data);
     return response.data;
   },
 
-  delete: async (id: number): Promise<void> => {
+  delete: async (id: string): Promise<void> => {
     await api.delete(`/surgical-orders/${id}`);
   },
 
-  getPendingByAnimal: async (animalId: number): Promise<SurgicalOrderSummaryResponse[]> => {
+  getPendingByAnimal: async (animalId: string): Promise<SurgicalOrderSummaryResponse[]> => {
     const response = await api.get<SurgicalOrderSummaryResponse[]>(
       `/surgical-orders/pending/by-animal/${animalId}`
     );

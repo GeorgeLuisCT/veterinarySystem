@@ -10,7 +10,7 @@ export function mapToCreateRequest(form: SupplierRequest): SupplierCreateRequest
   return rest;
 }
 
-export function mapToUpdateRequest(form: SupplierRequest, id: number): SupplierUpdateRequest {
+export function mapToUpdateRequest(form: SupplierRequest, id: string): SupplierUpdateRequest {
   return {
     ...form,
     id,

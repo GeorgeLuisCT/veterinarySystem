@@ -3,7 +3,7 @@ import { AnimalSex } from "../enums/animal-sex";
 import { AnimalSpecies } from "../enums/animal-species";
 
 export interface AnimalResponse {
-  id: number;
+  id: string;
   name: string;
   photoUrl?: string;
   owner: CustomerResponse;

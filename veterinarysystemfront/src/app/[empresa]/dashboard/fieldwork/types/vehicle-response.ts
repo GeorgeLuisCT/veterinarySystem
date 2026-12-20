@@ -1,20 +1,20 @@
 import { ProductUnitType } from '@/app/[empresa]/dashboard/inventory/_enums/product-unit-type';
 
 export interface VehicleResponse {
-  id: number;
+  id: string;
   name: string;
   licensePlate?: string | null;
-  assignedVetEmployeeId?: number | null;
+  assignedVetEmployeeId?: string | null;
   assignedVetName?: string | null;
-  homeBranchId?: number | null;
+  homeBranchId?: string | null;
   homeBranchName?: string | null;
   active: boolean;
 }
 
 export interface VehicleStockResponse {
-  id: number;
-  vehicleId: number;
-  productId: number;
+  id: string;
+  vehicleId: string;
+  productId: string;
   productName: string;
   sku?: string | null;
   unit: ProductUnitType;
@@ -22,25 +22,25 @@ export interface VehicleStockResponse {
 }
 
 export interface ProductStockMovementResponse {
-  id: number;
+  id: string;
   movementType: string;
-  productId: number;
+  productId: string;
   productName: string;
   unit?: ProductUnitType | null;
   quantityDelta: number;
   fromType: string;
   toType: string;
-  vehicleId?: number | null;
-  branchId?: number | null;
-  fieldVisitId?: number | null;
-  createdById?: number | null;
+  vehicleId?: string | null;
+  branchId?: string | null;
+  fieldVisitId?: string | null;
+  createdById?: string | null;
   createdAt: string;
   notes?: string | null;
 }
 
 export interface VehiclePingResponse {
-  id: number;
-  vehicleId: number;
+  id: string;
+  vehicleId: string;
   timestamp: string;
   latitude: number;
   longitude: number;

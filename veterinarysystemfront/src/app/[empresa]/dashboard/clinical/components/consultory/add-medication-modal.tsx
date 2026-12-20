@@ -25,7 +25,7 @@ import { useUser } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";
 
 type CommonProps = {
-  id: number;
+  id: string;
   onClose: () => void;
   onAdded: (data: ClinicalAttentionDetailResponse) => void;
 };
@@ -65,7 +65,7 @@ export function MedicationModal({ id, onClose, onAdded }: CommonProps) {
   useEffect(() => {
     let cancelled = false;
 
-    async function fetchProductDetails(productId: number) {
+    async function fetchProductDetails(productId: string) {
       setProductDetailsLoading(true);
       setSelectedProductDetails(null);
       try {
@@ -195,7 +195,7 @@ export function MedicationModal({ id, onClose, onAdded }: CommonProps) {
                       options={productOptions}
                       onSearch={handleSearchProducts}
                       value={field.value ? String(field.value) : ""}
-                      onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+                      onValueChange={(v) => field.onChange(v || undefined)}
                     />
                   </FormControl>
                   <p className="text-xs text-muted-foreground">Escribe al menos 2 caracteres para buscar.</p>

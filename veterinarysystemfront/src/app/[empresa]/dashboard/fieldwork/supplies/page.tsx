@@ -15,7 +15,7 @@ export default function FieldSuppliesPage() {
   const { userInfo } = useUser();
   const selectedBranchId = userInfo?.selectedBranch?.id ?? null;
 
-  const [selectedVehicleId, setSelectedVehicleId] = React.useState<number | null>(null);
+  const [selectedVehicleId, setSelectedVehicleId] = React.useState<string | null>(null);
   const [openTransferFor, setOpenTransferFor] = React.useState<ProductResponse | null>(null);
   const [stockRefreshKey, setStockRefreshKey] = React.useState(0);
   const [branchRefreshKey, setBranchRefreshKey] = React.useState(0);

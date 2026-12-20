@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId } from "@/lib/ids";
 import * as React from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,12 +30,12 @@ import { ClinicalServiceCategory, ClinicalServiceCategoryLabels } from "@/app/[e
 
 interface HealthPlanFormProps {
   setOpen: (open: boolean) => void;
-  planId?: number;
+  planId?: string;
   onSuccess?: (plan: HealthPlanResponse) => void;
 }
 
 interface SelectedServiceInfo {
-  id: number;
+  id: string;
   label: string;
   category?: string;
   price?: number | null;
@@ -81,7 +82,7 @@ const ServiceSelector = ({
           setLoading(true);
           const fetched = await ClinicalServiceService.quickSearch(
             trimmed,
-            branchId && branchId > 0 ? branchId : undefined
+            hasId(branchId) ? branchId : undefined
           );
           setResults(fetched);
         } catch (error) {
@@ -200,7 +201,7 @@ const ServiceSelector = ({
 };
 
 const defaultServiceItem = (): CreateHealthPlanRequest["serviceItems"][number] => ({
-  clinicalServiceId: undefined as unknown as number,
+  clinicalServiceId: undefined as unknown as string,
   quantity: 1,
   notes: "",
 });
@@ -361,7 +362,7 @@ export function HealthPlanForm({ setOpen, planId, onSuccess }: HealthPlanFormPro
       next[index] = undefined;
       return next;
     });
-    form.setValue(`serviceItems.${index}.clinicalServiceId`, undefined as unknown as number, {
+    form.setValue(`serviceItems.${index}.clinicalServiceId`, undefined as unknown as string, {
       shouldDirty: true,
       shouldTouch: true,
       shouldValidate: true,

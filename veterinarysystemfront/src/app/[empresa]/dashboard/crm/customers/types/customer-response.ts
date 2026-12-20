@@ -1,7 +1,7 @@
 import { DocumentTypeResponse } from "./document-type-response";
 
 export interface CustomerResponse {
-  id: number;
+  id: string;
   name: string;
   documentType: DocumentTypeResponse;
   documentNumber: string;

@@ -1,5 +1,6 @@
 "use client";
 
+import { routeId } from "@/lib/ids";
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,7 @@ import { PageContainer } from "@/components/page/page-container";
 
 export default function FieldVisitPage() {
   const params = useParams();
-  const visitIdRaw = (params?.visitId as string) ?? "";
-  const id = Number(visitIdRaw);
+  const id = routeId(params?.visitId) ?? "";
   const { toast } = useToast();
 
   const [data, setData] = React.useState<FieldVisitResponse | null>(null);
@@ -32,7 +32,7 @@ export default function FieldVisitPage() {
   const [modal, setModal] = React.useState<"service" | "usage" | "attachment" | "bio" | null>(null);
 
   const fetchData = React.useCallback(async () => {
-    if (!Number.isFinite(id)) return;
+    if (!id) return;
     setLoading(true);
     try {
       const resp = await VisitService.get(id);
@@ -46,7 +46,7 @@ export default function FieldVisitPage() {
 
   React.useEffect(() => { fetchData(); }, [fetchData]);
 
-  if (!Number.isFinite(id)) {
+  if (!id) {
     return (
       <div className="p-6 text-sm text-muted-foreground">Identificador de visita inválido.</div>
     );
