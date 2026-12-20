@@ -29,6 +29,7 @@ import { getAaxiosErrorMessage } from "@/helpers/error";
 
 import { CageResponse } from "@/app/[empresa]/dashboard/clinical/types/cage-response";
 import HospitalizationService from "../../service/hospitalization-service";
+import CageService from "../../service/cage-service";
 import AnimalService from "@/app/[empresa]/dashboard/crm/patients/service/animal-service";
 import { AnimalPickerField } from "@/app/[empresa]/dashboard/crm/patients/components/animal-picker-field";
 import {
@@ -143,9 +144,11 @@ export function NewHospitalizationModal({ open, onOpenChange, cage, onSuccess }:
   const onSubmit = async (data: FormShape) => {
     setIsSubmitting(true);
     try {
-      const response = await HospitalizationService.create(data);
+      const created = await HospitalizationService.create(data);
+      // El alta devuelve la hospitalización; el tablero se actualiza con la jaula ya ocupada.
+      const updatedCage = await CageService.getById(created.cageId);
       toast({ title: "Éxito", description: "El paciente ha sido admitido a hospitalización." });
-      onSuccess(response);
+      onSuccess(updatedCage);
       onOpenChange(false);
     } catch (error) {
       toast({

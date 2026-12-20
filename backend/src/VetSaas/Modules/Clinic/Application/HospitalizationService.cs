@@ -283,7 +283,7 @@ public interface IHospitalizationService
     Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(BranchFilter branches, Guid? animalId, Guid? cageId,
         IReadOnlyCollection<HospitalizationStatus>? statuses, DateOnly? startDate, DateOnly? endDate, int page, int pageSize, CancellationToken ct = default);
     Task<HospitalizationResponse> GetAsync(Guid id, CancellationToken ct = default);
-    Task<CageResponse> CreateAsync(CreateHospitalizationRequest r, CancellationToken ct = default);
+    Task<HospitalizationResponse> CreateAsync(CreateHospitalizationRequest r, CancellationToken ct = default);
     Task<HospitalizationPatchResponse> PatchAsync(Guid id, UpdateHospitalizationRequest r, CancellationToken ct = default);
     Task<HospitalizationResponse> AddEvolutionNoteAsync(Guid id, AddEvolutionNoteRequest r, CancellationToken ct = default);
     Task<HospitalizationResponse> AddVitalSignAsync(Guid id, CreateHospitalizationVitalSignRequest r, CancellationToken ct = default);
@@ -351,8 +351,9 @@ public sealed class HospitalizationService : IHospitalizationService
         HospitalizationMapping.ToResponse(await _db.Hospitalizations.AsNoTracking().Full().FirstOrDefaultAsync(h => h.Id == id, ct)
                                           ?? throw new NotFoundException("Hospitalization not found with id: " + id));
 
-    public Task<CageResponse> CreateAsync(CreateHospitalizationRequest r, CancellationToken ct = default) =>
-        _db.InTransactionAsync(async () =>
+    public async Task<HospitalizationResponse> CreateAsync(CreateHospitalizationRequest r, CancellationToken ct = default)
+    {
+        Guid id = await _db.InTransactionAsync(async () =>
         {
             var animal = await _db.Animals.FirstOrDefaultAsync(a => a.Id == r.AnimalId, ct) ?? throw new NotFoundException("Animal not found with id: " + r.AnimalId);
             // La jaula se bloquea: dos ingresos simultáneos no pueden ocupar la misma.
@@ -388,9 +389,11 @@ public sealed class HospitalizationService : IHospitalizationService
             cage.IsOccupied = true;
             _db.Hospitalizations.Add(hospitalization);
             await _db.SaveChangesAsync(ct);
-            await _db.Entry(cage).Reference(c => c.Branch).LoadAsync(ct);
-            return HospitalizationMapping.ToCage(cage, hospitalization);
+            return hospitalization.Id;
         }, ct);
+        // Responde con la hospitalización creada (antes devolvía la jaula, sin el id de la hospitalización).
+        return await ReloadAsync(id, ct);
+    }
 
     private static void AssertCauseConsistent(HospitalizationCause? cause, ClinicalService? service)
     {
