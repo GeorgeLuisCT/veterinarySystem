@@ -49,10 +49,13 @@ public sealed class AuthService : IAuthService
     private readonly ILogger<AuthService> _logger;
     private readonly IAuditLog _audit;
 
+    private readonly IBranchScope _branchScope;
+
     public AuthService(TenantDbContext db, ITenantContext tenant, ITenantRegistry registry, IPasswordHasher hasher,
         IJwtService jwt, JwtOptions jwtOptions, ICurrentUser currentUser, AttemptLimiter limiter, IEmailSender email,
-        AppLinks links, IHttpContextAccessor http, ILogger<AuthService> logger, IAuditLog audit)
+        AppLinks links, IHttpContextAccessor http, ILogger<AuthService> logger, IAuditLog audit, IBranchScope branchScope)
     {
+        _branchScope = branchScope;
         _audit = audit;
         _db = db;
         _tenant = tenant;
@@ -241,12 +244,12 @@ public sealed class AuthService : IAuthService
         EnsureUserAndCompanyAllowed(user, tenant);
 
         // Solo se puede operar en sucursales activas asignadas al empleado del usuario. Sin sucursal (o el UUID nulo) es la vista
-        // «Todas las sucursales»: la misma sesión que tiene quien entra con varias antes de elegir; exige tener más de una.
+        // «Todas las sucursales»: la regla es la del servicio de alcance (más de una sucursal y el permiso de la vista consolidada).
         List<BranchResponse> active = ActiveBranches(user);
         Guid? branchId = Ids.Has(request.BranchId) ? request.BranchId : null;
-        if (branchId is null ? active.Count < 2 : active.All(b => b.Id != branchId))
+        if (branchId is null ? !await _branchScope.CanSeeAllAsync(ct) : active.All(b => b.Id != branchId))
             throw new ForbiddenException(branchId is null
-                ? "La vista de todas las sucursales requiere acceso a más de una sucursal"
+                ? BranchScope.AllBranchesMessage
                 : "No tienes acceso a la sucursal seleccionada");
 
         RefreshToken current = await RotateAsync(request.RefreshToken, userId, ct);

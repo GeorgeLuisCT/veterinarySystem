@@ -12,9 +12,10 @@ public static class CatalogEndpoints
         // ---- Servicios clínicos ----
         var services = app.MapGroup("/api/clinical-services").WithTags("Clinic catalogs");
 
-        services.MapGet("/", async (ICurrentUser user, IClinicalServiceService s, CancellationToken ct, int page = 0, int size = 10,
+        // Sin parámetro de sucursal: la de la sesión (o todas las del usuario si tiene la vista consolidada).
+        services.MapGet("/", async (IBranchScope scope, IClinicalServiceService s, CancellationToken ct, int page = 0, int size = 10,
                 string? q = null, ClinicalServiceCategory? category = null) =>
-            Results.Ok(await s.ListAsync(page, size, q, category, user.BranchId ?? Guid.Empty, ct)));
+            Results.Ok(await s.ListAsync(page, size, q, category, await scope.FilterAsync(null, ct), ct)));
 
         services.MapGet("/detail", async (Guid id, IClinicalServiceService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
 
@@ -24,18 +25,21 @@ public static class CatalogEndpoints
         services.MapPut("/", async (Guid id, UpdateClinicalServiceRequest r, IClinicalServiceService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(id, r, ct))).Validate<UpdateClinicalServiceRequest>();
 
-        services.MapPatch("/branch-activation", async (Guid id, BranchActivationInput r, IClinicalServiceService s, CancellationToken ct) =>
+        services.MapPatch("/branch-activation", async (Guid id, BranchActivationInput r, IClinicalServiceService s, IBranchScope scope,
+            CancellationToken ct) =>
         {
             if (r.BranchId is null || r.Active is null)
                 throw new Shared.Application.ValidationFailedException("La sucursal y el estado son obligatorios");
+            await scope.EnsureAsync(r.BranchId, ct);
             return Results.Ok(await s.SetBranchActivationAsync(id, r.BranchId.Value, r.Active.Value, ct));
         });
 
         services.MapDelete("/", async (Guid id, IClinicalServiceService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
 
-        services.MapGet("/quick-search", async (string name, IClinicalServiceService s, CancellationToken ct, Guid? branchId = null,
-                ClinicalServiceCategory? category = null) =>
-            Results.Ok(await s.QuickSearchAsync(name, branchId, category, ct)));
+        // Selector de servicios (catálogo de referencia): sin sucursal, los activos en las sucursales del usuario.
+        services.MapGet("/quick-search", async (string name, IClinicalServiceService s, IBranchScope scope, CancellationToken ct,
+                Guid? branchId = null, ClinicalServiceCategory? category = null) =>
+            Results.Ok(await s.QuickSearchAsync(name, await scope.ReferenceAsync(branchId, ct), category, ct)));
 
         // ---- Planes de salud ----
         var plans = app.MapGroup("/api/health-plans").WithTags("Clinic catalogs");

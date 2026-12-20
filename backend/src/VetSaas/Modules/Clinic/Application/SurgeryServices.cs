@@ -11,6 +11,7 @@ using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Json;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Clinic.Application;
 
@@ -39,7 +40,7 @@ public sealed record SurgicalOrderSummaryResponse(Guid Id, Guid RecommendedServi
 
 public interface ISurgicalOrderService
 {
-    Task<PaginatedResponse<SurgicalOrderResponse>> ListAsync(SurgicalOrderStatus? status, Guid? animalId, Guid? branchId, Guid? recommendedServiceId, int page, int size, CancellationToken ct = default);
+    Task<PaginatedResponse<SurgicalOrderResponse>> ListAsync(SurgicalOrderStatus? status, Guid? animalId, BranchFilter branches, Guid? recommendedServiceId, int page, int size, CancellationToken ct = default);
     Task<SurgicalOrderResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<SurgicalOrderResponse> CreateAsync(CreateSurgicalOrderRequest r, CancellationToken ct = default);
     Task<SurgicalOrderResponse> UpdateAsync(Guid id, UpdateSurgicalOrderRequest r, CancellationToken ct = default);
@@ -80,13 +81,13 @@ public sealed class SurgicalOrderService : ISurgicalOrderService
     private async Task<Employee> EmployeeAsync(Guid? id, CancellationToken ct) =>
         await _db.Employees.FirstOrDefaultAsync(e => e.Id == id, ct) ?? throw new InvalidArgumentException("Empleado no encontrado: id=" + id);
 
-    public async Task<PaginatedResponse<SurgicalOrderResponse>> ListAsync(SurgicalOrderStatus? status, Guid? animalId, Guid? branchId,
+    public async Task<PaginatedResponse<SurgicalOrderResponse>> ListAsync(SurgicalOrderStatus? status, Guid? animalId, BranchFilter branches,
         Guid? recommendedServiceId, int page, int size, CancellationToken ct = default)
     {
         IQueryable<SurgicalOrder> query = Full().AsNoTracking();
         if (status is not null) query = query.Where(o => o.Status == status);
         if (animalId is not null) query = query.Where(o => o.AnimalId == animalId);
-        if (branchId is not null) query = query.Where(o => o.OperatingRoom != null && o.OperatingRoom.BranchId == branchId);
+        query = query.InBranches(branches, o => o.OperatingRoom!.BranchId);
         if (recommendedServiceId is not null) query = query.Where(o => o.RecommendedServiceId == recommendedServiceId);
         var result = await query.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id).ToPageAsync(page, size, ct);
         return result.Map(ClinicalMapping.ToOrderResponse);
@@ -271,7 +272,7 @@ internal static class SurgeryMapping
 
 public interface ISurgicalReportService
 {
-    Task<PaginatedResponse<SurgicalReportSummaryResponse>> ListAsync(IReadOnlyCollection<SurgicalReportStatus>? statuses, Guid? branchId, Guid? animalId,
+    Task<PaginatedResponse<SurgicalReportSummaryResponse>> ListAsync(IReadOnlyCollection<SurgicalReportStatus>? statuses, BranchFilter branches, Guid? animalId,
         Guid? attentionId, Guid? surgeonId, Guid? operatingRoomId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
     Task<SurgicalReportDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<SurgicalReportDetailResponse> GetOrCreateByAttentionAsync(Guid attentionId, CancellationToken ct = default);
@@ -316,13 +317,13 @@ public sealed class SurgicalReportService : ISurgicalReportService
         return room;
     }
 
-    public async Task<PaginatedResponse<SurgicalReportSummaryResponse>> ListAsync(IReadOnlyCollection<SurgicalReportStatus>? statuses, Guid? branchId,
+    public async Task<PaginatedResponse<SurgicalReportSummaryResponse>> ListAsync(IReadOnlyCollection<SurgicalReportStatus>? statuses, BranchFilter branches,
         Guid? animalId, Guid? attentionId, Guid? surgeonId, Guid? operatingRoomId, DateOnly? startDate, DateOnly? endDate, int page, int size,
         CancellationToken ct = default)
     {
         IQueryable<SurgicalReport> query = _db.SurgicalReports.AsNoTracking().WithSummary();
         if (statuses is { Count: > 0 }) query = query.Where(r => statuses.Contains(r.Status));
-        if (branchId is not null) query = query.Where(r => r.Attention.BranchId == branchId);
+        query = query.InBranches(branches, r => r.Attention.BranchId);
         if (animalId is not null) query = query.Where(r => r.Attention.AnimalId == animalId);
         if (attentionId is not null) query = query.Where(r => r.AttentionId == attentionId);
         if (surgeonId is not null) query = query.Where(r => r.SurgeonId == surgeonId);

@@ -246,8 +246,12 @@ public static class PreferencesEndpoints
             return Results.NoContent();
         });
 
-        app.MapGet("/api/preferences/effective", async (IPreferenceService s, CancellationToken ct, Guid? branchId = null) =>
-            Results.Ok(await s.EffectiveAsync(branchId, ct))).WithTags("Preferences");
+        app.MapGet("/api/preferences/effective", async (IPreferenceService s, IBranchScope scope, CancellationToken ct,
+            Guid? branchId = null) =>
+        {
+            await scope.EnsureAsync(branchId, ct);
+            return Results.Ok(await s.EffectiveAsync(Ids.Has(branchId) ? branchId : null, ct));
+        }).WithTags("Preferences");
 
         var company = app.MapGroup("/api/preferences/company").WithTags("Preferences");
         company.MapGet("/", async (IPreferenceService s, CancellationToken ct) => Results.Ok(await s.ListAsync(PreferenceOwner.Company, null, ct)));
@@ -260,13 +264,14 @@ public static class PreferencesEndpoints
         });
 
         var branch = app.MapGroup("/api/branches/{branchId:guid}/preferences").WithTags("Preferences");
-        branch.MapGet("/", async (Guid branchId, IPreferenceService s, CancellationToken ct) =>
-            Results.Ok(await s.ListAsync(PreferenceOwner.Branch, branchId, ct)));
-        branch.MapPut("/{key}", async (Guid branchId, string key, SetPreferenceRequest r, IPreferenceService s, CancellationToken ct) =>
-            Results.Ok(await s.SetAsync(PreferenceOwner.Branch, branchId, key, r.Value, ct)));
-        branch.MapDelete("/{key}", async (Guid branchId, string key, IPreferenceService s, CancellationToken ct) =>
+        branch.MapGet("/", async (Guid branchId, IPreferenceService s, IBranchScope scope, CancellationToken ct) =>
+            Results.Ok(await s.ListAsync(PreferenceOwner.Branch, await scope.RequireAsync(branchId, ct), ct)));
+        branch.MapPut("/{key}", async (Guid branchId, string key, SetPreferenceRequest r, IPreferenceService s, IBranchScope scope,
+                CancellationToken ct) =>
+            Results.Ok(await s.SetAsync(PreferenceOwner.Branch, await scope.RequireAsync(branchId, ct), key, r.Value, ct)));
+        branch.MapDelete("/{key}", async (Guid branchId, string key, IPreferenceService s, IBranchScope scope, CancellationToken ct) =>
         {
-            await s.ResetAsync(PreferenceOwner.Branch, branchId, key, ct);
+            await s.ResetAsync(PreferenceOwner.Branch, await scope.RequireAsync(branchId, ct), key, ct);
             return Results.NoContent();
         });
     }

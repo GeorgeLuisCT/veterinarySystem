@@ -10,6 +10,7 @@ using VetSaas.Modules.Employees.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Clinic.Application;
 
@@ -117,7 +118,7 @@ public interface IAppointmentService
     Task<AppointmentDetailResponse> CreateClinicalAsync(CreateClinicalAppointmentRequest r, CancellationToken ct = default);
     Task<AppointmentDetailResponse> CreateGroomingAsync(CreateGroomingAppointmentRequest r, CancellationToken ct = default);
     Task<AppointmentDetailResponse> CreateSurgicalAsync(CreateSurgicalAppointmentRequest r, CancellationToken ct = default);
-    Task<List<AppointmentSummaryResponse>> ListAsync(AppointmentType? type, AppointmentStatus? status, DateOnly? startDate, DateOnly? endDate, Guid? assignedEmployeeId, CancellationToken ct = default);
+    Task<List<AppointmentSummaryResponse>> ListAsync(AppointmentType? type, AppointmentStatus? status, DateOnly? startDate, DateOnly? endDate, Guid? assignedEmployeeId, BranchFilter branches, CancellationToken ct = default);
     Task<AppointmentDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<AppointmentDetailResponse> RescheduleAsync(Guid id, RescheduleAppointmentRequest r, CancellationToken ct = default);
     Task<AppointmentDetailResponse> UpdateStatusAsync(Guid id, AppointmentStatus status, CancellationToken ct = default);
@@ -306,9 +307,10 @@ public sealed class AppointmentService : IAppointmentService
         }, ct);
 
     public async Task<List<AppointmentSummaryResponse>> ListAsync(AppointmentType? type, AppointmentStatus? status, DateOnly? startDate,
-        DateOnly? endDate, Guid? assignedEmployeeId, CancellationToken ct = default)
+        DateOnly? endDate, Guid? assignedEmployeeId, BranchFilter branches, CancellationToken ct = default)
     {
-        IQueryable<Appointment> query = _db.Appointments.AsNoTracking().Include(a => a.Branch).Include(a => a.Animal).Include(a => a.AssignedEmployee);
+        IQueryable<Appointment> query = _db.Appointments.AsNoTracking().Include(a => a.Branch).Include(a => a.Animal).Include(a => a.AssignedEmployee)
+            .InBranches(branches, a => a.BranchId);
         if (type is not null) query = query.Where(a => a.Type == type);
         if (status is not null) query = query.Where(a => a.Status == status);
         if (startDate is not null)
@@ -467,7 +469,7 @@ internal static class AttentionMapping
 
 public interface IAttentionService
 {
-    Task<PaginatedResponse<AttentionResponse>> ListAsync(AttentionType? type, AttentionsStatus? status, Guid? branchId, Guid? animalId,
+    Task<PaginatedResponse<AttentionResponse>> ListAsync(AttentionType? type, AttentionsStatus? status, BranchFilter branches, Guid? animalId,
         bool? emergency, Guid? appointmentId, Guid? clinicalServiceId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
     Task<AttentionResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<AttentionResponse> CreateAsync(CreateAttentionRequest r, CancellationToken ct = default);
@@ -495,14 +497,14 @@ public sealed class AttentionService : IAttentionService
     private async Task<Attentions> RequireAsync(Guid id, CancellationToken ct) =>
         await Full().FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw new InvalidArgumentException("Atención no encontrada: id=" + id);
 
-    public async Task<PaginatedResponse<AttentionResponse>> ListAsync(AttentionType? type, AttentionsStatus? status, Guid? branchId,
+    public async Task<PaginatedResponse<AttentionResponse>> ListAsync(AttentionType? type, AttentionsStatus? status, BranchFilter branches,
         Guid? animalId, bool? emergency, Guid? appointmentId, Guid? clinicalServiceId, DateOnly? startDate, DateOnly? endDate, int page,
         int size, CancellationToken ct = default)
     {
         IQueryable<Attentions> query = Full().AsNoTracking();
         if (type is not null) query = query.Where(a => a.Type == type);
         if (status is not null) query = query.Where(a => a.Status == status);
-        if (branchId is not null) query = query.Where(a => a.BranchId == branchId);
+        query = query.InBranches(branches, a => a.BranchId);
         if (animalId is not null) query = query.Where(a => a.AnimalId == animalId);
         if (emergency is not null) query = query.Where(a => a.IsEmergency == emergency);
         if (appointmentId is not null) query = query.Where(a => a.AppointmentId == appointmentId);

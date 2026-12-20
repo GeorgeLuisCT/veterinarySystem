@@ -4,6 +4,7 @@ using HotChocolate.AspNetCore;
 using HotChocolate.Execution;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Reports;
 
@@ -18,16 +19,34 @@ public sealed class ReportsService : IReportsService
 {
     private readonly IReadOnlyList<IReportDataProvider> _providers;
     private readonly IBranchClock _clock;
+    private readonly IBranchScope _scope;
 
-    public ReportsService(IEnumerable<IReportDataProvider> providers, IBranchClock clock)
+    public ReportsService(IEnumerable<IReportDataProvider> providers, IBranchClock clock, IBranchScope scope)
     {
         _providers = providers.OrderBy(p => p.Module).ToList();
         _clock = clock;
+        _scope = scope;
+    }
+
+    /// <summary>
+    /// Alcance por sucursal: las sucursales pedidas deben ser del usuario (si no, FORBIDDEN); sin ninguna, la de la sesión, o todas
+    /// las del usuario con la vista consolidada.
+    /// </summary>
+    private async Task<ReportFilters> FiltersAsync(ReportFiltersInput? input, CancellationToken ct)
+    {
+        ReportFilters filters = ReportFilters.FromInput(input, _clock.UtcNow, _clock.ZoneOf(_clock.CurrentBranchId));
+        if (filters.BranchIds.Length > 0)
+        {
+            await _scope.EnsureAsync(filters.BranchIds.Select(id => (Guid?)id), ct);
+            return filters;
+        }
+        BranchFilter scope = await _scope.FilterAsync(null, ct);
+        return filters.WithBranches(scope.Ids ?? []);
     }
 
     public async Task<ReportsDashboard> DashboardAsync(ReportFiltersInput? input, CancellationToken ct)
     {
-        ReportFilters filters = ReportFilters.FromInput(input, _clock.UtcNow, _clock.ZoneOf(_clock.CurrentBranchId));
+        ReportFilters filters = await FiltersAsync(input, ct);
         var collections = new List<ReportCollection>();
         // Secuencial: todos los proveedores comparten la conexión del DbContext del tenant.
         foreach (IReportDataProvider provider in _providers.Where(p => filters.Includes(p.Module)))
@@ -36,11 +55,11 @@ public sealed class ReportsService : IReportsService
         return new ReportsDashboard { GeneratedAt = GeneratedAt(), Filters = filters.ToState(), Collections = collections };
     }
 
-    public Task<ReportCollection> CollectionAsync(ReportModule module, ReportFiltersInput? input, CancellationToken ct)
+    public async Task<ReportCollection> CollectionAsync(ReportModule module, ReportFiltersInput? input, CancellationToken ct)
     {
         IReportDataProvider provider = _providers.FirstOrDefault(p => p.Module == module)
             ?? throw new InvalidArgumentException("No existe un proveedor para " + module);
-        return provider.BuildAsync(ReportFilters.FromInput(input, _clock.UtcNow, _clock.ZoneOf(_clock.CurrentBranchId)), ct);
+        return await provider.BuildAsync(await FiltersAsync(input, ct), ct);
     }
 
     /// <summary>Como OffsetDateTime.now().toString() de Java: hora local con su desfase.</summary>
@@ -69,7 +88,7 @@ public sealed class ReportsErrorFilter(ILogger logger) : IErrorFilter
 {
     public IError OnError(IError error)
     {
-        if (error.Exception is ApiException api) return error.WithMessage(api.Message).WithException(null);
+        if (error.Exception is ApiException api) return error.WithMessage(api.Message).WithCode(api.Code).WithException(null);
         if (error.Exception is not null) logger.LogError(error.Exception, "Error inesperado en GraphQL de reportes ({Path})", error.Path);
         return error;
     }

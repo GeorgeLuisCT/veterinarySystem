@@ -7,6 +7,7 @@ using VetSaas.Modules.Sales.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Sales.Application;
 
@@ -80,7 +81,7 @@ public interface ICashSessionService
     Task<CashSessionDetailResponse> GetDetailAsync(Guid id, CancellationToken ct = default);
     Task<CashSessionDetailResponse> RegisterMovementAsync(Guid id, RegisterCashMovementRequest request, CancellationToken ct = default);
     Task<CashSessionSummaryResponse> CloseAsync(Guid id, CloseCashSessionRequest request, CancellationToken ct = default);
-    Task<PaginatedResponse<CashSessionHistoryResponse>> HistoryAsync(Guid? branchId, Guid? cashierId, DateTime? startDate,
+    Task<PaginatedResponse<CashSessionHistoryResponse>> HistoryAsync(BranchFilter branches, Guid? cashierId, DateTime? startDate,
         DateTime? endDate, int page, int size, CancellationToken ct = default);
 }
 
@@ -229,11 +230,11 @@ public sealed class CashSessionService : ICashSessionService
             return await SummaryAsync(session, ct);
         }, ct);
 
-    public async Task<PaginatedResponse<CashSessionHistoryResponse>> HistoryAsync(Guid? branchId, Guid? cashierId, DateTime? startDate,
+    public async Task<PaginatedResponse<CashSessionHistoryResponse>> HistoryAsync(BranchFilter branches, Guid? cashierId, DateTime? startDate,
         DateTime? endDate, int page, int size, CancellationToken ct = default)
     {
         IQueryable<CashSession> query = WithNames().AsNoTracking().Where(s => s.Status == CashSessionStatus.CLOSED);
-        if (Ids.Has(branchId)) query = query.Where(s => s.BranchId == branchId);
+        query = query.InBranches(branches, s => s.BranchId);
         if (Ids.Has(cashierId)) query = query.Where(s => s.CashierId == cashierId);
         if (startDate is { } start)
         {

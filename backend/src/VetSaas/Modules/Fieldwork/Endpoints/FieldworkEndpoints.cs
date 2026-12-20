@@ -1,6 +1,7 @@
 using VetSaas.Modules.Fieldwork.Application;
 using VetSaas.Modules.Fieldwork.Domain;
 using VetSaas.Shared.Infrastructure.Validation;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Fieldwork.Endpoints;
 
@@ -39,10 +40,16 @@ public static class FieldworkEndpoints
         vehicles.MapGet("/detail", async (Guid id, IVehicleService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         vehicles.MapGet("/quick-search", async (IVehicleService s, CancellationToken ct, string? q = null, bool? onlyActive = null) =>
             Results.Ok(await s.QuickSearchAsync(q, onlyActive, ct)));
-        vehicles.MapPost("/", async (CreateVehicleRequest r, IVehicleService s, CancellationToken ct) => Results.Ok(await s.CreateAsync(r, ct)))
-            .Validate<CreateVehicleRequest>();
-        vehicles.MapPut("/", async (Guid id, UpdateVehicleRequest r, IVehicleService s, CancellationToken ct) => Results.Ok(await s.UpdateAsync(id, r, ct)))
-            .Validate<UpdateVehicleRequest>();
+        vehicles.MapPost("/", async (CreateVehicleRequest r, IVehicleService s, IBranchScope scope, CancellationToken ct) =>
+        {
+            await scope.EnsureAsync(r.HomeBranchId, ct);
+            return Results.Ok(await s.CreateAsync(r, ct));
+        }).Validate<CreateVehicleRequest>();
+        vehicles.MapPut("/", async (Guid id, UpdateVehicleRequest r, IVehicleService s, IBranchScope scope, CancellationToken ct) =>
+        {
+            await scope.EnsureAsync(r.HomeBranchId, ct);
+            return Results.Ok(await s.UpdateAsync(id, r, ct));
+        }).Validate<UpdateVehicleRequest>();
         vehicles.MapDelete("/", async (Guid id, IVehicleService s, CancellationToken ct) => Results.Ok(await s.DeleteAsync(id, ct)));
         vehicles.MapGet("/stock", async (Guid vehicleId, IVehicleService s, CancellationToken ct, int page = 0, int size = 10) =>
             Results.Ok(await s.StockAsync(vehicleId, page, size, ct)));

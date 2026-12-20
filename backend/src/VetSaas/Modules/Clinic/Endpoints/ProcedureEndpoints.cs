@@ -13,14 +13,20 @@ public static class ProcedureEndpoints
     {
         // ---- Jaulas ----
         var cages = app.MapGroup("/api/cages").WithTags("Hospitalization");
-        cages.MapGet("/", async (ICageService s, CancellationToken ct, Guid? branchId = null, string? name = null, string? size = null,
+        cages.MapGet("/", async (ICageService s, IBranchScope scope, CancellationToken ct, Guid? branchId = null, string? name = null, string? size = null,
                 bool? isOccupied = null, int page = 0, int pageSize = 10) =>
-            Results.Ok(await s.ListAsync(branchId, name, size, isOccupied, page, pageSize, ct)));
+            Results.Ok(await s.ListAsync(await scope.FilterAsync(branchId, ct), name, size, isOccupied, page, pageSize, ct)));
         cages.MapGet("/{id:guid}", async (Guid id, ICageService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
-        cages.MapPost("/", async (CageRequest r, ICageService s, CancellationToken ct) =>
-            Results.Json(await s.CreateAsync(r, ct), statusCode: StatusCodes.Status201Created)).Validate<CageRequest>();
-        cages.MapPut("/{id:guid}", async (Guid id, CageRequest r, ICageService s, CancellationToken ct) =>
-            Results.Ok(await s.UpdateAsync(id, r, ct))).Validate<CageRequest>();
+        cages.MapPost("/", async (CageRequest r, ICageService s, IBranchScope scope, CancellationToken ct) =>
+        {
+            await scope.EnsureAsync(r.BranchId, ct);
+            return Results.Json(await s.CreateAsync(r, ct), statusCode: StatusCodes.Status201Created);
+        }).Validate<CageRequest>();
+        cages.MapPut("/{id:guid}", async (Guid id, CageRequest r, ICageService s, IBranchScope scope, CancellationToken ct) =>
+        {
+            await scope.EnsureAsync(r.BranchId, ct);
+            return Results.Ok(await s.UpdateAsync(id, r, ct));
+        }).Validate<CageRequest>();
         cages.MapDelete("/{id:guid}", async (Guid id, ICageService s, CancellationToken ct) =>
         {
             await s.DeleteAsync(id, ct);
@@ -29,9 +35,9 @@ public static class ProcedureEndpoints
 
         // ---- Hospitalización ----
         var hosp = app.MapGroup("/api/hospitalizations").WithTags("Hospitalization");
-        hosp.MapGet("/", async (IHospitalizationService s, CancellationToken ct, Guid? branchId = null, Guid? animalId = null, Guid? cageId = null,
+        hosp.MapGet("/", async (IHospitalizationService s, IBranchScope scope, CancellationToken ct, Guid? branchId = null, Guid? animalId = null, Guid? cageId = null,
                 QueryList<HospitalizationStatus>? statuses = null, DateOnly? startDate = null, DateOnly? endDate = null, int page = 0, int pageSize = 10) =>
-            Results.Ok(await s.ListAsync(branchId, animalId, cageId, statuses, startDate, endDate, page, pageSize, ct)));
+            Results.Ok(await s.ListAsync(await scope.FilterAsync(branchId, ct), animalId, cageId, statuses, startDate, endDate, page, pageSize, ct)));
         hosp.MapGet("/{id:guid}", async (Guid id, IHospitalizationService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         hosp.MapPost("/", async (CreateHospitalizationRequest r, IHospitalizationService s, CancellationToken ct) =>
             Results.Json(await s.CreateAsync(r, ct), statusCode: StatusCodes.Status201Created)).Validate<CreateHospitalizationRequest>();
@@ -50,9 +56,9 @@ public static class ProcedureEndpoints
 
         // ---- Órdenes quirúrgicas ----
         var orders = app.MapGroup("/api/surgical-orders").WithTags("Surgery");
-        orders.MapGet("/", async (ISurgicalOrderService s, CancellationToken ct, int page = 0, int size = 10, SurgicalOrderStatus? status = null,
+        orders.MapGet("/", async (ISurgicalOrderService s, IBranchScope scope, CancellationToken ct, int page = 0, int size = 10, SurgicalOrderStatus? status = null,
                 Guid? animalId = null, Guid? branchId = null, Guid? recommendedServiceId = null) =>
-            Results.Ok(await s.ListAsync(status, animalId, branchId, recommendedServiceId, page, size, ct)));
+            Results.Ok(await s.ListAsync(status, animalId, await scope.FilterAsync(branchId, ct), recommendedServiceId, page, size, ct)));
         orders.MapGet("/{id:guid}", async (Guid id, ISurgicalOrderService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         orders.MapPost("/", async (CreateSurgicalOrderRequest r, ISurgicalOrderService s, CancellationToken ct) =>
             Results.Ok(await s.CreateAsync(r, ct))).Validate<CreateSurgicalOrderRequest>();
@@ -68,10 +74,10 @@ public static class ProcedureEndpoints
 
         // ---- Reportes quirúrgicos ----
         var reports = app.MapGroup("/api/surgical-reports").WithTags("Surgery");
-        reports.MapGet("/", async (ISurgicalReportService s, CancellationToken ct, int page = 0, int size = 10,
+        reports.MapGet("/", async (ISurgicalReportService s, IBranchScope scope, CancellationToken ct, int page = 0, int size = 10,
                 QueryList<SurgicalReportStatus>? statuses = null, Guid? branchId = null, Guid? animalId = null, Guid? attentionId = null,
                 Guid? surgeonId = null, Guid? operatingRoomId = null, DateOnly? startDate = null, DateOnly? endDate = null) =>
-            Results.Ok(await s.ListAsync(statuses, branchId, animalId, attentionId, surgeonId, operatingRoomId, startDate, endDate, page, size, ct)));
+            Results.Ok(await s.ListAsync(statuses, await scope.FilterAsync(branchId, ct), animalId, attentionId, surgeonId, operatingRoomId, startDate, endDate, page, size, ct)));
         reports.MapGet("/{id:guid}", async (Guid id, ISurgicalReportService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         reports.MapGet("/by-attention/{attentionId:guid}", async (Guid attentionId, ISurgicalReportService s, CancellationToken ct) =>
             Results.Ok(await s.GetOrCreateByAttentionAsync(attentionId, ct)));
@@ -89,10 +95,10 @@ public static class ProcedureEndpoints
 
         // ---- Solicitudes de laboratorio ----
         var labs = app.MapGroup("/api/laboratory-requests").WithTags("Laboratory");
-        labs.MapGet("/", async (ILaboratoryRequestService s, CancellationToken ct, int page = 0, int size = 10,
+        labs.MapGet("/", async (ILaboratoryRequestService s, IBranchScope scope, CancellationToken ct, int page = 0, int size = 10,
                 QueryList<LabRequestStatus>? statuses = null, Guid? branchId = null, Guid? animalId = null, Guid? laboratoryId = null,
                 Guid? requestingEmployeeId = null, DateOnly? startDate = null, DateOnly? endDate = null) =>
-            Results.Ok(await s.ListAsync(statuses, branchId, animalId, laboratoryId, requestingEmployeeId, startDate, endDate, page, size, ct)));
+            Results.Ok(await s.ListAsync(statuses, await scope.FilterAsync(branchId, ct), animalId, laboratoryId, requestingEmployeeId, startDate, endDate, page, size, ct)));
         labs.MapGet("/{id:guid}", async (Guid id, ILaboratoryRequestService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         labs.MapPost("/", async (CreateLaboratoryRequest r, ILaboratoryRequestService s, CancellationToken ct) =>
             Results.Ok(await s.CreateAsync(r, ct))).Validate<CreateLaboratoryRequest>();
@@ -103,10 +109,10 @@ public static class ProcedureEndpoints
 
         // ---- Peluquería ----
         var grooming = app.MapGroup("/api/grooming-sessions").WithTags("Grooming");
-        grooming.MapGet("/", async (IGroomingSessionService s, CancellationToken ct, int page = 0, int size = 10,
+        grooming.MapGet("/", async (IGroomingSessionService s, IBranchScope scope, CancellationToken ct, int page = 0, int size = 10,
                 QueryList<GroomingStatus>? statuses = null, Guid? branchId = null, Guid? animalId = null, Guid? attentionId = null,
                 Guid? assignedProfessionalId = null, DateOnly? startDate = null, DateOnly? endDate = null) =>
-            Results.Ok(await s.ListAsync(statuses, branchId, animalId, attentionId, assignedProfessionalId, startDate, endDate, page, size, ct)));
+            Results.Ok(await s.ListAsync(statuses, await scope.FilterAsync(branchId, ct), animalId, attentionId, assignedProfessionalId, startDate, endDate, page, size, ct)));
         grooming.MapGet("/{id:guid}", async (Guid id, IGroomingSessionService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
         grooming.MapGet("/by-attention/{attentionId:guid}", async (Guid attentionId, IGroomingSessionService s, CancellationToken ct) =>
             Results.Ok(await s.GetOrCreateByAttentionAsync(attentionId, ct)));

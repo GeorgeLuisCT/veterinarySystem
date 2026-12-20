@@ -15,7 +15,7 @@ public interface IUserService
 {
     Task<UserInfoResponse> GetUserInfoAsync(Guid userId, Guid? branchId, CancellationToken ct = default);
     Task<UserDetailResponse> GetUserDetailAsync(Guid userId, CancellationToken ct = default);
-    Task<PaginatedResponse<UserSummaryResponse>> GetAllUsersAsync(Guid? branchId, bool active, int page, int size,
+    Task<PaginatedResponse<UserSummaryResponse>> GetAllUsersAsync(BranchFilter branches, bool active, int page, int size,
         string? query, CancellationToken ct = default);
     Task<UserSummaryResponse> UpdateUserStatusAsync(Guid userId, bool active, Guid? actorUserId, CancellationToken ct = default);
     Task DeleteUserAsync(Guid userId, Guid? actorUserId, CancellationToken ct = default);
@@ -93,12 +93,12 @@ public sealed class UserService : IUserService
             employee.EmployeeBranches.OrderBy(eb => eb.BranchId).Select(eb => BranchResponse.From(eb.Branch)).ToList());
     }
 
-    public async Task<PaginatedResponse<UserSummaryResponse>> GetAllUsersAsync(Guid? branchId, bool active, int page,
+    public async Task<PaginatedResponse<UserSummaryResponse>> GetAllUsersAsync(BranchFilter branches, bool active, int page,
         int size, string? query, CancellationToken ct = default)
     {
         IQueryable<User> users = _db.Users.AsNoTracking().Where(u => u.IsActive == active);
-        if (Ids.Has(branchId))
-            users = users.Where(u => u.Employee.EmployeeBranches.Any(eb => eb.BranchId == branchId));
+        if (branches.Ids is { } ids)
+            users = users.Where(u => u.Employee.EmployeeBranches.Any(eb => ids.Contains(eb.BranchId)));
         if (!string.IsNullOrWhiteSpace(query))
         {
             string like = $"%{query.Trim()}%";

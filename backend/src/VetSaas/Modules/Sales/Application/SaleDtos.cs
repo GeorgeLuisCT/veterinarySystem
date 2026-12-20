@@ -1,6 +1,7 @@
 using FluentValidation;
 using VetSaas.Modules.Inventory.Domain;
 using VetSaas.Modules.Sales.Domain;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Sales.Application;
 
@@ -25,7 +26,7 @@ public interface IBillableServiceAdapter
     Task<BillableServiceItem> GetBillableItemAsync(Guid itemId, CancellationToken ct);
     Task MarkAsBilledAsync(Guid itemId, Guid saleDetailId, CancellationToken ct);
     Task MarkAsUnbilledAsync(Guid itemId, CancellationToken ct);
-    Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct);
+    Task<List<BillableServiceItem>> ListPendingAsync(BranchFilter branches, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct);
 }
 
 public sealed record SaleItemRequest(
@@ -177,5 +178,5 @@ public sealed record SaleSummaryResponse(Guid Id, SalesDocumentType? DocumentTyp
         s.CreatedAt, s.BranchId, s.SellerId, s.CustomerId, s.Customer?.Name);
 }
 
-public sealed record SaleListFilter(int Page, int Size, string? Q, Guid? BranchId, Guid? CustomerId, Guid? SellerId,
+public sealed record SaleListFilter(int Page, int Size, string? Q, BranchFilter Branches, Guid? CustomerId, Guid? SellerId,
     SaleStatus? Status, SalesDocumentType? DocumentType, string? DocumentNumber, DateTime? StartDate, DateTime? EndDate);

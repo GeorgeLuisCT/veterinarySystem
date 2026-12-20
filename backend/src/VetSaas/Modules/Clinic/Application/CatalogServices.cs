@@ -5,6 +5,7 @@ using VetSaas.Modules.Clinic.Domain;
 using VetSaas.Modules.Inventory.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Clinic.Application;
 
@@ -64,20 +65,25 @@ public sealed record ClinicalServiceQuickSearchResponse(Guid Id, string Name, Cl
 
 public interface IClinicalServiceService
 {
-    Task<PaginatedResponse<ClinicalServiceSummaryResponse>> ListAsync(int page, int size, string? q, ClinicalServiceCategory? category, Guid branchIdOrZero, CancellationToken ct = default);
+    Task<PaginatedResponse<ClinicalServiceSummaryResponse>> ListAsync(int page, int size, string? q, ClinicalServiceCategory? category, BranchFilter branches, CancellationToken ct = default);
     Task<ClinicalServiceResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<ClinicalServiceResponse> CreateAsync(CreateClinicalServiceRequest r, CancellationToken ct = default);
     Task<ClinicalServiceResponse> UpdateAsync(Guid id, UpdateClinicalServiceRequest r, CancellationToken ct = default);
     Task<ClinicalServiceSummaryResponse> DeleteAsync(Guid id, CancellationToken ct = default);
     Task<ClinicalServiceSummaryResponse> SetBranchActivationAsync(Guid id, Guid branchId, bool active, CancellationToken ct = default);
-    Task<List<ClinicalServiceQuickSearchResponse>> QuickSearchAsync(string? name, Guid? branchId, ClinicalServiceCategory? category, CancellationToken ct = default);
+    Task<List<ClinicalServiceQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches, ClinicalServiceCategory? category, CancellationToken ct = default);
 }
 
 public sealed class ClinicalServiceService : IClinicalServiceService
 {
     private readonly TenantDbContext _db;
+    private readonly IBranchScope _scope;
 
-    public ClinicalServiceService(TenantDbContext db) => _db = db;
+    public ClinicalServiceService(TenantDbContext db, IBranchScope scope)
+    {
+        _db = db;
+        _scope = scope;
+    }
 
     private IQueryable<ClinicalService> Full() => _db.ClinicalServices
         .Include(s => s.BranchLinks).ThenInclude(l => l.Branch)
@@ -99,7 +105,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
         s.RequiredProducts.OrderBy(p => p.Id).Select(p => new ClinicalServiceRequiredProductResponse(p.Id, p.Name, p.Sku)).ToList());
 
     public async Task<PaginatedResponse<ClinicalServiceSummaryResponse>> ListAsync(int page, int size, string? q,
-        ClinicalServiceCategory? category, Guid branchIdOrZero, CancellationToken ct = default)
+        ClinicalServiceCategory? category, BranchFilter branches, CancellationToken ct = default)
     {
         IQueryable<ClinicalService> query = _db.ClinicalServices.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(q))
@@ -108,7 +114,7 @@ public sealed class ClinicalServiceService : IClinicalServiceService
             query = query.Where(s => EF.Functions.ILike(s.Name, like) || EF.Functions.ILike(s.Description ?? "", like));
         }
         if (category is not null) query = query.Where(s => s.ClinicalServiceCategory == category);
-        if (branchIdOrZero != Guid.Empty) query = query.Where(s => s.BranchLinks.Any(l => l.BranchId == branchIdOrZero));
+        if (branches.Ids is { } branchIds) query = query.Where(s => s.BranchLinks.Any(l => branchIds.Contains(l.BranchId)));
 
         page = Math.Max(page, 0);
         size = Math.Max(size, 1);
@@ -174,9 +180,13 @@ public sealed class ClinicalServiceService : IClinicalServiceService
         foreach (Product product in products) service.RequiredProducts.Add(product);
     }
 
-    /// <summary>El servicio queda enlazado a todas las sucursales; activo solo donde se indicó.</summary>
+    /// <summary>
+    /// El servicio queda enlazado a todas las sucursales; activo solo donde se indicó. Las sucursales fuera del alcance del usuario
+    /// conservan su estado: pedir un cambio en una de ellas responde 403.
+    /// </summary>
     private async Task SyncBranchLinksAsync(ClinicalService service, List<BranchActivationInput>? inputs, CancellationToken ct)
     {
+        IReadOnlyList<Guid> allowed = await _scope.AllowedAsync(ct);
         var requested = new Dictionary<Guid, bool>();
         foreach (BranchActivationInput input in inputs ?? new())
             if (input.BranchId is not null) requested[input.BranchId.Value] = input.Active == true;
@@ -187,6 +197,13 @@ public sealed class ClinicalServiceService : IClinicalServiceService
         {
             bool active = requested.GetValueOrDefault(branch.Id);
             BranchClinicalService? link = service.BranchLinks.FirstOrDefault(l => l.BranchId == branch.Id);
+            if (!allowed.Contains(branch.Id))
+            {
+                bool current = link?.IsActive ?? false;
+                if (requested.TryGetValue(branch.Id, out bool wanted) && wanted != current)
+                    throw new ForbiddenException(BranchScope.ForeignBranchMessage);
+                active = current;
+            }
             if (link is null) service.BranchLinks.Add(new BranchClinicalService { Branch = branch, BranchId = branch.Id, ClinicalService = service, IsActive = active });
             else link.IsActive = active;
         }
@@ -219,13 +236,12 @@ public sealed class ClinicalServiceService : IClinicalServiceService
             return ToSummary(service);
         }, ct);
 
-    public async Task<List<ClinicalServiceQuickSearchResponse>> QuickSearchAsync(string? name, Guid? branchId,
+    public async Task<List<ClinicalServiceQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches,
         ClinicalServiceCategory? category, CancellationToken ct = default)
     {
-        Guid? branch = !Ids.Has(branchId) ? null : branchId;
+        Guid[]? ids = branches.Ids;
         IQueryable<ClinicalService> query = _db.ClinicalServices.AsNoTracking()
-            .Where(s => s.BranchLinks.Any(l => (branch == null || l.BranchId == branch) && l.IsActive));
-        if (branch is not null) query = query.Where(s => s.BranchLinks.Any(l => l.BranchId == branch));
+            .Where(s => s.BranchLinks.Any(l => (ids == null || ids.Contains(l.BranchId)) && l.IsActive));
         if (category is not null) query = query.Where(s => s.ClinicalServiceCategory == category);
         if (!string.IsNullOrWhiteSpace(name))
         {

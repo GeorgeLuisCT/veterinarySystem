@@ -7,6 +7,7 @@ using VetSaas.Modules.Branches.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Tenancy;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Branches.Application;
 
@@ -37,8 +38,8 @@ public interface IBranchService
     Task<BranchResponse> CreateAsync(CreateBranchRequest request, CancellationToken ct = default);
     Task<BranchResponse> UpdateAsync(Guid id, UpdateBranchRequest request, CancellationToken ct = default);
     Task<List<BranchResponse>> GetByEmployeeAsync(Guid employeeId, CancellationToken ct = default);
-    Task<List<LaboratoryResponse>> ListLaboratoriesAsync(Guid? branchId, CancellationToken ct = default);
-    Task<List<OperatingRoomResponse>> ListOperatingRoomsAsync(Guid? branchId, CancellationToken ct = default);
+    Task<List<LaboratoryResponse>> ListLaboratoriesAsync(BranchFilter branches, CancellationToken ct = default);
+    Task<List<OperatingRoomResponse>> ListOperatingRoomsAsync(BranchFilter branches, CancellationToken ct = default);
 }
 
 public sealed class BranchService : IBranchService
@@ -134,20 +135,18 @@ public sealed class BranchService : IBranchService
             .Select(eb => new BranchResponse(eb.Branch.Id, eb.Branch.Name, eb.Branch.Location, eb.Branch.TimeZone))
             .ToListAsync(ct);
 
-    public async Task<List<LaboratoryResponse>> ListLaboratoriesAsync(Guid? branchId, CancellationToken ct = default)
+    public async Task<List<LaboratoryResponse>> ListLaboratoriesAsync(BranchFilter branches, CancellationToken ct = default)
     {
-        IQueryable<Laboratory> query = _db.Laboratories.AsNoTracking();
-        if (Ids.Has(branchId)) query = query.Where(l => l.BranchId == branchId);
+        IQueryable<Laboratory> query = _db.Laboratories.AsNoTracking().InBranches(branches, l => l.BranchId);
         return await query.OrderBy(l => l.Id)
             .Select(l => new LaboratoryResponse(l.Id, l.Name, l.BranchId, l.Branch.Name,
                 l.ContactName, l.ContactPhone, l.ContactEmail, l.Notes))
             .ToListAsync(ct);
     }
 
-    public async Task<List<OperatingRoomResponse>> ListOperatingRoomsAsync(Guid? branchId, CancellationToken ct = default)
+    public async Task<List<OperatingRoomResponse>> ListOperatingRoomsAsync(BranchFilter branches, CancellationToken ct = default)
     {
-        IQueryable<OperatingRoom> query = _db.OperatingRooms.AsNoTracking();
-        if (Ids.Has(branchId)) query = query.Where(r => r.BranchId == branchId);
+        IQueryable<OperatingRoom> query = _db.OperatingRooms.AsNoTracking().InBranches(branches, r => r.BranchId);
         return await query.OrderBy(r => r.Id)
             .Select(r => new OperatingRoomResponse(r.Id, r.Name, r.BranchId, r.Branch.Name, r.Notes))
             .ToListAsync(ct);

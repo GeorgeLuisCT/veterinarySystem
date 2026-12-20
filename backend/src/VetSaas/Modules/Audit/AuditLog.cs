@@ -149,7 +149,7 @@ public sealed record AuditLogResponse(
 public sealed record AuditCatalogResponse(IReadOnlyList<AuditEventInfo> Events, IReadOnlyDictionary<string, string> Categories);
 
 public sealed record AuditQuery(DateOnly? From, DateOnly? To, string? Event, string? Category, Guid? UserId, string? EntityType,
-    string? EntityId, Guid? BranchId, string? Q, int Page = 0, int Size = 20);
+    string? EntityId, BranchFilter Branches, string? Q, int Page = 0, int Size = 20);
 
 public interface IAuditQueryService
 {
@@ -171,7 +171,7 @@ public sealed class AuditQueryService : IAuditQueryService
     {
         IQueryable<AuditLog> q = _db.AuditLogs.AsNoTracking();
         // Los días se cuentan en la zona de la sucursal de la sesión (ADR 0003 §5); la columna está en UTC.
-        Guid? zoneBranch = query.BranchId ?? _clock.CurrentBranchId;
+        Guid? zoneBranch = query.Branches.Single ?? _clock.CurrentBranchId;
         if (query.From is { } from)
         {
             DateTime start = _clock.ToUtc(from.ToDateTime(TimeOnly.MinValue), zoneBranch);
@@ -187,7 +187,7 @@ public sealed class AuditQueryService : IAuditQueryService
         if (query.UserId is { } userId) q = q.Where(a => a.ActorUserId == userId);
         if (!string.IsNullOrWhiteSpace(query.EntityType)) q = q.Where(a => a.EntityType == query.EntityType.Trim());
         if (!string.IsNullOrWhiteSpace(query.EntityId)) q = q.Where(a => a.EntityId == query.EntityId.Trim());
-        if (query.BranchId is { } branchId) q = q.Where(a => a.BranchId == branchId);
+        q = q.InBranches(query.Branches, a => a.BranchId);
         if (!string.IsNullOrWhiteSpace(query.Q))
         {
             string like = $"%{query.Q.Trim()}%";
@@ -217,11 +217,13 @@ public static class AuditModule
     {
         var group = app.MapGroup("/api/audit-logs").WithTags("Audit");
 
-        group.MapGet("/", async (IAuditQueryService service, CancellationToken ct, DateOnly? from = null, DateOnly? to = null,
+        // Registro de la clínica: sin sucursal, todo lo de las sucursales del usuario (el administrador ve también lo que no tiene sucursal).
+        group.MapGet("/", async (IAuditQueryService service, IBranchScope scope, CancellationToken ct, DateOnly? from = null, DateOnly? to = null,
                 string? @event = null, string? category = null, Guid? userId = null, string? entityType = null, string? entityId = null,
                 Guid? branchId = null, string? q = null, int page = 0, int size = 20) =>
             Results.Ok(await service.QueryAsync(
-                new AuditQuery(from, to, @event, category, userId, entityType, entityId, branchId, q, page, size), ct)));
+                new AuditQuery(from, to, @event, category, userId, entityType, entityId, await scope.ReferenceAsync(branchId, ct), q, page,
+                    size), ct)));
 
         group.MapGet("/catalog", () => Results.Ok(new AuditCatalogResponse(AuditEvents.All, AuditEvents.CategoryLabels)));
     }

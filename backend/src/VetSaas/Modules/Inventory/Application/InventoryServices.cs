@@ -6,6 +6,7 @@ using VetSaas.Modules.Inventory.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Inventory.Application;
 
@@ -197,10 +198,10 @@ public interface IInventoryMovementService
     Task<InventoryMovementResponse> CreatePurchaseAsync(PurchaseCreateRequest request, Guid employeeId, CancellationToken ct = default);
     Task<InventoryMovementResponse> CreateTransferAsync(TransferCreateRequest request, Guid employeeId, CancellationToken ct = default);
     Task<InventoryMovementResponse> CreateAdjustmentAsync(AdjustmentCreateRequest request, Guid employeeId, CancellationToken ct = default);
-    Task<PaginatedResponse<InventoryMovementSummaryResponse>> ListAsync(int page, int size, Guid? branchId,
+    Task<PaginatedResponse<InventoryMovementSummaryResponse>> ListAsync(int page, int size, BranchFilter branches,
         IReadOnlyCollection<InventoryMovementType>? types, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default);
     Task<InventoryMovementResponse> GetAsync(Guid id, CancellationToken ct = default);
-    Task<PaginatedResponse<KardexMovementResponse>> GetKardexHistoryAsync(int page, int size, Guid productId, Guid? branchId,
+    Task<PaginatedResponse<KardexMovementResponse>> GetKardexHistoryAsync(int page, int size, Guid productId, BranchFilter branches,
         Guid? batchId, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default);
     Task<List<ProductBatchSearchResponse>> SearchBatchesAsync(Guid productId, string? query, CancellationToken ct = default);
 }
@@ -340,11 +341,12 @@ public sealed class InventoryMovementService : IInventoryMovementService
         return batch;
     }
 
-    public async Task<PaginatedResponse<InventoryMovementSummaryResponse>> ListAsync(int page, int size, Guid? branchId,
+    public async Task<PaginatedResponse<InventoryMovementSummaryResponse>> ListAsync(int page, int size, BranchFilter branches,
         IReadOnlyCollection<InventoryMovementType>? types, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default)
     {
         IQueryable<InventoryMovement> query = _db.InventoryMovements.AsNoTracking();
-        if (branchId is not null) query = query.Where(m => m.SourceBranchId == branchId || m.TargetBranchId == branchId);
+        if (branches.Ids is { } ids)
+            query = query.Where(m => ids.Contains(m.SourceBranchId) || (m.TargetBranchId != null && ids.Contains(m.TargetBranchId.Value)));
         if (types is { Count: > 0 }) query = query.Where(m => types.Contains(m.Type));
         if (startDate is not null)
         {
@@ -387,10 +389,10 @@ public sealed class InventoryMovementService : IInventoryMovementService
     }
 
     public async Task<PaginatedResponse<KardexMovementResponse>> GetKardexHistoryAsync(int page, int size, Guid productId,
-        Guid? branchId, Guid? batchId, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default)
+        BranchFilter branches, Guid? batchId, DateOnly? startDate, DateOnly? endDate, CancellationToken ct = default)
     {
-        IQueryable<KardexMovement> query = _db.KardexMovements.AsNoTracking().Where(k => k.ProductId == productId);
-        if (Ids.Has(branchId)) query = query.Where(k => k.BranchId == branchId);
+        IQueryable<KardexMovement> query = _db.KardexMovements.AsNoTracking().Where(k => k.ProductId == productId)
+            .InBranches(branches, k => k.BranchId);
         if (batchId is not null) query = query.Where(k => k.BatchId == batchId);
         if (startDate is not null)
         {

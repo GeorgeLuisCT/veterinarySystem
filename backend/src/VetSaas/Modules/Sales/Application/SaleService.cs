@@ -7,6 +7,7 @@ using VetSaas.Modules.Sales.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Sales.Application;
 
@@ -32,13 +33,13 @@ public sealed class BillableServiceRegistry
     public Task MarkAsUnbilledAsync(BillableServiceType type, Guid itemId, CancellationToken ct) =>
         Get(type).MarkAsUnbilledAsync(itemId, ct);
 
-    public async Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query,
-        CancellationToken ct)
+    public async Task<List<BillableServiceItem>> ListPendingAsync(BranchFilter branches, Guid? attentionId, Guid? patientId,
+        string? query, CancellationToken ct)
     {
         string? normalized = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
         var all = new List<BillableServiceItem>();
         foreach (IBillableServiceAdapter adapter in _adapters.Values)
-            all.AddRange(await adapter.ListPendingAsync(branchId, attentionId, patientId, normalized, ct));
+            all.AddRange(await adapter.ListPendingAsync(branches, attentionId, patientId, normalized, ct));
         return all;
     }
 }
@@ -49,9 +50,9 @@ public interface ISaleService
     Task<SaleResponse> UpdateAsync(Guid id, UpdateSaleRequest request, CancellationToken ct = default);
     Task<SaleResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<PaginatedResponse<SaleSummaryResponse>> ListAsync(SaleListFilter filter, CancellationToken ct = default);
-    Task<List<SaleSummaryResponse>> ListPendingAsync(Guid? branchId, CancellationToken ct = default);
+    Task<List<SaleSummaryResponse>> ListPendingAsync(BranchFilter branches, CancellationToken ct = default);
     Task<SaleResponse> VoidAsync(Guid id, VoidSaleRequest request, CancellationToken ct = default);
-    Task<List<BillableServiceItem>> ListBillableItemsAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? q, CancellationToken ct = default);
+    Task<List<BillableServiceItem>> ListBillableItemsAsync(BranchFilter branches, Guid? attentionId, Guid? patientId, string? q, CancellationToken ct = default);
     Task<SaleResponse> AddDetailAsync(Guid id, SaleItemRequest request, CancellationToken ct = default);
     Task<SaleResponse> UpdateDetailAsync(Guid id, Guid detailId, SaleItemRequest request, CancellationToken ct = default);
     Task DeleteDetailAsync(Guid id, Guid detailId, CancellationToken ct = default);
@@ -217,7 +218,7 @@ public sealed class SaleService : ISaleService
     public async Task<PaginatedResponse<SaleSummaryResponse>> ListAsync(SaleListFilter f, CancellationToken ct = default)
     {
         IQueryable<Sale> query = _db.Sales.AsNoTracking();
-        if (Ids.Has(f.BranchId)) query = query.Where(s => s.BranchId == f.BranchId);
+        query = query.InBranches(f.Branches, s => s.BranchId);
         if (Ids.Has(f.CustomerId)) query = query.Where(s => s.CustomerId == f.CustomerId);
         if (Ids.Has(f.SellerId)) query = query.Where(s => s.SellerId == f.SellerId);
         if (f.Status is not null) query = query.Where(s => s.Status == f.Status);
@@ -250,10 +251,10 @@ public sealed class SaleService : ISaleService
             .ToPageAsync(f.Page, f.Size, ct);
     }
 
-    public async Task<List<SaleSummaryResponse>> ListPendingAsync(Guid? branchId, CancellationToken ct = default)
+    public async Task<List<SaleSummaryResponse>> ListPendingAsync(BranchFilter branches, CancellationToken ct = default)
     {
-        IQueryable<Sale> query = _db.Sales.AsNoTracking().Include(s => s.Customer).Where(s => s.Status == SaleStatus.DRAFT);
-        if (Ids.Has(branchId)) query = query.Where(s => s.BranchId == branchId);
+        IQueryable<Sale> query = _db.Sales.AsNoTracking().Include(s => s.Customer).Where(s => s.Status == SaleStatus.DRAFT)
+            .InBranches(branches, s => s.BranchId);
         return (await query.OrderBy(s => s.Id).ToListAsync(ct)).Select(SaleSummaryResponse.From).ToList();
     }
 
@@ -286,8 +287,8 @@ public sealed class SaleService : ISaleService
             return await ReloadAsync(sale.Id, ct);
         }, ct);
 
-    public Task<List<BillableServiceItem>> ListBillableItemsAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? q,
-        CancellationToken ct = default) => _billables.ListPendingAsync(branchId, attentionId, patientId, q, ct);
+    public Task<List<BillableServiceItem>> ListBillableItemsAsync(BranchFilter branches, Guid? attentionId, Guid? patientId, string? q,
+        CancellationToken ct = default) => _billables.ListPendingAsync(branches, attentionId, patientId, q, ct);
 
     // ---- Ítems y pagos de un borrador ----
 

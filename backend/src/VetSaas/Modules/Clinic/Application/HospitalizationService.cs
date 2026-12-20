@@ -9,6 +9,7 @@ using VetSaas.Modules.Inventory.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Clinic.Application;
 
@@ -204,7 +205,7 @@ internal static class HospitalizationMapping
 
 public interface ICageService
 {
-    Task<PaginatedResponse<CageResponse>> ListAsync(Guid? branchId, string? name, string? size, bool? isOccupied, int page, int pageSize, CancellationToken ct = default);
+    Task<PaginatedResponse<CageResponse>> ListAsync(BranchFilter branches, string? name, string? size, bool? isOccupied, int page, int pageSize, CancellationToken ct = default);
     Task<CageResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<CageResponse> CreateAsync(CageRequest r, CancellationToken ct = default);
     Task<CageResponse> UpdateAsync(Guid id, CageRequest r, CancellationToken ct = default);
@@ -226,11 +227,11 @@ public sealed class CageService : ICageService
     private async Task<Cage> RequireAsync(Guid id, CancellationToken ct) =>
         await _db.Cages.Include(c => c.Branch).FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new NotFoundException("Cage not found with id: " + id);
 
-    public async Task<PaginatedResponse<CageResponse>> ListAsync(Guid? branchId, string? name, string? size, bool? isOccupied, int page,
+    public async Task<PaginatedResponse<CageResponse>> ListAsync(BranchFilter branches, string? name, string? size, bool? isOccupied, int page,
         int pageSize, CancellationToken ct = default)
     {
         IQueryable<Cage> query = _db.Cages.AsNoTracking().Include(c => c.Branch);
-        if (branchId is not null) query = query.Where(c => c.BranchId == branchId);
+        query = query.InBranches(branches, c => c.BranchId);
         if (!string.IsNullOrWhiteSpace(name)) query = query.Where(c => EF.Functions.ILike(c.Name, $"%{name}%"));
         if (size is not null) query = query.Where(c => c.Size == size);
         if (isOccupied is not null) query = query.Where(c => c.IsOccupied == isOccupied);
@@ -279,7 +280,7 @@ public sealed class CageService : ICageService
 
 public interface IHospitalizationService
 {
-    Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(Guid? branchId, Guid? animalId, Guid? cageId,
+    Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(BranchFilter branches, Guid? animalId, Guid? cageId,
         IReadOnlyCollection<HospitalizationStatus>? statuses, DateOnly? startDate, DateOnly? endDate, int page, int pageSize, CancellationToken ct = default);
     Task<HospitalizationResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<CageResponse> CreateAsync(CreateHospitalizationRequest r, CancellationToken ct = default);
@@ -321,11 +322,11 @@ public sealed class HospitalizationService : IHospitalizationService
                                             (h.Status == HospitalizationStatus.DISCHARGED ? "dada de alta" : "cancelada") + " y no admite cambios");
     }
 
-    public async Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(Guid? branchId, Guid? animalId, Guid? cageId,
+    public async Task<PaginatedResponse<HospitalizationSummaryResponse>> ListAsync(BranchFilter branches, Guid? animalId, Guid? cageId,
         IReadOnlyCollection<HospitalizationStatus>? statuses, DateOnly? startDate, DateOnly? endDate, int page, int pageSize, CancellationToken ct = default)
     {
         IQueryable<Hospitalization> query = _db.Hospitalizations.AsNoTracking();
-        if (branchId is not null) query = query.Where(h => h.Cage.BranchId == branchId);
+        query = query.InBranches(branches, h => h.Cage.BranchId);
         if (animalId is not null) query = query.Where(h => h.AnimalId == animalId);
         if (cageId is not null) query = query.Where(h => h.CageId == cageId);
         if (statuses is { Count: > 0 }) query = query.Where(h => statuses.Contains(h.Status));

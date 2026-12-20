@@ -3,6 +3,7 @@ using VetSaas.Modules.Branches.Domain;
 using VetSaas.Modules.Inventory.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Inventory.Application;
 
@@ -12,14 +13,14 @@ public interface IProductService
     Task<ProductResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<List<ProductResponse>> GetManyAsync(List<Guid>? ids, CancellationToken ct = default);
     Task<PaginatedResponse<ProductSummaryResponse>> ListAsync(ProductListFilter filter, CancellationToken ct = default);
-    Task<List<ProductQuickSearchResponse>> QuickSearchAsync(string? name, Guid? branchId, CancellationToken ct = default);
+    Task<List<ProductQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches, CancellationToken ct = default);
     Task<ProductSummaryResponse> UpdateAsync(ProductUpdateRequest request, CancellationToken ct = default);
-    Task SoftDeleteAsync(Guid id, Guid? branchId, CancellationToken ct = default);
+    Task SoftDeleteAsync(Guid id, BranchFilter branches, CancellationToken ct = default);
     Task HardDeleteAsync(Guid id, CancellationToken ct = default);
-    Task<ProductSummaryResponse> RestoreAsync(Guid id, Guid? branchId, CancellationToken ct = default);
+    Task<ProductSummaryResponse> RestoreAsync(Guid id, BranchFilter branches, CancellationToken ct = default);
 }
 
-public sealed record ProductListFilter(int Page, int Size, string? Q, Guid? CategoryId, Guid? BranchId, bool? Active,
+public sealed record ProductListFilter(int Page, int Size, string? Q, Guid? CategoryId, BranchFilter Branches, bool? Active,
     string? Presentation, ProductUnitType? UnitType, string? Route, bool? HasSaleModes,
     bool? AvailableOnly, bool? MinStockAlertOnly);
 
@@ -218,10 +219,10 @@ public sealed class ProductService : IProductService
         if (f.UnitType is not null) query = query.Where(p => p.UnitType == f.UnitType);
         if (f.Route is not null) query = query.Where(p => p.AdministrationRoutes.Any(r => r.Route == f.Route));
         if (f.HasSaleModes is not null) query = query.Where(p => p.SaleModes.Any() == f.HasSaleModes);
-        bool byBranch = Ids.Has(f.BranchId);
-        if (byBranch || f.Active is not null)
+        Guid[]? branchIds = f.Branches.Ids;
+        if (branchIds is not null || f.Active is not null)
             query = query.Where(p => p.BranchStocks.Any(b =>
-                (!byBranch || b.BranchId == f.BranchId) && (f.Active == null || b.IsActive == f.Active)));
+                (branchIds == null || branchIds.Contains(b.BranchId)) && (f.Active == null || b.IsActive == f.Active)));
 
         int page = Math.Max(f.Page, 0), size = Math.Max(f.Size, 1);
         long total = await query.LongCountAsync(ct);
@@ -232,9 +233,16 @@ public sealed class ProductService : IProductService
         var products = (await WithDetails().AsNoTracking().Where(p => pageIds.Contains(p.Id)).ToListAsync(ct))
             .OrderBy(p => pageIds.IndexOf(p.Id)).ToList();
         var branchStock = await _kardex.GetAggregatedBranchStockAsync(pageIds, ct);
-        Dictionary<Guid, decimal> mainStock = byBranch
-            ? await _kardex.GetStockForProductsAsync(pageIds, f.BranchId, ct)
-            : branchStock.ToDictionary(e => e.Key, e => e.Value.Values.Sum());
+        if (branchIds is not null)
+        {
+            // Existencias solo de las sucursales del filtro (las demás no son del alcance del usuario).
+            branchStock = branchStock.ToDictionary(e => e.Key,
+                e => e.Value.Where(s => f.Branches.Includes(s.Key)).ToDictionary(s => s.Key, s => s.Value));
+            foreach (Product p in products)
+                foreach (ProductBranch link in p.BranchStocks.Where(l => !f.Branches.Includes(l.BranchId)).ToList())
+                    p.BranchStocks.Remove(link);
+        }
+        Dictionary<Guid, decimal> mainStock = branchStock.ToDictionary(e => e.Key, e => e.Value.Values.Sum());
 
         IEnumerable<ProductSummaryResponse> content = products.Select(p =>
             ToSummary(p, mainStock.GetValueOrDefault(p.Id), branchStock.GetValueOrDefault(p.Id)));
@@ -244,10 +252,10 @@ public sealed class ProductService : IProductService
         return PaginatedResponse<ProductSummaryResponse>.Of(content.ToList(), total, page, size);
     }
 
-    public async Task<List<ProductQuickSearchResponse>> QuickSearchAsync(string? name, Guid? branchId, CancellationToken ct = default)
+    public async Task<List<ProductQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches, CancellationToken ct = default)
     {
         IQueryable<Product> query = _db.Products.AsNoTracking().Where(p => p.BranchStocks.Any(b => b.IsActive));
-        if (Ids.Has(branchId)) query = query.Where(p => p.BranchStocks.Any(b => b.BranchId == branchId));
+        if (branches.Ids is { } ids) query = query.Where(p => p.BranchStocks.Any(b => ids.Contains(b.BranchId)));
         if (!string.IsNullOrWhiteSpace(name))
         {
             string like = $"%{name.Trim()}%";
@@ -358,14 +366,14 @@ public sealed class ProductService : IProductService
         }
     }
 
-    public Task SoftDeleteAsync(Guid id, Guid? branchId, CancellationToken ct = default) =>
+    public Task SoftDeleteAsync(Guid id, BranchFilter branches, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Product product = await WithDetails().FirstOrDefaultAsync(p => p.Id == id, ct)
                 ?? throw new NotFoundException("Producto no encontrado");
-            if (!Ids.Has(branchId))
+            if (branches.Single is not { } branchId)
             {
-                foreach (ProductBranch stock in product.BranchStocks)
+                foreach (ProductBranch stock in product.BranchStocks.Where(s => branches.Includes(s.BranchId)))
                 {
                     if (await _kardex.GetCurrentStockAsync(id, stock.BranchId, ct) > 0)
                         throw new BadRequestException("No se puede desactivar el producto. Tiene stock en la sucursal: " + stock.Branch.Name);
@@ -376,7 +384,7 @@ public sealed class ProductService : IProductService
             {
                 ProductBranch stock = product.BranchStocks.FirstOrDefault(s => s.BranchId == branchId)
                     ?? throw new NotFoundException("Sucursal no encontrada para este producto.");
-                if (await _kardex.GetCurrentStockAsync(id, branchId.Value, ct) > 0)
+                if (await _kardex.GetCurrentStockAsync(id, branchId, ct) > 0)
                     throw new BadRequestException("No se puede desactivar el producto porque tiene stock disponible en la sucursal.");
                 stock.IsActive = false;
             }
@@ -395,13 +403,13 @@ public sealed class ProductService : IProductService
             await _db.SaveChangesAsync(ct);
         }, ct);
 
-    public Task<ProductSummaryResponse> RestoreAsync(Guid id, Guid? branchId, CancellationToken ct = default) =>
+    public Task<ProductSummaryResponse> RestoreAsync(Guid id, BranchFilter branches, CancellationToken ct = default) =>
         _db.InTransactionAsync(async () =>
         {
             Product product = await WithDetails().FirstOrDefaultAsync(p => p.Id == id, ct)
                 ?? throw new NotFoundException("Producto no encontrado");
-            if (!Ids.Has(branchId))
-                foreach (ProductBranch stock in product.BranchStocks) stock.IsActive = true;
+            if (branches.Single is not { } branchId)
+                foreach (ProductBranch stock in product.BranchStocks.Where(s => branches.Includes(s.BranchId))) stock.IsActive = true;
             else
             {
                 ProductBranch stock = product.BranchStocks.FirstOrDefault(s => s.BranchId == branchId)

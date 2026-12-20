@@ -56,9 +56,9 @@ public static class UserEndpoints
         users.MapGet("/info", async (ICurrentUser current, IUserService service, CancellationToken ct) =>
             Results.Ok(await service.GetUserInfoAsync(current.RequireUserId(), current.BranchId, ct)));
 
-        users.MapGet("/list", async (bool active, IUserService service, CancellationToken ct,
+        users.MapGet("/list", async (bool active, IUserService service, IBranchScope scope, CancellationToken ct,
                 int page = 0, int size = 10, Guid? branchId = null, string? q = null) =>
-            Results.Ok(await service.GetAllUsersAsync(branchId, active, page, size, q, ct)));
+            Results.Ok(await service.GetAllUsersAsync(await scope.FilterAsync(branchId, ct), active, page, size, q, ct)));
 
         users.MapGet("/{userId:guid}", async (Guid userId, IUserService service, CancellationToken ct) =>
             Results.Ok(await service.GetUserDetailAsync(userId, ct)));

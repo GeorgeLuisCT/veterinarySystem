@@ -13,6 +13,7 @@ using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Json;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Clinic.Application;
 
@@ -222,7 +223,7 @@ public interface IClinicalAttentionService
     Task<ClinicalAttentionDetailResponse> AddServiceItemAsync(Guid id, AddClinicalAttentionServiceItemRequest r, CancellationToken ct = default);
     Task<ClinicalAttentionDetailResponse> AddSurgicalOrderAsync(Guid id, AddClinicalAttentionSurgicalOrderRequest r, CancellationToken ct = default);
     Task<ClinicalAttentionDetailResponse> AddLaboratoryRequestAsync(Guid id, AddClinicalAttentionLaboratoryRequest r, CancellationToken ct = default);
-    Task<PaginatedResponse<ClinicalAttentionSummaryResponse>> ListAsync(IReadOnlyCollection<ClinicalAttentionStatus>? statuses, Guid? branchId,
+    Task<PaginatedResponse<ClinicalAttentionSummaryResponse>> ListAsync(IReadOnlyCollection<ClinicalAttentionStatus>? statuses, BranchFilter branches,
         Guid? animalId, Guid? attentionId, Guid? attendingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
     Task<List<ClinicalAttentionStatusGroupResponse>> ListActiveGroupedAsync(Guid? attendingEmployeeId, CancellationToken ct = default);
 }
@@ -489,12 +490,12 @@ public sealed class ClinicalAttentionService : IClinicalAttentionService
         }, ct);
 
     public async Task<PaginatedResponse<ClinicalAttentionSummaryResponse>> ListAsync(IReadOnlyCollection<ClinicalAttentionStatus>? statuses,
-        Guid? branchId, Guid? animalId, Guid? attentionId, Guid? attendingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size,
+        BranchFilter branches, Guid? animalId, Guid? attentionId, Guid? attendingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size,
         CancellationToken ct = default)
     {
         IQueryable<ClinicalAttention> query = WithSummary().AsNoTracking();
         if (statuses is { Count: > 0 }) query = query.Where(c => statuses.Contains(c.Status));
-        if (branchId is not null) query = query.Where(c => c.Attention.BranchId == branchId);
+        query = query.InBranches(branches, c => c.Attention.BranchId);
         if (animalId is not null) query = query.Where(c => c.Attention.AnimalId == animalId);
         if (attentionId is not null) query = query.Where(c => c.AttentionId == attentionId);
         if (attendingEmployeeId is not null) query = query.Where(c => c.Attention.AttendingEmployeeId == attendingEmployeeId);
@@ -582,11 +583,11 @@ public sealed class ClinicalServiceItemBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
+    public async Task<List<BillableServiceItem>> ListPendingAsync(BranchFilter branches, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
     {
         IQueryable<ClinicalServiceItem> items = Items().AsNoTracking()
-            .Where(i => i.SaleDetailId == null && i.ClinicalAttention.Status == ClinicalAttentionStatus.READY_TO_BILL);
-        if (branchId is not null) items = items.Where(i => i.ClinicalAttention.Attention.BranchId == branchId);
+            .Where(i => i.SaleDetailId == null && i.ClinicalAttention.Status == ClinicalAttentionStatus.READY_TO_BILL)
+            .InBranches(branches, i => i.ClinicalAttention.Attention.BranchId);
         if (attentionId is not null) items = items.Where(i => i.ClinicalAttention.AttentionId == attentionId);
         if (patientId is not null) items = items.Where(i => i.ClinicalAttention.Attention.AnimalId == patientId);
         if (query is not null)
@@ -650,11 +651,11 @@ public sealed class LaboratoryItemBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
+    public async Task<List<BillableServiceItem>> ListPendingAsync(BranchFilter branches, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
     {
         IQueryable<LaboratoryRequestItem> items = Items().AsNoTracking()
-            .Where(i => i.SaleDetailId == null && i.Status != LabRequestItemStatus.CANCELED && i.LaboratoryRequest.Status != LabRequestStatus.CANCELED);
-        if (branchId is not null) items = items.Where(i => i.LaboratoryRequest.Laboratory.BranchId == branchId);
+            .Where(i => i.SaleDetailId == null && i.Status != LabRequestItemStatus.CANCELED && i.LaboratoryRequest.Status != LabRequestStatus.CANCELED)
+            .InBranches(branches, i => i.LaboratoryRequest.Laboratory.BranchId);
         if (attentionId is not null) items = items.Where(i => i.LaboratoryRequest.ClinicalAttention != null && i.LaboratoryRequest.ClinicalAttention.AttentionId == attentionId);
         if (patientId is not null) items = items.Where(i => i.LaboratoryRequest.AnimalId == patientId);
         if (query is not null)

@@ -37,32 +37,37 @@ public static class InventoryEndpoints
         // ---- Productos ----
         var products = app.MapGroup("/api/products").WithTags("Inventory");
 
-        products.MapPost("/create", async (ProductCreateRequest request, IProductService s, CancellationToken ct) =>
-            Results.Ok(await s.CreateAsync(request, ct)))
-            .Validate<ProductCreateRequest>();
+        products.MapPost("/create", async (ProductCreateRequest request, IProductService s, IBranchScope scope, CancellationToken ct) =>
+        {
+            await scope.EnsureAsync((request.BranchIds ?? []).Select(id => (Guid?)id), ct);
+            return Results.Ok(await s.CreateAsync(request, ct));
+        }).Validate<ProductCreateRequest>();
 
         products.MapGet("/get", async (Guid id, IProductService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
 
         products.MapPost("/by-ids", async (List<Guid> ids, IProductService s, CancellationToken ct) =>
             Results.Ok(await s.GetManyAsync(ids, ct)));
 
-        products.MapGet("/", async (IProductService s, CancellationToken ct, int page = 0, int size = 10, string? q = null,
+        products.MapGet("/", async (IProductService s, IBranchScope scope, CancellationToken ct, int page = 0, int size = 10, string? q = null,
                 Guid? categoryId = null, Guid? branchId = null, bool? active = null, string? presentation = null,
                 ProductUnitType? unitType = null, string? route = null, bool? hasSaleModes = null,
                 bool? availableOnly = null, bool? minStockAlertOnly = null) =>
-            Results.Ok(await s.ListAsync(new ProductListFilter(page, size, q, categoryId, branchId, active, presentation, unitType,
+            Results.Ok(await s.ListAsync(new ProductListFilter(page, size, q, categoryId, await scope.FilterAsync(branchId, ct), active, presentation, unitType,
                 route, hasSaleModes, availableOnly, minStockAlertOnly), ct)));
 
-        products.MapGet("/quick-search", async (string name, IProductService s, CancellationToken ct, Guid? branchId = null) =>
-            Results.Ok(await s.QuickSearchAsync(name, branchId, ct)));
+        // Selector de productos (catálogo de referencia): sin sucursal, los activos en las sucursales del usuario.
+        products.MapGet("/quick-search", async (string name, IProductService s, IBranchScope scope, CancellationToken ct,
+                Guid? branchId = null) =>
+            Results.Ok(await s.QuickSearchAsync(name, await scope.ReferenceAsync(branchId, ct), ct)));
 
         products.MapPut("/update", async (ProductUpdateRequest request, IProductService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateAsync(request, ct)))
             .Validate<ProductUpdateRequest>();
 
-        products.MapDelete("/soft-delete", async (Guid id, IProductService s, CancellationToken ct, Guid? branchId = null) =>
+        products.MapDelete("/soft-delete", async (Guid id, IProductService s, IBranchScope scope, CancellationToken ct,
+            Guid? branchId = null) =>
         {
-            await s.SoftDeleteAsync(id, branchId, ct);
+            await s.SoftDeleteAsync(id, await scope.FilterAsync(branchId, ct), ct);
             return Results.Ok(new MessageResponse("Producto desavilitado correctamente"));
         });
 
@@ -72,8 +77,8 @@ public static class InventoryEndpoints
             return Results.Ok(new MessageResponse("Producto eliminado permanentemente"));
         });
 
-        products.MapPut("/restore", async (Guid id, IProductService s, CancellationToken ct, Guid? branchId = null) =>
-            Results.Ok(await s.RestoreAsync(id, branchId, ct)));
+        products.MapPut("/restore", async (Guid id, IProductService s, IBranchScope scope, CancellationToken ct, Guid? branchId = null) =>
+            Results.Ok(await s.RestoreAsync(id, await scope.FilterAsync(branchId, ct), ct)));
 
         // ---- Proveedores ----
         var suppliers = app.MapGroup("/api/suppliers").WithTags("Inventory");
@@ -113,29 +118,39 @@ public static class InventoryEndpoints
         // ---- Movimientos y kardex ----
         var movements = app.MapGroup("/api/inventory-movements").WithTags("Inventory");
 
-        movements.MapPost("/purchase", async (PurchaseCreateRequest request, ICurrentUser user, IInventoryMovementService s,
-                CancellationToken ct) => Results.Ok(await s.CreatePurchaseAsync(request, user.RequireEmployeeId(), ct)))
-            .Validate<PurchaseCreateRequest>();
+        movements.MapPost("/purchase", async (PurchaseCreateRequest request, ICurrentUser user, IBranchScope scope,
+            IInventoryMovementService s, CancellationToken ct) =>
+        {
+            await scope.EnsureAsync(request.BranchId, ct);
+            return Results.Ok(await s.CreatePurchaseAsync(request, user.RequireEmployeeId(), ct));
+        }).Validate<PurchaseCreateRequest>();
 
-        movements.MapPost("/transfer", async (TransferCreateRequest request, ICurrentUser user, IInventoryMovementService s,
-                CancellationToken ct) => Results.Ok(await s.CreateTransferAsync(request, user.RequireEmployeeId(), ct)))
-            .Validate<TransferCreateRequest>();
+        // Origen y destino deben ser sucursales del usuario (regla única de alcance; el administrador las tiene todas).
+        movements.MapPost("/transfer", async (TransferCreateRequest request, ICurrentUser user, IBranchScope scope,
+            IInventoryMovementService s, CancellationToken ct) =>
+        {
+            await scope.EnsureAsync([request.SourceBranchId, request.TargetBranchId], ct);
+            return Results.Ok(await s.CreateTransferAsync(request, user.RequireEmployeeId(), ct));
+        }).Validate<TransferCreateRequest>();
 
-        movements.MapPost("/adjustment", async (AdjustmentCreateRequest request, ICurrentUser user, IInventoryMovementService s,
-                CancellationToken ct) => Results.Ok(await s.CreateAdjustmentAsync(request, user.RequireEmployeeId(), ct)))
-            .Validate<AdjustmentCreateRequest>();
+        movements.MapPost("/adjustment", async (AdjustmentCreateRequest request, ICurrentUser user, IBranchScope scope,
+            IInventoryMovementService s, CancellationToken ct) =>
+        {
+            await scope.EnsureAsync(request.BranchId, ct);
+            return Results.Ok(await s.CreateAdjustmentAsync(request, user.RequireEmployeeId(), ct));
+        }).Validate<AdjustmentCreateRequest>();
 
-        movements.MapGet("/", async (IInventoryMovementService s, CancellationToken ct, int page = 0, int size = 10,
+        movements.MapGet("/", async (IInventoryMovementService s, IBranchScope scope, CancellationToken ct, int page = 0, int size = 10,
                 Guid? branchId = null, QueryList<InventoryMovementType>? types = null, DateOnly? startDate = null, DateOnly? endDate = null) =>
-            Results.Ok(await s.ListAsync(page, size, branchId, types, startDate, endDate, ct)));
+            Results.Ok(await s.ListAsync(page, size, await scope.FilterAsync(branchId, ct), types, startDate, endDate, ct)));
 
         movements.MapGet("/{id:guid}", async (Guid id, IInventoryMovementService s, CancellationToken ct) =>
             Results.Ok(await s.GetAsync(id, ct)));
 
-        movements.MapGet("/kardex-history", async (Guid productId, IInventoryMovementService s, CancellationToken ct,
+        movements.MapGet("/kardex-history", async (Guid productId, IInventoryMovementService s, IBranchScope scope, CancellationToken ct,
                 int page = 0, int size = 10, Guid? branchId = null, Guid? batchId = null, DateOnly? startDate = null,
                 DateOnly? endDate = null) =>
-            Results.Ok(await s.GetKardexHistoryAsync(page, size, productId, branchId, batchId, startDate, endDate, ct)));
+            Results.Ok(await s.GetKardexHistoryAsync(page, size, productId, await scope.FilterAsync(branchId, ct), batchId, startDate, endDate, ct)));
 
         movements.MapGet("/batches/search", async (Guid productId, string query, IInventoryMovementService s, CancellationToken ct) =>
             Results.Ok(await s.SearchBatchesAsync(productId, query, ct)));

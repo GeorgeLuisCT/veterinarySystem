@@ -12,6 +12,7 @@ using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Json;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Time;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Clinic.Application;
 
@@ -67,7 +68,7 @@ public sealed record LaboratoryRequestDetailResponse(Guid Id, Guid AnimalId, str
 
 public interface ILaboratoryRequestService
 {
-    Task<PaginatedResponse<LaboratoryRequestSummaryResponse>> ListAsync(IReadOnlyCollection<LabRequestStatus>? statuses, Guid? branchId, Guid? animalId,
+    Task<PaginatedResponse<LaboratoryRequestSummaryResponse>> ListAsync(IReadOnlyCollection<LabRequestStatus>? statuses, BranchFilter branches, Guid? animalId,
         Guid? laboratoryId, Guid? requestingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
     Task<LaboratoryRequestDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<LaboratoryRequestDetailResponse> CreateAsync(CreateLaboratoryRequest r, CancellationToken ct = default);
@@ -102,13 +103,13 @@ public sealed class LaboratoryRequestService : ILaboratoryRequestService
         return ToDetail(await Full().AsNoTracking().FirstAsync(r => r.Id == id, ct));
     }
 
-    public async Task<PaginatedResponse<LaboratoryRequestSummaryResponse>> ListAsync(IReadOnlyCollection<LabRequestStatus>? statuses, Guid? branchId,
+    public async Task<PaginatedResponse<LaboratoryRequestSummaryResponse>> ListAsync(IReadOnlyCollection<LabRequestStatus>? statuses, BranchFilter branches,
         Guid? animalId, Guid? laboratoryId, Guid? requestingEmployeeId, DateOnly? startDate, DateOnly? endDate, int page, int size,
         CancellationToken ct = default)
     {
         IQueryable<LaboratoryRequest> query = _db.LaboratoryRequests.AsNoTracking();
         if (statuses is { Count: > 0 }) query = query.Where(r => statuses.Contains(r.Status));
-        if (Ids.Has(branchId)) query = query.Where(r => r.Laboratory.BranchId == branchId);
+        query = query.InBranches(branches, r => r.Laboratory.BranchId);
         if (Ids.Has(animalId)) query = query.Where(r => r.AnimalId == animalId);
         if (Ids.Has(laboratoryId)) query = query.Where(r => r.LaboratoryId == laboratoryId);
         if (Ids.Has(requestingEmployeeId)) query = query.Where(r => r.RequestingEmployeeId == requestingEmployeeId);
@@ -345,7 +346,7 @@ internal static class GroomingMapping
 
 public interface IGroomingSessionService
 {
-    Task<PaginatedResponse<GroomingSessionSummaryResponse>> ListAsync(IReadOnlyCollection<GroomingStatus>? statuses, Guid? branchId, Guid? animalId,
+    Task<PaginatedResponse<GroomingSessionSummaryResponse>> ListAsync(IReadOnlyCollection<GroomingStatus>? statuses, BranchFilter branches, Guid? animalId,
         Guid? attentionId, Guid? assignedProfessionalId, DateOnly? startDate, DateOnly? endDate, int page, int size, CancellationToken ct = default);
     Task<GroomingSessionDetailResponse> GetAsync(Guid id, CancellationToken ct = default);
     Task<GroomingSessionDetailResponse> GetOrCreateByAttentionAsync(Guid attentionId, CancellationToken ct = default);
@@ -376,13 +377,13 @@ public sealed class GroomingSessionService : IGroomingSessionService
         return GroomingMapping.ToDetail(await _db.GroomingSessions.AsNoTracking().Full().FirstAsync(s => s.Id == id, ct));
     }
 
-    public async Task<PaginatedResponse<GroomingSessionSummaryResponse>> ListAsync(IReadOnlyCollection<GroomingStatus>? statuses, Guid? branchId,
+    public async Task<PaginatedResponse<GroomingSessionSummaryResponse>> ListAsync(IReadOnlyCollection<GroomingStatus>? statuses, BranchFilter branches,
         Guid? animalId, Guid? attentionId, Guid? assignedProfessionalId, DateOnly? startDate, DateOnly? endDate, int page, int size,
         CancellationToken ct = default)
     {
         IQueryable<GroomingSession> query = _db.GroomingSessions.AsNoTracking().WithSummary();
         if (statuses is { Count: > 0 }) query = query.Where(s => statuses.Contains(s.Status));
-        if (branchId is not null) query = query.Where(s => s.Attention.BranchId == branchId);
+        query = query.InBranches(branches, s => s.Attention.BranchId);
         if (animalId is not null) query = query.Where(s => s.Attention.AnimalId == animalId);
         if (attentionId is not null) query = query.Where(s => s.AttentionId == attentionId);
         if (assignedProfessionalId is not null) query = query.Where(s => s.AssignedProfessionalId == assignedProfessionalId);
@@ -536,11 +537,11 @@ public sealed class GroomingSessionBillableAdapter : IBillableServiceAdapter
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<BillableServiceItem>> ListPendingAsync(Guid? branchId, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
+    public async Task<List<BillableServiceItem>> ListPendingAsync(BranchFilter branches, Guid? attentionId, Guid? patientId, string? query, CancellationToken ct)
     {
         IQueryable<GroomingSession> q = Sessions().AsNoTracking()
-            .Where(s => s.SaleDetailId == null && s.Status == GroomingStatus.READY_FOR_PICKUP && s.ChargedPrice != null && s.ChargedPrice > 0);
-        if (branchId is not null) q = q.Where(s => s.Attention.BranchId == branchId);
+            .Where(s => s.SaleDetailId == null && s.Status == GroomingStatus.READY_FOR_PICKUP && s.ChargedPrice != null && s.ChargedPrice > 0)
+            .InBranches(branches, s => s.Attention.BranchId);
         if (attentionId is not null) q = q.Where(s => s.AttentionId == attentionId);
         if (patientId is not null) q = q.Where(s => s.Attention.AnimalId == patientId);
         if (query is not null) q = q.Where(s => EF.Functions.ILike(s.Attention.Animal.Name, $"%{query}%"));

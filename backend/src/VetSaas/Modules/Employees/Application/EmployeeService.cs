@@ -6,6 +6,7 @@ using VetSaas.Modules.Employees.Domain;
 using VetSaas.Modules.Users.Domain;
 using VetSaas.Shared.Application;
 using VetSaas.Shared.Infrastructure.Persistence;
+using VetSaas.Shared.Infrastructure.Security;
 
 namespace VetSaas.Modules.Employees.Application;
 
@@ -79,12 +80,12 @@ public interface IEmployeeService
 {
     Task<EmployeeSummaryResponse> CreateAsync(EmployeeCreateRequest request, CancellationToken ct = default);
     Task<EmployeeResponse> GetAsync(Guid id, CancellationToken ct = default);
-    Task<PaginatedResponse<EmployeeSummaryResponse>> ListAsync(int page, int size, string? q, Guid? branchId, bool? active, CancellationToken ct = default);
-    Task<List<EmployeeQuickSearchResponse>> QuickSearchAsync(string? name, Guid? branchId, CancellationToken ct = default);
+    Task<PaginatedResponse<EmployeeSummaryResponse>> ListAsync(int page, int size, string? q, BranchFilter branches, bool? active, CancellationToken ct = default);
+    Task<List<EmployeeQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches, CancellationToken ct = default);
     Task<EmployeeSummaryResponse> UpdateAsync(EmployeeUpdateRequest request, CancellationToken ct = default);
-    Task SoftDeleteAsync(Guid employeeId, Guid? branchId, CancellationToken ct = default);
+    Task SoftDeleteAsync(Guid employeeId, BranchFilter branches, CancellationToken ct = default);
     Task HardDeleteAsync(Guid employeeId, CancellationToken ct = default);
-    Task<EmployeeSummaryResponse> RestoreAsync(Guid employeeId, Guid? branchId, CancellationToken ct = default);
+    Task<EmployeeSummaryResponse> RestoreAsync(Guid employeeId, BranchFilter branches, CancellationToken ct = default);
     Task<List<EmployeeSummaryResponse>> GetByUserRolesAndBranchAsync(IReadOnlyCollection<string> roles, Guid branchId, CancellationToken ct = default);
 }
 
@@ -135,7 +136,7 @@ public sealed class EmployeeService : IEmployeeService
                 .Select(eb => new EmployeeBranchResponse(eb.BranchId, eb.BranchId, eb.Branch.Name, eb.Active)).ToList());
     }
 
-    public async Task<PaginatedResponse<EmployeeSummaryResponse>> ListAsync(int page, int size, string? q, Guid? branchId,
+    public async Task<PaginatedResponse<EmployeeSummaryResponse>> ListAsync(int page, int size, string? q, BranchFilter branches,
         bool? active, CancellationToken ct = default)
     {
         IQueryable<Employee> query = WithBranches().AsNoTracking();
@@ -146,22 +147,22 @@ public sealed class EmployeeService : IEmployeeService
                 EF.Functions.ILike(e.FirstName, like) || EF.Functions.ILike(e.LastName, like) ||
                 EF.Functions.ILike(e.Email, like) || EF.Functions.ILike(e.PhoneNumber!, like));
         }
-        bool byBranch = Ids.Has(branchId);
-        if (byBranch || active is not null)
+        Guid[]? ids = branches.Ids;
+        if (ids is not null || active is not null)
             query = query.Where(e => e.EmployeeBranches.Any(eb =>
-                (!byBranch || eb.BranchId == branchId) && (active == null || eb.Active == active)));
+                (ids == null || ids.Contains(eb.BranchId)) && (active == null || eb.Active == active)));
 
         var result = await query.OrderBy(e => e.LastName).ThenBy(e => e.FirstName).ThenBy(e => e.Id)
             .ToPageAsync(page, size, ct);
         return result.Map(EmployeeSummaryResponse.From);
     }
 
-    public async Task<List<EmployeeQuickSearchResponse>> QuickSearchAsync(string? name, Guid? branchId, CancellationToken ct = default)
+    public async Task<List<EmployeeQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches, CancellationToken ct = default)
     {
         // Solo empleados con alguna sucursal activa.
         IQueryable<Employee> query = _db.Employees.AsNoTracking().Where(e => e.EmployeeBranches.Any(eb => eb.Active));
-        if (Ids.Has(branchId))
-            query = query.Where(e => e.EmployeeBranches.Any(eb => eb.BranchId == branchId));
+        if (branches.Ids is { } ids)
+            query = query.Where(e => e.EmployeeBranches.Any(eb => ids.Contains(eb.BranchId)));
         if (!string.IsNullOrWhiteSpace(name))
         {
             string like = $"%{name.Trim()}%";
@@ -187,27 +188,27 @@ public sealed class EmployeeService : IEmployeeService
         return EmployeeSummaryResponse.From(employee);
     }
 
-    public async Task SoftDeleteAsync(Guid employeeId, Guid? branchId, CancellationToken ct = default)
+    public async Task SoftDeleteAsync(Guid employeeId, BranchFilter branches, CancellationToken ct = default)
     {
         Employee employee = await RequireAsync(employeeId, ct);
-        SetActive(employee, branchId, false);
+        SetActive(employee, branches, false);
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<EmployeeSummaryResponse> RestoreAsync(Guid employeeId, Guid? branchId, CancellationToken ct = default)
+    public async Task<EmployeeSummaryResponse> RestoreAsync(Guid employeeId, BranchFilter branches, CancellationToken ct = default)
     {
         Employee employee = await RequireAsync(employeeId, ct);
-        SetActive(employee, branchId, true);
+        SetActive(employee, branches, true);
         await _db.SaveChangesAsync(ct);
         return EmployeeSummaryResponse.From(employee);
     }
 
-    /// <summary>Sin sucursal (o 0) el cambio aplica a todas las sucursales del empleado.</summary>
-    private static void SetActive(Employee employee, Guid? branchId, bool active)
+    /// <summary>«Todas las sucursales» aplica el cambio a las sucursales del empleado que estén en el alcance del usuario.</summary>
+    private static void SetActive(Employee employee, BranchFilter branches, bool active)
     {
-        if (!Ids.Has(branchId))
+        if (branches.Single is not { } branchId)
         {
-            foreach (EmployeeBranch link in employee.EmployeeBranches) link.Active = active;
+            foreach (EmployeeBranch link in employee.EmployeeBranches.Where(l => branches.Includes(l.BranchId))) link.Active = active;
             return;
         }
         EmployeeBranch target = employee.EmployeeBranches.FirstOrDefault(eb => eb.BranchId == branchId)

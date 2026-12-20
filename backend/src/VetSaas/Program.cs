@@ -57,6 +57,7 @@ builder.Services.AddScoped<IBranchTimeZoneSource, DbBranchTimeZoneSource>();
 builder.Services.AddScoped<IBranchClock, BranchClock>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<IBranchScope, BranchScope>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -150,11 +151,13 @@ app.MapFallback("/api/{**path}", (HttpContext context) =>
     throw new NotFoundException("Recurso no encontrado");
 });
 
-// La API no arranca si un endpoint queda sin clasificar en EndpointAccessMap o si una regla de FeatureGateMap no cubre ninguna ruta.
+// La API no arranca si un endpoint queda sin clasificar en EndpointAccessMap, si una regla de FeatureGateMap no cubre ninguna ruta
+// o si un endpoint recibe una sucursal sin pasar por IBranchScope (BranchScopeGuard).
 IEnumerable<Endpoint> registered = ((IEndpointRouteBuilder)app).DataSources.SelectMany(ds => ds.Endpoints).ToList();
 malformedIds = new MalformedIdRoutes(registered);
 EndpointAccessGuard.Verify(registered);
 FeatureGateGuard.Verify(registered);
+BranchScopeGuard.Verify(registered);
 
 // Al arrancar: migraciones de la plataforma y del schema de cada empresa, y datos iniciales.
 if (!args.Contains("--no-migrate"))

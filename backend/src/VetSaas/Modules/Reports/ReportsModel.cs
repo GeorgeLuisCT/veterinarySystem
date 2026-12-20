@@ -112,7 +112,8 @@ public sealed class ReportFilters
     public string TimeZoneId { get; private init; } = TimeZones.DefaultId;
     /// <summary>«Hoy» en la zona de la sucursal de la sesión (edades, vencimientos); nunca CURRENT_DATE del servidor.</summary>
     public DateOnly Today { get; private init; }
-    public Guid[] BranchIds { get; private init; } = Array.Empty<Guid>();
+    /// <summary>Sucursales del reporte; vacío = toda la clínica. Lo fija <see cref="ReportsService"/> con el alcance del usuario.</summary>
+    public Guid[] BranchIds { get; private set; } = Array.Empty<Guid>();
     public Guid[] EmployeeIds { get; private init; } = Array.Empty<Guid>();
     public Guid[] CustomerIds { get; private init; } = Array.Empty<Guid>();
     public Guid[] AnimalIds { get; private init; } = Array.Empty<Guid>();
@@ -124,6 +125,13 @@ public sealed class ReportFilters
     public string? Search { get; private init; }
 
     public bool Includes(ReportModule module) => Modules.Count == 0 || Modules.Contains(module);
+
+    /// <summary>Aplica el alcance por sucursal ya resuelto (ids del filtro; vacío = toda la clínica).</summary>
+    public ReportFilters WithBranches(Guid[] branchIds)
+    {
+        BranchIds = branchIds;
+        return this;
+    }
 
     /// <summary>
     /// Normaliza los filtros. Los días se toman en la zona <paramref name="zone"/> (la de la sucursal de la sesión): una fecha con
@@ -175,7 +183,7 @@ public sealed class ReportFilters
     private static Guid[] ToIds(List<string>? values) => values is null
         ? Array.Empty<Guid>()
         : values.Select(v => Guid.TryParse(v, out Guid id) ? (Guid?)id : null)
-            .Where(v => v is not null).Select(v => v!.Value).Distinct().ToArray();
+            .Where(v => Ids.Has(v)).Select(v => v!.Value).Distinct().ToArray();
 
     private static string[] ToUpper(List<string>? values) => values is null
         ? Array.Empty<string>()
