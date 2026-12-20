@@ -30,6 +30,10 @@ inventario, trabajo de campo), SaaS multi-tenant. Peruano: soles, IGV, RUC.
   `Permissions`). La API no arranca si falta una ruta, sobra una o usa un permiso inexistente; si el módulo es vendible, también en
   `FeatureGateMap`. Nada de `RequireRoles` ni de comparar nombres de rol: en el frontend se muestra por permiso (`config/permissions.ts`).
   Ver `docs/autorizacion.md`.
+- **Toda sucursal pedida pasa por el servicio de alcance** (`IBranchScope`: `FilterAsync`/`ReferenceAsync`/`RequireAsync`/
+  `EnsureAsync`; filtrar con `InBranches`). Una sucursal ajena responde 403 `FORBIDDEN`; «Todas» solo con más de una sucursal y
+  `settings.branch`/`branches.manage`, y devuelve solo las del usuario; el administrador (`branches.manage`) abarca toda la clínica.
+  La API no arranca si un endpoint recibe una sucursal sin pedir `IBranchScope` (`BranchScopeGuard`). Ver `docs/autorizacion.md`.
 - **Operación que mueva dinero, cambie accesos (usuarios, roles, contraseñas, correo de acceso) o datos de clientes/pacientes →
   evento de auditoría** con `IAuditLog.Stage` antes del `SaveChanges` (misma transacción), código del catálogo `AuditEvents`.
   `audit_logs` es solo de anexado (trigger). Ver `docs/trazabilidad.md`.
@@ -66,7 +70,7 @@ cd backend
   `{id:guid}`; un id mal formado responde 400 `BAD_INPUT` con el campo, uno inexistente 404. «Sin id» es `null` (`Ids.Has`), nunca
   `0`; «Todas las sucursales» es `Guid.Empty`. En el frontend los ids son `string` (`lib/ids.ts`): prohibido `Number(id)`/`parseInt`.
 - **«Hoy»/«ahora» en el frontend: solo `src/lib/dates.ts`** (zona de la sucursal). Prohibido `new Date().toISOString().slice(...)` y `new Date()` como «hoy»; ver `docs/zona-horaria.md`.
-- **«Todas las sucursales»**: el selector la ofrece solo con más de una sucursal y en las rutas de `config/consolidated-views.ts` (listados cuyo backend acepta «sin sucursal»); en otras pantallas la sucursal es obligatoria.
+- **«Todas las sucursales»**: el selector la ofrece solo con más de una sucursal y en las rutas de `config/consolidated-views.ts` (listados cuyo backend acepta «sin sucursal»); en otras pantallas la sucursal es obligatoria. El backend lo exige igual (`IBranchScope`): sin el permiso o con una sola sucursal, 403.
 - **Instantes en `timestamptz` UTC** y fechas de calendario en `date` (ADR 0003 §5). La API responde los instantes con `Z`; un valor
   recibido sin zona se toma como hora de pared de la sucursal de la sesión. Filtros por día con `IBranchClock.DayStartUtc`, SQL de
   reportes que agrupa por día con `ReportSql.Day(...)`. Ver `docs/zona-horaria.md`.
