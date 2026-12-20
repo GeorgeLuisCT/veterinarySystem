@@ -9,6 +9,7 @@ using VetSaas.Modules.Clinic.Domain;
 using VetSaas.Modules.Customers.Domain;
 using VetSaas.Shared.Application;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using VetSaas.Shared.Infrastructure.Json;
 using VetSaas.Shared.Infrastructure.Persistence;
 using VetSaas.Shared.Infrastructure.Security;
 using VetSaas.Shared.Infrastructure.Tenancy;
@@ -25,11 +26,11 @@ public sealed record PublicAppointmentResponse(Guid AppointmentId, AppointmentSt
     string BranchName, string AnimalName);
 
 public sealed record PublicAppointmentRequest(Guid? DocumentTypeId, string? DocumentNumber, Guid? AnimalId, Guid? BranchId, AppointmentType? Type,
-    DateTime? PreferredDateTime, int? EstimatedDurationMinutes, string? RequesterName, string? RequesterEmail, string? RequesterPhone, string? Notes);
+    string? PreferredDateTime, int? EstimatedDurationMinutes, string? RequesterName, string? RequesterEmail, string? RequesterPhone, string? Notes);
 
 public sealed class PublicAppointmentValidator : AbstractValidator<PublicAppointmentRequest>
 {
-    public PublicAppointmentValidator(IBranchClock clock)
+    public PublicAppointmentValidator()
     {
         RuleFor(r => r.DocumentTypeId).NotNull().WithMessage("El tipo de documento es obligatorio");
         RuleFor(r => r.DocumentNumber).NotEmpty().WithMessage("Debes ingresar un número de documento.")
@@ -37,8 +38,10 @@ public sealed class PublicAppointmentValidator : AbstractValidator<PublicAppoint
         RuleFor(r => r.AnimalId).NotNull().WithMessage("La mascota es obligatoria");
         RuleFor(r => r.BranchId).NotNull().WithMessage("La sede es obligatoria");
         RuleFor(r => r.Type).NotNull().WithMessage("El tipo de cita es obligatorio");
-        RuleFor(r => r.PreferredDateTime).NotNull().WithMessage("Selecciona la fecha y hora deseadas para la cita.")
-            .Must(d => d is null || d.Value >= clock.UtcNow.AddMinutes(-1)).WithMessage("La fecha de cita debe ser actual o posterior.");
+        // Sin zona es la hora de pared de la sede elegida: la convierte el servicio, que conoce la sede (aquí solo se revisa el formato).
+        // Que no sea pasada también se comprueba en el servicio, con la zona de la sede.
+        RuleFor(r => r.PreferredDateTime).NotEmpty().WithMessage("Selecciona la fecha y hora deseadas para la cita.")
+            .Must(d => string.IsNullOrWhiteSpace(d) || Instants.ParseToUtc(d, wall => wall) is not null).WithMessage("La fecha y hora de la cita no son válidas.");
         RuleFor(r => r.EstimatedDurationMinutes).GreaterThanOrEqualTo(0).When(r => r.EstimatedDurationMinutes is not null)
             .WithMessage("La duración estimada no puede ser negativa");
         RuleFor(r => r.RequesterName).NotEmpty().WithMessage("Indica el nombre de contacto para la cita.")
@@ -111,12 +114,15 @@ public sealed class PublicPortalService : IPublicPortalService
         EnsureOwnership(animal, customer);
         var branch = await _db.Branches.FirstOrDefaultAsync(b => b.Id == r.BranchId, ct) ?? throw new BadRequestException("La sede seleccionada no existe.");
         string requesterName = Trim(r.RequesterName) ?? throw new BadRequestException("Indica el nombre de contacto para la cita.");
-        if (r.PreferredDateTime is null) throw new BadRequestException("Selecciona la fecha y hora deseadas para la cita.");
-        if (r.PreferredDateTime.Value < _clock.UtcNow.AddMinutes(-1)) throw new BadRequestException("La fecha de cita debe ser actual o posterior.");
+        if (string.IsNullOrWhiteSpace(r.PreferredDateTime)) throw new BadRequestException("Selecciona la fecha y hora deseadas para la cita.");
+        // Hora de pared de la SEDE elegida (no la de Lima ni la del servidor); con zona u offset se respeta el instante.
+        DateTime preferredUtc = Instants.ParseToUtc(r.PreferredDateTime, wall => _clock.ToUtc(wall, branch.Id))
+            ?? throw new BadRequestException("La fecha y hora de la cita no son válidas.");
+        if (preferredUtc < _clock.UtcNow.AddMinutes(-1)) throw new BadRequestException("La fecha de cita debe ser actual o posterior.");
 
         var appointment = new Appointment
         {
-            AnimalId = animal.Id, BranchId = branch.Id, StartDateTime = r.PreferredDateTime.Value, EstimatedDurationMinutes = r.EstimatedDurationMinutes,
+            AnimalId = animal.Id, BranchId = branch.Id, StartDateTime = preferredUtc, EstimatedDurationMinutes = r.EstimatedDurationMinutes,
             Type = r.Type!.Value, Status = AppointmentStatus.REQUESTED, RequesterName = requesterName, RequesterEmail = Trim(r.RequesterEmail),
             RequesterPhone = Trim(r.RequesterPhone), RequestNotes = Trim(r.Notes),
         };

@@ -34,7 +34,13 @@ public static class Instants
         new(@"(Z|z|[+-]\d{2}(:?\d{2})?)$", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>Texto ISO → UTC. Sin zona se toma como hora de pared de la sucursal de la sesión. Null si no es una fecha.</summary>
-    public static DateTime? ParseToUtc(string text)
+    public static DateTime? ParseToUtc(string text) => ParseToUtc(text, LocalToUtc);
+
+    /// <summary>
+    /// Igual, pero la hora de pared sin zona se convierte con <paramref name="wallToUtc"/>: así el portal público la interpreta en la zona
+    /// de la sede elegida y no en la de la sesión (que ahí no existe).
+    /// </summary>
+    public static DateTime? ParseToUtc(string text, Func<DateTime, DateTime> wallToUtc)
     {
         string v = text.Trim();
         bool withOffset = v.Contains('T') && HasOffset.IsMatch(v);
@@ -42,7 +48,7 @@ public static class Instants
             return DateTimeOffset.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset dto)
                 ? dto.UtcDateTime : null;
         if (!DateTime.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime wall)) return null;
-        return LocalToUtc(DateTime.SpecifyKind(wall, DateTimeKind.Unspecified));
+        return wallToUtc(DateTime.SpecifyKind(wall, DateTimeKind.Unspecified));
     }
 
     /// <summary>Hora de pared (sin zona) de la sucursal de la petición actual → UTC. Valores UTC o locales se normalizan.</summary>
