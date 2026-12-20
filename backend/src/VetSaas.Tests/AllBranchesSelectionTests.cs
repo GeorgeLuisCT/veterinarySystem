@@ -5,8 +5,8 @@ using System.Text.Json;
 namespace VetSaas.Tests;
 
 /// <summary>
-/// «Todas las sucursales» (POST /api/auth/select-branch con el UUID nulo): solo para quien tiene más de una sucursal activa. La sesión
-/// queda sin sucursal y /api/auth/me la nombra «Todas las sucursales».
+/// «Todas las sucursales» (POST /api/auth/select-branch con el UUID nulo): solo para quien tiene más de una sucursal activa y el permiso
+/// de la vista consolidada (regla de IBranchScope). La sesión queda sin sucursal y /api/auth/me la nombra «Todas las sucursales».
 /// </summary>
 [Collection(ApiCollection.Name)]
 public sealed class AllBranchesSelectionTests
@@ -19,7 +19,9 @@ public sealed class AllBranchesSelectionTests
         _api.ResetLimiter();
     }
 
-    private async Task<string> NewUserAsync(string admin, params Guid[] branchIds)
+    private Task<string> NewUserAsync(string admin, params Guid[] branchIds) => NewUserAsync(admin, SystemRoles.Manager, branchIds);
+
+    private async Task<string> NewUserAsync(string admin, string role, params Guid[] branchIds)
     {
         string suffix = Guid.NewGuid().ToString("N")[..8];
         string email = $"m{suffix}@clinica-a.pe";
@@ -30,19 +32,14 @@ public sealed class AllBranchesSelectionTests
         Assert.True(er.StatusCode == HttpStatusCode.OK, employee.ToString());
         var (ur, user) = await _api.PostAsync("/api/admin/register", new
         {
-            email, password = TestSupport.UserPassword, roles = new[] { SystemRoles.Receptionist },
+            email, password = TestSupport.UserPassword, roles = new[] { role },
             employeeId = employee.GetProperty("id").GetGuid(),
         }, bearer: admin);
         Assert.True(ur.StatusCode == HttpStatusCode.OK, user.ToString());
         return email;
     }
 
-    private async Task<Guid> NewBranchAsync(string admin)
-    {
-        var (response, body) = await _api.PostAsync("/api/branches", new { name = "Sede " + Guid.NewGuid().ToString("N")[..6], location = "Lima" }, bearer: admin);
-        Assert.True(response.StatusCode is HttpStatusCode.OK or HttpStatusCode.Created, body.ToString());
-        return body.GetProperty("id").GetGuid();
-    }
+    private async Task<Guid> NewBranchAsync(string admin) => (await _api.BranchesAsync(admin, 2))[1];
 
     [Fact]
     public async Task Con_una_sola_sucursal_la_vista_de_todas_responde_403()
@@ -50,6 +47,22 @@ public sealed class AllBranchesSelectionTests
         string admin = await _api.LoginAsync();
         Guid first = await _api.FirstBranchIdAsync(admin);
         string email = await NewUserAsync(admin, first);
+
+        var (login, session) = await _api.PostAsync("/api/auth/login", new { email, password = TestSupport.UserPassword });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var (response, body) = await _api.PostAsync("/api/auth/select-branch",
+            new { branchId = Guid.Empty, refreshToken = session.GetProperty("refreshToken").GetString() },
+            bearer: session.GetProperty("accessToken").GetString());
+        AuthFlowTests.AssertError(response, body, HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    [Fact]
+    public async Task Con_varias_sucursales_pero_sin_permiso_de_la_vista_consolidada_responde_403()
+    {
+        string admin = await _api.LoginAsync();
+        Guid first = await _api.FirstBranchIdAsync(admin);
+        Guid second = await NewBranchAsync(admin);
+        string email = await NewUserAsync(admin, SystemRoles.Receptionist, first, second);
 
         var (login, session) = await _api.PostAsync("/api/auth/login", new { email, password = TestSupport.UserPassword });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);

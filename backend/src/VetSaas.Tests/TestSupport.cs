@@ -27,6 +27,33 @@ public static class TestSupport
         return branches[0].GetProperty("id").GetGuid();
     }
 
+    /// <summary>
+    /// Las primeras <paramref name="count"/> sucursales de la clínica, creando las que falten (la prueba gratis admite 3 y las pruebas
+    /// comparten la clínica: se reutilizan en vez de crear una por prueba).
+    /// </summary>
+    public static async Task<List<Guid>> BranchesAsync(this ApiFixture api, string adminToken, int count)
+    {
+        await BranchGate.WaitAsync();
+        try
+        {
+            List<Guid> ids = (await api.GetAsync("/api/branches", adminToken)).EnumerateArray().Select(b => b.GetProperty("id").GetGuid()).ToList();
+            while (ids.Count < count)
+            {
+                var (response, body) = await api.PostAsync("/api/branches",
+                    new { name = "Sede " + Guid.NewGuid().ToString("N")[..8], location = "Lima" }, bearer: adminToken);
+                Assert.True(response.StatusCode is HttpStatusCode.OK or HttpStatusCode.Created, body.ToString());
+                ids.Add(body.GetProperty("id").GetGuid());
+            }
+            return ids.Take(count).ToList();
+        }
+        finally
+        {
+            BranchGate.Release();
+        }
+    }
+
+    private static readonly SemaphoreSlim BranchGate = new(1, 1);
+
     /// <summary>Crea empleado + usuario con los roles dados (por código) y devuelve su correo; la contraseña es <see cref="UserPassword"/>.</summary>
     public static async Task<string> CreateUserAsync(this ApiFixture api, string adminToken, params string[] roles)
     {
