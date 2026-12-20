@@ -81,6 +81,11 @@ usuarios reales ni está en producción, así que se puede alinear sin compatibi
 - Cada endpoint de negocio declara su permiso en **un mapa central**; al arrancar, la API **falla si hay un endpoint sin clasificar**
   (como `EndpointPermissionMap` del hotel). Lo público y lo de plataforma se marcan explícitamente como tales.
 - Igual para los módulos de pago: mapa central `FeatureGateMap` con verificación al arrancar.
+- **Alcance por sucursal**: toda sucursal que llegue en la petición (ruta, query o cuerpo) y todo registro leído o modificado por id
+  se compara con las sucursales asignadas al usuario mediante **un único servicio** (en el hotel `IBranchAccessService`, en la
+  veterinaria `IBranchScope`). Una sucursal pedida ajena → 403; un registro de una sucursal ajena → 404 (no revela que existe).
+  «Todas las sucursales» solo con más de una sede asignada y permiso para la vista consolidada, y devuelve solo sus sedes. Un
+  endpoint nuevo que reciba sucursal sin pasar por el servicio debe hacer fallar el arranque o una prueba que recorre los endpoints.
 
 ### 7. Auditoría
 - Tabla `audit_logs` **solo de anexado** (sin UPDATE/DELETE, reforzado en PostgreSQL), con catálogo único de eventos, autor, IP,
