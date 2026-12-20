@@ -167,7 +167,7 @@ public static class PublicPortalEndpoints
     }
 
     /// <summary>Anónimo (AccessRules: /api/public/**). La empresa llega en la cabecera X-Tenant (la toma el frontend de la ruta /<empresa>).</summary>
-    public static void MapPublicPortalEndpoints(this WebApplication app)
+    public static void MapPublicPortalEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/public").WithTags("PublicPortal").AddEndpointFilter(async (ctx, next) =>
         {

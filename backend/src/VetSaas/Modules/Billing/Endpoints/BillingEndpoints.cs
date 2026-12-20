@@ -12,7 +12,7 @@ namespace VetSaas.Modules.Billing.Endpoints;
 /// </summary>
 public static class BillingEndpoints
 {
-    public static void MapBillingEndpoints(this WebApplication app)
+    public static void MapBillingEndpoints(this IEndpointRouteBuilder app)
     {
         // ---- Planes y cotización (clínica autenticada) ----
         RouteGroupBuilder plans = app.MapGroup("/api/plans").WithTags("Billing");

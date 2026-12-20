@@ -7,7 +7,7 @@ namespace VetSaas.Modules.Clinic.Endpoints;
 
 public static class CatalogEndpoints
 {
-    public static void MapClinicCatalogEndpoints(this WebApplication app)
+    public static void MapClinicCatalogEndpoints(this IEndpointRouteBuilder app)
     {
         // ---- Servicios clínicos ----
         var services = app.MapGroup("/api/clinical-services").WithTags("Clinic catalogs");

@@ -7,7 +7,7 @@ namespace VetSaas.Modules.Sales.Endpoints;
 
 public static class SalesEndpoints
 {
-    public static void MapSalesEndpoints(this WebApplication app)
+    public static void MapSalesEndpoints(this IEndpointRouteBuilder app)
     {
         var sales = app.MapGroup("/api/sales").WithTags("Sales");
 

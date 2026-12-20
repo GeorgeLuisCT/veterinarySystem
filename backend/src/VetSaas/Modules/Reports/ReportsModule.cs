@@ -132,11 +132,11 @@ public static class ReportsModule
     }
 
     /// <summary>Solo POST (como Spring GraphQL); sin IDE embebido. Roles ADMIN/MANAGER vía AccessRules (/api/reports/**).</summary>
-    public static void MapReportsEndpoints(this WebApplication app) =>
+    public static void MapReportsEndpoints(this IEndpointRouteBuilder app) =>
         app.MapGraphQL(Path).WithOptions(options =>
         {
             options.EnableGetRequests = false;
-            options.EnableSchemaRequests = app.Environment.IsDevelopment();
+            options.EnableSchemaRequests = app.ServiceProvider.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
             options.Tool.Enable = false;
         });
 }

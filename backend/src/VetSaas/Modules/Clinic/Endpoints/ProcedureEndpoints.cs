@@ -9,7 +9,7 @@ namespace VetSaas.Modules.Clinic.Endpoints;
 
 public static class ProcedureEndpoints
 {
-    public static void MapClinicProcedureEndpoints(this WebApplication app)
+    public static void MapClinicProcedureEndpoints(this IEndpointRouteBuilder app)
     {
         // ---- Jaulas ----
         var cages = app.MapGroup("/api/cages").WithTags("Hospitalization");

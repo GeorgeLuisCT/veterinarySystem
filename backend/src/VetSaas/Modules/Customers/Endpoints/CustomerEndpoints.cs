@@ -7,7 +7,7 @@ namespace VetSaas.Modules.Customers.Endpoints;
 
 public static class CustomerEndpoints
 {
-    public static void MapCustomerEndpoints(this WebApplication app)
+    public static void MapCustomerEndpoints(this IEndpointRouteBuilder app)
     {
         var customers = app.MapGroup("/api/customers").WithTags("Customers");
 

@@ -84,7 +84,7 @@ public static class PlatformEndpoints
     public const string SuperAdminPolicy = "SuperAdmin";
     public const string PlatformOwnerPolicy = "PlatformOwner";
 
-    public static void MapPlatformEndpoints(this WebApplication app)
+    public static void MapPlatformEndpoints(this IEndpointRouteBuilder app)
     {
         // ---- Autenticación del superadmin (ADR 0003 §1): sin sesión; el BFF de vet-admin guarda los tokens en cookies HttpOnly ----
         RouteGroupBuilder auth = app.MapGroup("/api/platform/auth").WithTags("Platform");

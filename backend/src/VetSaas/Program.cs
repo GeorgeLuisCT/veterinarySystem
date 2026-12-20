@@ -152,12 +152,14 @@ app.MapFallback("/api/{**path}", (HttpContext context) =>
 });
 
 // La API no arranca si un endpoint queda sin clasificar en EndpointAccessMap, si una regla de FeatureGateMap no cubre ninguna ruta
-// o si un endpoint recibe una sucursal sin pasar por IBranchScope (BranchScopeGuard).
+// si un endpoint recibe una sucursal sin pasar por IBranchScope (BranchScopeGuard) o si un id queda sin clasificar en BranchRecords
+// (BranchRecordGuard).
 IEnumerable<Endpoint> registered = ((IEndpointRouteBuilder)app).DataSources.SelectMany(ds => ds.Endpoints).ToList();
 malformedIds = new MalformedIdRoutes(registered);
 EndpointAccessGuard.Verify(registered);
 FeatureGateGuard.Verify(registered);
 BranchScopeGuard.Verify(registered);
+BranchRecordGuard.Verify(registered);
 
 // Al arrancar: migraciones de la plataforma y del schema de cada empresa, y datos iniciales.
 if (!args.Contains("--no-migrate"))

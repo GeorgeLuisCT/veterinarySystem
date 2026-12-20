@@ -213,7 +213,7 @@ public static class AuditModule
         return services;
     }
 
-    public static void MapAuditEndpoints(this WebApplication app)
+    public static void MapAuditEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/audit-logs").WithTags("Audit");
 

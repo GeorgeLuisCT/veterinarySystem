@@ -9,7 +9,7 @@ namespace VetSaas.Modules.Users.Endpoints;
 
 public static class UserEndpoints
 {
-    public static void MapUserEndpoints(this WebApplication app)
+    public static void MapUserEndpoints(this IEndpointRouteBuilder app)
     {
         // Autenticación (ADR 0003 §1). La empresa llega en X-Tenant (la URL); el BFF del frontend guarda los tokens en
         // cookies HttpOnly y los envía aquí: el navegador nunca los lee.

@@ -61,6 +61,12 @@ public interface IBranchScope
 
     /// <summary>403 si alguna de las sucursales indicadas no es del usuario (cuerpos con una o varias sucursales).</summary>
     Task EnsureAsync(IEnumerable<Guid?> branchIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Registro pedido por id (o referenciado en el cuerpo): 404 si es de una sucursal fuera del alcance del usuario, para no revelar
+    /// que existe en otra sede. Si no existe o no tiene sucursal (de toda la clínica) no hace nada: el servicio responde como siempre.
+    /// </summary>
+    Task EnsureRecordAsync(BranchRecordKind kind, Guid id, CancellationToken ct = default);
 }
 
 public static class BranchScopeExtensions
@@ -159,6 +165,16 @@ public sealed class BranchScope : IBranchScope
     {
         foreach (Guid? id in branchIds)
             if (Ids.Has(id)) await CheckAsync(id!.Value, ct);
+    }
+
+    public async Task EnsureRecordAsync(BranchRecordKind kind, Guid id, CancellationToken ct = default)
+    {
+        if (WholeClinic || !Ids.Has(id)) return;
+        List<Guid?> branches = await kind.Branches(_db, id).ToListAsync(ct);
+        List<Guid> known = branches.Where(b => b is not null).Select(b => b!.Value).ToList();
+        if (known.Count == 0) return;
+        IReadOnlyList<Guid> allowed = await AllowedAsync(ct);
+        if (!known.Any(allowed.Contains)) throw new NotFoundException(kind.NotFoundMessage);
     }
 
     private async Task<Guid> CheckAsync(Guid branchId, CancellationToken ct)

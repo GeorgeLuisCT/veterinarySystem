@@ -572,7 +572,7 @@ namespace VetSaas.Modules.Finance
 
     public static class FinanceEndpoints
     {
-        public static void MapFinanceEndpoints(this WebApplication app)
+        public static void MapFinanceEndpoints(this IEndpointRouteBuilder app)
         {
             var payables = app.MapGroup("/api/accounts-payable").WithTags("Finance");
 

@@ -10,7 +10,7 @@ namespace VetSaas.Modules.Employees.Endpoints;
 
 public static class EmployeeEndpoints
 {
-    public static void MapEmployeeEndpoints(this WebApplication app)
+    public static void MapEmployeeEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/employees").WithTags("Employees");
 

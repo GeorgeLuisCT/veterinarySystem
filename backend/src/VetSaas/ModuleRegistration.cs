@@ -151,8 +151,13 @@ public static class ModuleRegistration
         return services;
     }
 
-    public static void MapModules(this WebApplication app)
+    public static void MapModules(this WebApplication web)
     {
+        // Todos los módulos cuelgan de un grupo sin prefijo para aplicar filtros comunes a cada endpoint: el alcance por sucursal de
+        // los registros pedidos por id y de las referencias del cuerpo (BranchRecordFilter, ver docs/autorizacion.md).
+        // Va primero (antes de la validación del cuerpo de cada endpoint): un registro de otra sede responde 404 siempre igual.
+        RouteGroupBuilder app = web.MapGroup("");
+        ((IEndpointConventionBuilder)app).Add(endpoint => endpoint.FilterFactories.Insert(0, BranchRecordFilter.Factory));
         app.MapPlatformEndpoints();
         app.MapPublicPlatformEndpoints();
         app.MapBillingEndpoints();

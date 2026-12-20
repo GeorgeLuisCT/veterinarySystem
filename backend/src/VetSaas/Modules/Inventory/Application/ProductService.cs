@@ -11,7 +11,10 @@ public interface IProductService
 {
     Task<ProductSummaryResponse> CreateAsync(ProductCreateRequest request, CancellationToken ct = default);
     Task<ProductResponse> GetAsync(Guid id, CancellationToken ct = default);
+    /// <summary>Producto con las existencias solo de las sucursales del filtro (las de otras sedes no se muestran).</summary>
+    Task<ProductResponse> GetAsync(Guid id, BranchFilter branches, CancellationToken ct = default);
     Task<List<ProductResponse>> GetManyAsync(List<Guid>? ids, CancellationToken ct = default);
+    Task<List<ProductResponse>> GetManyAsync(List<Guid>? ids, BranchFilter branches, CancellationToken ct = default);
     Task<PaginatedResponse<ProductSummaryResponse>> ListAsync(ProductListFilter filter, CancellationToken ct = default);
     Task<List<ProductQuickSearchResponse>> QuickSearchAsync(string? name, BranchFilter branches, CancellationToken ct = default);
     Task<ProductSummaryResponse> UpdateAsync(ProductUpdateRequest request, CancellationToken ct = default);
@@ -185,24 +188,47 @@ public sealed class ProductService : IProductService
         return modes;
     }
 
-    public async Task<ProductResponse> GetAsync(Guid id, CancellationToken ct = default)
+    public Task<ProductResponse> GetAsync(Guid id, CancellationToken ct = default) => GetAsync(id, BranchFilter.Unrestricted, ct);
+
+    public async Task<ProductResponse> GetAsync(Guid id, BranchFilter branches, CancellationToken ct = default)
     {
         Product product = await WithDetails().AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct)
             ?? throw new NotFoundException("Producto no encontrado");
         Guid[] ids = { id };
         decimal total = (await _kardex.GetStockForProductsAsync(ids, null, ct)).GetValueOrDefault(id);
         var byBranch = (await _kardex.GetAggregatedBranchStockAsync(ids, ct)).GetValueOrDefault(id);
+        if (branches.Ids is not null) (total, byBranch) = Trim(product, byBranch, branches);
         return ToResponse(product, total, byBranch);
     }
 
-    public async Task<List<ProductResponse>> GetManyAsync(List<Guid>? ids, CancellationToken ct = default)
+    public Task<List<ProductResponse>> GetManyAsync(List<Guid>? ids, CancellationToken ct = default) =>
+        GetManyAsync(ids, BranchFilter.Unrestricted, ct);
+
+    public async Task<List<ProductResponse>> GetManyAsync(List<Guid>? ids, BranchFilter branches, CancellationToken ct = default)
     {
         if (ids is null || ids.Count == 0) return new List<ProductResponse>();
         List<Product> products = await WithDetails().AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync(ct);
         if (products.Count != ids.Count) throw new BadRequestException("Uno o más productos no fueron encontrados");
         var totals = await _kardex.GetStockForProductsAsync(ids, null, ct);
         var byBranch = await _kardex.GetAggregatedBranchStockAsync(ids, ct);
-        return products.Select(p => ToResponse(p, totals.GetValueOrDefault(p.Id), byBranch.GetValueOrDefault(p.Id))).ToList();
+        return products.Select(p =>
+        {
+            decimal total = totals.GetValueOrDefault(p.Id);
+            var stock = byBranch.GetValueOrDefault(p.Id);
+            if (branches.Ids is not null) (total, stock) = Trim(p, stock, branches);
+            return ToResponse(p, total, stock);
+        }).ToList();
+    }
+
+    /// <summary>Deja solo las sucursales del filtro: sus vínculos y su existencia (el total pasa a ser la suma de esas sucursales).</summary>
+    private static (decimal Total, Dictionary<Guid, decimal> ByBranch) Trim(Product product,
+        IReadOnlyDictionary<Guid, decimal>? byBranch, BranchFilter branches)
+    {
+        foreach (ProductBranch link in product.BranchStocks.Where(l => !branches.Includes(l.BranchId)).ToList())
+            product.BranchStocks.Remove(link);
+        Dictionary<Guid, decimal> kept = (byBranch ?? new Dictionary<Guid, decimal>())
+            .Where(e => branches.Includes(e.Key)).ToDictionary(e => e.Key, e => e.Value);
+        return (kept.Values.Sum(), kept);
     }
 
     public async Task<PaginatedResponse<ProductSummaryResponse>> ListAsync(ProductListFilter f, CancellationToken ct = default)

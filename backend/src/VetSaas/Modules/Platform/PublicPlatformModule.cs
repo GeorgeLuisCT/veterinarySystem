@@ -206,7 +206,7 @@ public sealed class PublicPlatformService : IPublicPlatformService
 /// </summary>
 public static class PublicPlatformEndpoints
 {
-    public static void MapPublicPlatformEndpoints(this WebApplication app)
+    public static void MapPublicPlatformEndpoints(this IEndpointRouteBuilder app)
     {
         RouteGroupBuilder plans = app.MapGroup("/api/public/plans").WithTags("PublicPlatform");
 

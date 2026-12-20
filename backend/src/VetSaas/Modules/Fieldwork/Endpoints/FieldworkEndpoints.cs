@@ -8,7 +8,7 @@ namespace VetSaas.Modules.Fieldwork.Endpoints;
 /// <summary>Trabajo de campo. Acceso por AccessRules (/api/fieldwork/**, /api/farms/**, /api/geo-zones/**: ADMIN, MANAGER, VETERINARIAN).</summary>
 public static class FieldworkEndpoints
 {
-    public static void MapFieldworkEndpoints(this WebApplication app)
+    public static void MapFieldworkEndpoints(this IEndpointRouteBuilder app)
     {
         // ---- Zonas ----
         var zones = app.MapGroup("/api/geo-zones").WithTags("Fieldwork");

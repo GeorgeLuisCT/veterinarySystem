@@ -9,7 +9,7 @@ namespace VetSaas.Modules.Inventory.Endpoints;
 
 public static class InventoryEndpoints
 {
-    public static void MapInventoryEndpoints(this WebApplication app)
+    public static void MapInventoryEndpoints(this IEndpointRouteBuilder app)
     {
         // ---- Categorías ----
         var categories = app.MapGroup("/api/products/categories").WithTags("Inventory");
@@ -43,10 +43,12 @@ public static class InventoryEndpoints
             return Results.Ok(await s.CreateAsync(request, ct));
         }).Validate<ProductCreateRequest>();
 
-        products.MapGet("/get", async (Guid id, IProductService s, CancellationToken ct) => Results.Ok(await s.GetAsync(id, ct)));
+        // Existencias solo de las sucursales del usuario (un producto que no está en ninguna de ellas responde 404: BranchRecords).
+        products.MapGet("/get", async (Guid id, IProductService s, IBranchScope scope, CancellationToken ct) =>
+            Results.Ok(await s.GetAsync(id, await scope.ReferenceAsync(null, ct), ct)));
 
-        products.MapPost("/by-ids", async (List<Guid> ids, IProductService s, CancellationToken ct) =>
-            Results.Ok(await s.GetManyAsync(ids, ct)));
+        products.MapPost("/by-ids", async (List<Guid> ids, IProductService s, IBranchScope scope, CancellationToken ct) =>
+            Results.Ok(await s.GetManyAsync(ids, await scope.ReferenceAsync(null, ct), ct)));
 
         products.MapGet("/", async (IProductService s, IBranchScope scope, CancellationToken ct, int page = 0, int size = 10, string? q = null,
                 Guid? categoryId = null, Guid? branchId = null, bool? active = null, string? presentation = null,

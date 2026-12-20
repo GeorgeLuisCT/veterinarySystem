@@ -188,7 +188,7 @@ public static class CatalogEndpoints
     }
 
     /// <summary>Lectura: cualquier usuario con sesión. Edición: ADMIN y MANAGER.</summary>
-    public static void MapCatalogEndpoints(this WebApplication app)
+    public static void MapCatalogEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/catalogs").WithTags("Catalogs");
         g.MapGet("/", async (ICatalogService s, CancellationToken ct) => Results.Ok(await s.ListCatalogsAsync(ct)));

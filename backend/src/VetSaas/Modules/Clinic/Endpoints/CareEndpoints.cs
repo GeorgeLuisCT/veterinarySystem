@@ -8,7 +8,7 @@ namespace VetSaas.Modules.Clinic.Endpoints;
 
 public static class CareEndpoints
 {
-    public static void MapClinicCareEndpoints(this WebApplication app)
+    public static void MapClinicCareEndpoints(this IEndpointRouteBuilder app)
     {
         // ---- Citas ----
         var appointments = app.MapGroup("/api/appointments").WithTags("Appointments");

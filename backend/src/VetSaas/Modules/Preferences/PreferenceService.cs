@@ -231,10 +231,10 @@ public static class PreferencesEndpoints
     /// /api/preferences/me (cada persona) · /api/preferences/effective (todo resuelto para la app) ·
     /// /api/preferences/company (ADMIN) · /api/branches/{id}/preferences (ADMIN, MANAGER).
     /// </summary>
-    public static void MapPreferencesEndpoints(this WebApplication app)
+    public static void MapPreferencesEndpoints(this IEndpointRouteBuilder app)
     {
         // Valida el catálogo al arrancar: una preferencia mal declarada impide levantar la API.
-        _ = app.Services.GetRequiredService<PreferenceRegistry>();
+        _ = app.ServiceProvider.GetRequiredService<PreferenceRegistry>();
 
         var me = app.MapGroup("/api/preferences/me").WithTags("Preferences");
         me.MapGet("/", async (IPreferenceService s, CancellationToken ct) => Results.Ok(await s.ListAsync(PreferenceOwner.User, null, ct)));
