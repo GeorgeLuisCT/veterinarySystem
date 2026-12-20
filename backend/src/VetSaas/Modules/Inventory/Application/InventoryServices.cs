@@ -272,6 +272,9 @@ public sealed class InventoryMovementService : IInventoryMovementService
         {
             if (request.SourceBranchId == request.TargetBranchId)
                 throw new BadRequestException("La sucursal de origen y destino no pueden ser la misma.");
+            // El destino puede ser cualquier sucursal de la clínica (no hace falta que sea del usuario), pero debe existir.
+            if (!await _db.Branches.AnyAsync(b => b.Id == request.TargetBranchId, ct))
+                throw new NotFoundException("Sucursal de destino no encontrada");
             var movement = new InventoryMovement
             {
                 Type = InventoryMovementType.TRANSFER,

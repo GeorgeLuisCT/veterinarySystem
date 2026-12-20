@@ -127,11 +127,11 @@ public static class InventoryEndpoints
             return Results.Ok(await s.CreatePurchaseAsync(request, user.RequireEmployeeId(), ct));
         }).Validate<PurchaseCreateRequest>();
 
-        // Origen y destino deben ser sucursales del usuario (regla única de alcance; el administrador las tiene todas).
+        // El origen debe ser una sucursal del usuario; el destino, cualquier sucursal de la clínica (el servicio comprueba que exista).
         movements.MapPost("/transfer", async (TransferCreateRequest request, ICurrentUser user, IBranchScope scope,
             IInventoryMovementService s, CancellationToken ct) =>
         {
-            await scope.EnsureAsync([request.SourceBranchId, request.TargetBranchId], ct);
+            await scope.EnsureAsync(request.SourceBranchId, ct);
             return Results.Ok(await s.CreateTransferAsync(request, user.RequireEmployeeId(), ct));
         }).Validate<TransferCreateRequest>();
 
