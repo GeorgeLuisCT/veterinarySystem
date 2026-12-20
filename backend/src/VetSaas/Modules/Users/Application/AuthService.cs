@@ -240,14 +240,20 @@ public sealed class AuthService : IAuthService
             ?? throw new UnauthorizedException();
         EnsureUserAndCompanyAllowed(user, tenant);
 
-        // Solo se puede operar en sucursales activas asignadas al empleado del usuario.
-        if (request.BranchId is not { } branchId || ActiveBranches(user).All(b => b.Id != branchId))
-            throw new ForbiddenException("No tienes acceso a la sucursal seleccionada");
+        // Solo se puede operar en sucursales activas asignadas al empleado del usuario. Sin sucursal (o el UUID nulo) es la vista
+        // «Todas las sucursales»: la misma sesión que tiene quien entra con varias antes de elegir; exige tener más de una.
+        List<BranchResponse> active = ActiveBranches(user);
+        Guid? branchId = Ids.Has(request.BranchId) ? request.BranchId : null;
+        if (branchId is null ? active.Count < 2 : active.All(b => b.Id != branchId))
+            throw new ForbiddenException(branchId is null
+                ? "La vista de todas las sucursales requiere acceso a más de una sucursal"
+                : "No tienes acceso a la sucursal seleccionada");
 
         RefreshToken current = await RotateAsync(request.RefreshToken, userId, ct);
         RefreshToken next = NewRefreshToken(userId, current.FamilyId, branchId, out string rawRefresh);
         _db.RefreshTokens.Add(next);
-        _audit.Stage(AuditEvents.BranchSelected, "user", userId.ToString(), $"{user.Email} cambió a la sucursal #{branchId}",
+        _audit.Stage(AuditEvents.BranchSelected, "user", userId.ToString(),
+            branchId is { } id ? $"{user.Email} cambió a la sucursal #{id}" : $"{user.Email} pasó a ver todas las sucursales",
             branchId: branchId);
         await _db.SaveChangesAsync(ct);
 

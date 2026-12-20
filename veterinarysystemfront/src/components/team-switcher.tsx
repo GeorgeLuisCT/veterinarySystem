@@ -22,6 +22,9 @@ import { useUser } from "@/context/user-context";
 import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import { selectBranch } from "@/app/[empresa]/dashboard/branche/services/select-branch";
 import { hasAny, PERM } from "@/config/permissions";
+import { canOfferAllBranches, supportsAllBranches } from "@/config/consolidated-views";
+import { usePathname } from "@/lib/navigation";
+import { toast } from "sonner";
 
 export function TeamSwitcher({
 }: {
@@ -34,14 +37,39 @@ export function TeamSwitcher({
   const { isMobile } = useSidebar();
   const { userInfo, setUserInfo } = useUser();
 
+  const pathname = usePathname();
   const selectedBranch = userInfo?.selectedBranch;
+  const inAllBranches = !!selectedBranch && !hasId(selectedBranch.id);
+  const revertedFor = React.useRef<string | null>(null);
+
+  // Antes: administrador o gerente. Son los roles semilla con «preferencias de la sucursal» (gestionan sedes).
+  // Ahora además: más de una sucursal y una pantalla cuyo backend admite el consolidado (config/consolidated-views).
+  const canViewAllBranches = canOfferAllBranches({
+    allowedByPermission: hasAny(userInfo?.permissions, [PERM.settingsBranch, PERM.branchesManage]),
+    branchCount: userInfo?.branches?.length ?? 0,
+    pathname,
+  });
+
+  // Si se llega a una pantalla que exige sucursal estando en «Todas las sucursales», se vuelve a la primera sede.
+  React.useEffect(() => {
+    if (!inAllBranches || !userInfo || supportsAllBranches(pathname)) return;
+    const first = userInfo.branches?.[0];
+    if (!first || revertedFor.current === pathname) return;
+    revertedFor.current = pathname;
+    void (async () => {
+      try {
+        await selectBranch(first.id);
+        setUserInfo({ ...userInfo, selectedBranch: first });
+        toast.info(`Esta pantalla trabaja con una sucursal: se cambió a ${first.name}.`);
+      } catch (error) {
+        console.error("Error al volver a una sucursal:", error);
+      }
+    })();
+  }, [inAllBranches, pathname, userInfo, setUserInfo]);
 
   if (!selectedBranch) {
     return null;
   }
-
-  // Antes: administrador o gerente. Son los roles semilla con «preferencias de la sucursal» (gestionan sedes).
-  const canViewAllBranches = hasAny(userInfo?.permissions, [PERM.settingsBranch, PERM.branchesManage]);
 
   const handleSelectBranch = async (branch: BranchResponse) => {
     try {
