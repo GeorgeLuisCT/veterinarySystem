@@ -6,7 +6,7 @@ inventario, trabajo de campo), SaaS multi-tenant. Peruano: soles, IGV, RUC.
 ## Estructura
 
 - `backend/` — API .NET 10 (`src/VetSaas`) y pruebas (`src/VetSaas.Tests`).
-- `veterinarysystemfront/` — app de las clínicas (Next.js 15, puerto 3100 en local): `/<clínica>/login`, `/<clínica>/dashboard`.
+- `veterinarysystemfront/` — app de las clínicas (Next.js 15.5 + React 19, puerto 3100 en local): `/<clínica>/login`, `/<clínica>/dashboard`.
 - `vet-admin/` — panel del superadministrador (Next.js, 3102).
 - `vet-public/` — web comercial y registro de clínicas (Next.js, 3101).
 - `docs/` — ADR (`docs/adr/`), `autenticacion.md`, `autorizacion.md`, `trazabilidad.md`, `zona-horaria.md`, `correo.md`, `catalogos.md`,
@@ -52,7 +52,7 @@ cd backend
 - Base local de desarrollo: contenedor `vet_pg_dev` (puerto 5544, `vet/vet`, base `vet_dev`); `appsettings.Development.json` apunta ahí.
   Con la base vacía, al arrancar se crean el superadmin `super@vet.local` / `superadmin-dev-1234` (pide 2FA la primera vez) y la clínica
   `coryvet` con su admin `admin@coryvet.local` / `coryvet-dev-1234` (`Tenancy:BootstrapTenant`).
-- Frontends: `npm run lint` y `npm run build` en cada carpeta. En local la app usa `NEXT_PUBLIC_API_URL`/`INTERNAL_API_URL` hacia el
+- Frontends (Next 15.5, React 19, ESLint 9 con `eslint.config.mjs`): `npm run lint` (= `eslint .`) y `npm run build` en cada carpeta; la app de las clínicas además `npm test` (vitest, `src/**/*.test.ts`). En local la app usa `NEXT_PUBLIC_API_URL`/`INTERNAL_API_URL` hacia el
   backend (8085 en desarrollo).
 - Todo junto: `docker compose up -d --build` (ver `README.md` para las variables). Nginx no expone `/api/auth/*` ni
   `/api/platform/*` al navegador: solo el BFF de Next los llama por la red interna.
@@ -65,6 +65,8 @@ cd backend
   = orden de creación); EF los asigna solo a toda PK `Guid` (`UuidV7Keys`) y un `INSERT` a mano debe pasar el id. Rutas con
   `{id:guid}`; un id mal formado responde 400 `BAD_INPUT` con el campo, uno inexistente 404. «Sin id» es `null` (`Ids.Has`), nunca
   `0`; «Todas las sucursales» es `Guid.Empty`. En el frontend los ids son `string` (`lib/ids.ts`): prohibido `Number(id)`/`parseInt`.
+- **«Hoy»/«ahora» en el frontend: solo `src/lib/dates.ts`** (zona de la sucursal). Prohibido `new Date().toISOString().slice(...)` y `new Date()` como «hoy»; ver `docs/zona-horaria.md`.
+- **«Todas las sucursales»**: el selector la ofrece solo con más de una sucursal y en las rutas de `config/consolidated-views.ts` (listados cuyo backend acepta «sin sucursal»); en otras pantallas la sucursal es obligatoria.
 - **Instantes en `timestamptz` UTC** y fechas de calendario en `date` (ADR 0003 §5). La API responde los instantes con `Z`; un valor
   recibido sin zona se toma como hora de pared de la sucursal de la sesión. Filtros por día con `IBranchClock.DayStartUtc`, SQL de
   reportes que agrupa por día con `ReportSql.Day(...)`. Ver `docs/zona-horaria.md`.

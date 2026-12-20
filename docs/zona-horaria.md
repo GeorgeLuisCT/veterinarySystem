@@ -48,13 +48,14 @@ y `CURRENT_DATE`/`now()` de SQL en lógica de negocio.
   `DayOf(instante, sucursal)` y `ToLocal(...)` llevan un instante a día/hora de la sucursal (mensajes, historia clínica).
 - **Reportes** (SQL a mano): agrupan por día con `ReportSql.Day("col")` = `DATE(col AT TIME ZONE @reportTz)`, con la zona de la
   sucursal de la sesión (o la por defecto si la sesión ve todas las sucursales).
-- Límite conocido: una cita pedida desde el portal público para una sede en otra zona se interpreta en `App:TimeZone`.
+- **Portal público** (`POST /api/public/appointments/request`): `preferredDateTime` llega como texto y el servicio lo interpreta en la zona de la **sede elegida** (`Instants.ParseToUtc` con `IBranchClock.ToUtc(hora, sede)`), no en la de Lima; con `Z` u offset se respeta el instante. «No sea pasada» se comprueba con esa misma zona.
 
 ## Frontend
 
 - `services/api.tsx` pasa cada instante con zona de la respuesta a **hora de pared de la sucursal de la sesión**, sin zona
   (`lib/instants.ts`; la zona la fija `UserProvider` con `selectedBranch.timeZone`). El resto del código trabaja como antes: muestra la
   hora tal cual y envía la hora de pared sin zona, que el backend interpreta en esa misma sucursal. Las fechas `YYYY-MM-DD` no se tocan.
+- **Una sola utilidad de fechas**: `src/lib/dates.ts` (`wallNow`, `todayKey`, `zonedNow`, `lastDaysRange`, `dayKey`, `wallDateTime`, `toWallSeconds`). Prohibido `new Date().toISOString().slice(...)`, `new Date()` como «hoy» y `toISOString()` para elegir un día: dan el día en UTC o el del navegador (a las 22:00 en Lima ya es mañana en UTC). Un `Date` «de pared» tiene como campos locales los de la sucursal, así que sirve para date-fns y los calendarios. Los reportes envían días (`YYYY-MM-DD`), no instantes. Pruebas: `src/lib/dates.test.ts` (`npm test`), con el borde de medianoche.
 - `vet-admin` (plataforma, sin sucursal) muestra los instantes en `America/Lima` y las fechas de calendario tal cual.
 
 ## Pruebas

@@ -8,7 +8,7 @@ Business tables have no `tenant_id` column. See [docs/adr/0001-multiempresa-por-
 ## 🚀 Technology Stack
 
 ### 💻 Frontend (Client)
-- **Framework**: [Next.js 15](https://nextjs.org/) (React)
+- **Framework**: [Next.js 15.5](https://nextjs.org/) (React 19)
 - **Language**: TypeScript
 - **Styling**: [Tailwind CSS 4](https://tailwindcss.com/)
 - **UI Components**: [Radix UI](https://www.radix-ui.com/) (Headless), [Lucide React](https://lucide.dev/) (Icons)
@@ -158,7 +158,7 @@ curl http://backend:8080/api/platform/tenants -H "Authorization: Bearer $TOKEN" 
 - "Today" is computed in each branch's time zone (`IBranchClock`, default `America/Lima`, **Settings → Branches**). See [docs/zona-horaria.md](docs/zona-horaria.md).
 
 ### Continuous integration
-`.github/workflows/ci.yml` runs on every push and pull request: backend build + tests against a real PostgreSQL service, and `npm ci`, `npm run lint`, `npm run build` for `veterinarysystemfront`, `vet-admin` and `vet-public`.
+`.github/workflows/ci.yml` runs on every push and pull request: backend build + tests against a real PostgreSQL service, and `npm ci`, `npm run lint` (ESLint 9, flat config), `npm run build` (and `npm test` for `veterinarysystemfront`) for `veterinarysystemfront`, `vet-admin` and `vet-public`.
 
 ### Backend development
 .NET 10 runs in Docker (`backend/build.sh` wraps the SDK image):

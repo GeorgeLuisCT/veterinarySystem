@@ -35,7 +35,7 @@ Implementa el ADR 0003 §1, §2 y §4 (`docs/adr/0003-estandar-comun-de-los-saas
 | `POST refresh` | `{refreshToken}` | Rota el refresh |
 | `POST logout` | `{refreshToken}` | Revoca el refresh (idempotente) |
 | `GET me` | | Datos del usuario y la clínica |
-| `POST select-branch` | `{branchId, refreshToken}` | Prohibido en sesión de soporte |
+| `POST select-branch` | `{branchId, refreshToken}` | Prohibido en sesión de soporte. `branchId` nulo o el UUID nulo = «Todas las sucursales» (sesión sin sucursal): solo con más de una sucursal activa, si no 403. La app lo ofrece solo en las pantallas de `config/consolidated-views.ts` |
 | `POST change-password` | `{currentPassword, newPassword, refreshToken?}` | Conserva la familia del refresh dado y revoca las demás; contraseña actual mal → 400 en `currentPassword` |
 | `POST forgot-password` | `{email}` | **Siempre 200** con el mismo mensaje |
 | `POST reset-password` | `{token, newPassword}` | Token inválido, usado o vencido → `401 TOKEN_INVALID`; revoca todos los refresh |
