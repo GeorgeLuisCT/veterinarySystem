@@ -34,6 +34,10 @@ inventario, trabajo de campo), SaaS multi-tenant. Peruano: soles, IGV, RUC.
   `EnsureAsync`; filtrar con `InBranches`). Una sucursal ajena responde 403 `FORBIDDEN`; «Todas» solo con más de una sucursal y
   `settings.branch`/`branches.manage`, y devuelve solo las del usuario; el administrador (`branches.manage`) abarca toda la clínica.
   La API no arranca si un endpoint recibe una sucursal sin pedir `IBranchScope` (`BranchScopeGuard`). Ver `docs/autorizacion.md`.
+- **Un registro por id (o referenciado en el cuerpo) de otra sede responde 404**, igual que si no existiera: lo aplica solo
+  `BranchRecordFilter` con el mapa `BranchRecords`. **Id nuevo en una ruta, en `?id=` o como `…Id` de un cuerpo → clasificarlo en
+  `BranchRecords`** (registro de una sucursal o de toda la clínica, con motivo); si no, la API no arranca (`BranchRecordGuard`).
+  Traslados: origen del usuario, destino cualquier sede de la clínica.
 - **Operación que mueva dinero, cambie accesos (usuarios, roles, contraseñas, correo de acceso) o datos de clientes/pacientes →
   evento de auditoría** con `IAuditLog.Stage` antes del `SaveChanges` (misma transacción), código del catálogo `AuditEvents`.
   `audit_logs` es solo de anexado (trigger). Ver `docs/trazabilidad.md`.

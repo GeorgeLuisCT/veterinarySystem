@@ -11,8 +11,8 @@ ADR 0003 §6. Quién puede hacer qué en la API de la veterinaria, y cómo se re
 | Roles de la clínica | tabla `roles` de cada schema (`code`, `name`, `description`, `is_system`, `permissions text[]`) | Editables desde **Configuración → Roles y permisos**. Los propios tienen código `ROLE_X_<NOMBRE>`. |
 | Mapa de endpoints | `Security/EndpointAccessMap.cs` | Cada ruta `"MÉTODO /patrón"` es `Public`, `Platform`, `Authenticated` o `Need(permiso…)` (basta uno). |
 | Filtro común | `Security/EndpointAccessGuard.cs` (`Enforce`, llamado desde `TenantMiddleware`) | Aplica el mapa a cada petición: 401 sin sesión, 403 `FORBIDDEN` sin el permiso, 403 a un token de plataforma en rutas de clínica. |
-| Alcance por sucursal | `Security/BranchScope.cs` (`IBranchScope`, `BranchFilter`, `InBranches`) | Sobre qué sucursales puede leer o escribir el usuario de la sesión (ver «Alcance por sucursal»). |
-| Verificación de arranque | `EndpointAccessGuard.Verify`, `FeatureGateGuard.Verify` y `BranchScopeGuard.Verify` (al final de `Program.cs`) | **La API no arranca** si una ruta no está en el mapa, si el mapa nombra una ruta que no existe, si usa un permiso que no está en el catálogo o si una ruta de plataforma no tiene política. Igual con `FeatureGateMap` (módulos del plan) y con un endpoint que reciba una sucursal sin pasar por `IBranchScope`. |
+| Alcance por sucursal | `Security/BranchScope.cs` (`IBranchScope`, `BranchFilter`, `InBranches`) y `Security/BranchRecords.cs` (registros por id) | Sobre qué sucursales puede leer o escribir el usuario de la sesión, y qué registros puede abrir por id (ver «Alcance por sucursal»). |
+| Verificación de arranque | `EndpointAccessGuard.Verify`, `FeatureGateGuard.Verify`, `BranchScopeGuard.Verify` y `BranchRecordGuard.Verify` (al final de `Program.cs`) | **La API no arranca** si una ruta no está en el mapa, si el mapa nombra una ruta que no existe, si usa un permiso que no está en el catálogo o si una ruta de plataforma no tiene política. Igual con `FeatureGateMap` (módulos del plan), con un endpoint que reciba una sucursal sin pasar por `IBranchScope` y con un id (de ruta, query o cuerpo) sin clasificar en `BranchRecords`. |
 
 ## Permisos efectivos
 
@@ -62,7 +62,7 @@ Métodos (cada endpoint usa uno según lo que hace):
 | `FilterAsync(branchId)` | listados y operaciones de datos de una sucursal (ventas, caja, agenda, atenciones, hospitalización, cirugía, laboratorio, peluquería, inventario, kardex, personal, usuarios, reportes) | la de la sesión; «Todas» con la regla de arriba |
 | `ReferenceAsync(branchId)` | catálogos de referencia para elegir (laboratorios, quirófanos, servicios y productos en buscadores, selector de personal) y el registro de actividad | todas las del usuario, sin exigir el permiso del consolidado (nunca salen de sus sedes) |
 | `RequireAsync(branchId)` | una sola sucursal obligatoria (caja activa, preferencias de una sucursal, personal por rol) | la de la sesión; sin sesión, 400 |
-| `EnsureAsync(ids)` | cuerpos que traen una o varias sucursales (crear venta, abrir caja, compras, traslados —origen **y** destino—, ajustes, citas, recepción, jaulas, empleados y productos con sus sucursales, activación de servicios, vehículos) | — |
+| `EnsureAsync(ids)` | cuerpos que traen una o varias sucursales (crear venta, abrir caja, compras, traslados —solo el origen, ver abajo—, ajustes, citas, recepción, jaulas, empleados y productos con sus sucursales, activación de servicios, vehículos) | — |
 
 El resultado es un `BranchFilter`; los servicios filtran con `query.InBranches(filtro, x => x.BranchId)` (para «Todas» restringida
 filtra por la lista de sucursales del usuario). Las operaciones «en todas las sucursales» (desactivar/restaurar un empleado o un
@@ -76,9 +76,45 @@ el alcance lo aplica el servicio, declararlo con su motivo en `BranchScopeGuard.
 usuario y quedan fuera. `BranchScopeTests` recorre todos los endpoints con sucursal por ruta o query: con la sede propia no da 403 y con
 una ajena sí.
 
-Fuera de este alcance (pendiente): los endpoints que trabajan sobre **un registro por id** (`GET /api/sales/{id}`, cerrar una caja,
-editar una jaula, crear una hospitalización con una jaula o una solicitud con un laboratorio…) no comparan aún la sucursal del registro
-con la del usuario.
+### Registros por id y referencias del cuerpo
+
+Todo endpoint que trabaja sobre **un registro por id** (ventas, cajas, jaulas, hospitalizaciones, citas, atenciones, atenciones
+clínicas, solicitudes de laboratorio, peluquería, órdenes e informes quirúrgicos, movimientos de inventario, empleados, usuarios)
+compara la sucursal del registro con las del usuario. Si no es suya responde **404 `NOT_FOUND`**, igual que si no existiera (no 403,
+para no revelar que el registro existe en otra sede). Lo mismo con las **referencias del cuerpo** a un registro de una sucursal:
+jaula, laboratorio, quirófano, atención, atención clínica, cita, orden quirúrgica, caja, venta u hospitalización de otra sede → 404.
+
+- **Un solo mapa**: `BranchRecords` (`Shared/Infrastructure/Security/BranchRecords.cs`). Cada tipo de registro dice cómo leer su
+  sucursal (la hospitalización por su jaula, la solicitud de laboratorio por su laboratorio, la orden quirúrgica por su quirófano o, si
+  no tiene, por la atención que la originó, el movimiento de inventario por su origen **o** su destino, el empleado por sus sedes
+  activas, el usuario por las de su empleado). `Routes` asocia cada ruta con id a su tipo (gana el prefijo más largo; un id hijo,
+  como `/api/sales/{id}/details/{detailId}`, queda cubierto por el padre y el servicio comprueba que le pertenezca) y `References`
+  las propiedades del cuerpo (`CageId`, `LaboratoryId`, `OperatingRoomId`, `AttentionId`, …).
+- **Se aplica solo**: `BranchRecordFilter` es un filtro común a todos los endpoints de los módulos (`MapModules` los cuelga de un
+  grupo sin prefijo) y va **antes** de la validación del cuerpo, así que la respuesta para un registro ajeno es siempre la misma.
+  Llama a `IBranchScope.EnsureRecordAsync`. Un registro sin sucursal (o inexistente) pasa y el servicio responde como siempre; el
+  administrador (`branches.manage`) abarca toda la clínica. Rutas públicas y de plataforma quedan fuera.
+- **De toda la clínica** (no se comprueban, con su motivo en `ClinicWideRoutes`/`ClinicWideReferences`): clientes, pacientes y su
+  historia, recordatorios, proveedores, cuentas por pagar y de tesorería, catálogos, roles, planes, plantillas, exámenes y servicios
+  (su activación por sede sí pasa por `IBranchScope`), trabajo de campo, personal citado en un cuerpo (vendedor, veterinario…) y el
+  **catálogo de productos**: un producto se vincula a todas las sedes (activo o no en cada una), así que su detalle no responde 404,
+  pero `GET /api/products/get` y `POST /api/products/by-ids` muestran **solo las existencias de las sedes del usuario**. Desactivar o
+  activar un empleado en una sede es una acción por sede (la sucursal pasa por `IBranchScope`, 403).
+- **Imposible olvidarlo**: `BranchRecordGuard.Verify` **impide arrancar la API** si un id de ruta, el `id` de la query o una
+  propiedad `…Id` de un cuerpo no está clasificado (registro de una sucursal o de toda la clínica). Al agregar un endpoint o un campo
+  con un id nuevo: clasificarlo en `BranchRecords`.
+- Pruebas (`BranchRecordTests.cs`, PostgreSQL real): recorre todas las rutas con id de los tipos creados en otra sede (404 en cada
+  una, también al escribir, y nada cambia), registro propio con dos sedes, referencias del cuerpo, traslados, la verificación de
+  arranque y que la consulta de sucursal de cada tipo se traduce a SQL.
+
+### Traslados de inventario
+
+Decisión de negocio (orquestador, por delegación del Responsable): el **origen** debe ser una sede del usuario (`EnsureAsync`, 403);
+el **destino** puede ser **cualquier sucursal de la clínica** (debe existir: si no, 404 «Sucursal de destino no encontrada»; las
+sucursales no tienen estado activo/inactivo, así que toda sucursal existente cuenta). El traslado se aplica en el acto (salida en el
+origen y entrada en el destino en la misma transacción): **no hay paso de recepción** que hoy exija la sede de destino. El movimiento
+lo ven por id los usuarios del origen y del destino; los de otra sede reciben 404. Si se agrega una recepción en destino, debe exigir
+que el usuario tenga esa sede (`IBranchScope.EnsureAsync(destino)`).
 
 ## Diferencias deliberadas con las reglas por rol anteriores
 
