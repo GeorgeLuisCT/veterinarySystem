@@ -35,8 +35,44 @@ public sealed partial class BranchScopeTests
         return new Setup(admin, branches[0], branches[1], branches[2]);
     }
 
-    /// <summary>Crea empleado + usuario con el rol y las sucursales dadas; devuelve el token (ya con sucursal si tiene una sola).</summary>
+    // La prueba gratis admite 20 usuarios activos en la clínica compartida por todas las pruebas: un usuario por rol y sedes.
+    private static readonly Dictionary<string, string> Users = new();
+    private static readonly SemaphoreSlim UsersLock = new(1, 1);
+    private static string? _almostAllRole;
+
+    /// <summary>
+    /// Usuario con el rol y las sucursales dadas (se crea una sola vez por combinación; sus datos no se modifican en las pruebas);
+    /// devuelve el token (ya con sucursal si tiene una sola).
+    /// </summary>
     private async Task<string> UserAsync(string admin, string role, params Guid[] branchIds)
+    {
+        string key = role + "|" + string.Join(",", branchIds.Order());
+        await UsersLock.WaitAsync();
+        try
+        {
+            if (!Users.TryGetValue(key, out string? token)) Users[key] = token = await NewUserAsync(admin, role, branchIds);
+            return token;
+        }
+        finally
+        {
+            UsersLock.Release();
+        }
+    }
+
+    /// <summary>Rol con todos los permisos salvo administrar sucursales (uno para toda la corrida).</summary>
+    private async Task<string> AlmostAllRoleAsync(string admin)
+    {
+        if (_almostAllRole is not null) return _almostAllRole;
+        var (created, role) = await _api.PostAsync("/api/roles", new
+        {
+            name = "Casi todo " + Guid.NewGuid().ToString("N")[..6],
+            permissions = Permissions.All.Select(p => p.Code).Where(c => c != Permissions.BranchesManage).ToArray(),
+        }, bearer: admin);
+        Assert.True(created.StatusCode == HttpStatusCode.OK, role.ToString());
+        return _almostAllRole = role.GetProperty("code").GetString()!;
+    }
+
+    private async Task<string> NewUserAsync(string admin, string role, Guid[] branchIds)
     {
         string suffix = Guid.NewGuid().ToString("N")[..8];
         string email = $"s{suffix}@clinica-a.pe";
@@ -182,13 +218,7 @@ public sealed partial class BranchScopeTests
     public async Task Cada_endpoint_con_sucursal_por_parametro_rechaza_una_sede_ajena()
     {
         Setup s = await SetupAsync();
-        var (created, role) = await _api.PostAsync("/api/roles", new
-        {
-            name = "Casi todo " + Guid.NewGuid().ToString("N")[..6],
-            permissions = Permissions.All.Select(p => p.Code).Where(c => c != Permissions.BranchesManage).ToArray(),
-        }, bearer: s.Admin);
-        Assert.True(created.StatusCode == HttpStatusCode.OK, role.ToString());
-        string token = await UserAsync(s.Admin, role.GetProperty("code").GetString()!, s.A);
+        string token = await UserAsync(s.Admin, await AlmostAllRoleAsync(s.Admin), s.A);
 
         IEnumerable<Endpoint> endpoints = _api.Services.GetRequiredService<EndpointDataSource>().Endpoints;
         IReadOnlyDictionary<string, IReadOnlyList<string>> carriers = BranchScopeGuard.BranchCarriers(endpoints);

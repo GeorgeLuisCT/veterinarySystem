@@ -64,11 +64,8 @@ namespace VetSaas.Tests
             var (clinicalCreated, clinicalBody) = await _api.PostAsync("/api/clinical-attentions", new { attentionId = attention }, bearer: admin);
             Assert.True(clinicalCreated.IsSuccessStatusCode, clinicalBody.ToString());
             Guid clinical = clinicalBody.GetProperty("clinicalAttentionId").GetGuid();
-            // El alta de hospitalización responde con la jaula: el id de la hospitalización se lee de la base.
-            await CreateAsync(admin, "/api/hospitalizations",
+            Guid hospitalization = await CreateAsync(admin, "/api/hospitalizations",
                 new { animalId = animal, cageId = cage, clinicalServiceId = service, admissionTiming = "NONE", admissionNotes = "Observación" });
-            Guid hospitalization = (Guid)(await _api.ScalarAsync(
-                $"SELECT id FROM {ApiFixture.TenantSchema}.hospitalizations WHERE cage_id = @cage", ("cage", cage)))!;
             Guid appointment = await CreateAsync(admin, "/api/appointments/clinical", new
             {
                 animalId = animal, branchId = branch, clinicalServiceId = service, veterinarianId = employee,
@@ -105,13 +102,7 @@ namespace VetSaas.Tests
         {
             Setup s = await SetupAsync();
             Records foreign = await RecordsAsync(s.Admin, s.B);
-            var (created, role) = await _api.PostAsync("/api/roles", new
-            {
-                name = "Casi todo " + Guid.NewGuid().ToString("N")[..6],
-                permissions = Permissions.All.Select(p => p.Code).Where(c => c != Permissions.BranchesManage).ToArray(),
-            }, bearer: s.Admin);
-            Assert.True(created.StatusCode == HttpStatusCode.OK, role.ToString());
-            string token = await UserAsync(s.Admin, role.GetProperty("code").GetString()!, s.A);
+            string token = await UserAsync(s.Admin, await AlmostAllRoleAsync(s.Admin), s.A);
 
             var ids = new Dictionary<BranchRecordKind, Guid>
             {
@@ -287,6 +278,95 @@ namespace VetSaas.Tests
         private static void SinClasificar(Guid id) { }
 
         private static void ConCuerpo(VetSaas.Modules.Testing.KennelBody body) { }
+
+        private async Task<List<Guid>> EmployeeIdsAsync(string token, string query)
+        {
+            var (status, page) = await SendAsync(HttpMethod.Get, "/api/employees?size=500&" + query, token);
+            Assert.True(status == HttpStatusCode.OK, page.ToString());
+            return page.GetProperty("content").EnumerateArray().Select(e => e.GetProperty("id").GetGuid()).ToList();
+        }
+
+        private async Task<bool> ActiveInAsync(Guid employee, Guid branch) =>
+            await _api.ScalarAsync($"SELECT active FROM {ApiFixture.TenantSchema}.employee_branch WHERE employee_id = @e AND branch_id = @b",
+                ("e", employee), ("b", branch)) is true;
+
+        /// <summary>
+        /// Decisión del orquestador: activar o restaurar a un empleado en una sede exige que ya sea de alguna sede del usuario (o
+        /// <c>branches.manage</c>); quien no está activo en ninguna sede del usuario no aparece en sus listas, ni entre los inactivos.
+        /// </summary>
+        [Fact]
+        public async Task Un_gerente_no_activa_en_su_sede_a_un_empleado_de_otra_sede()
+        {
+            Setup s = await SetupAsync();
+            Guid onlyC = await EmployeeAsync(s.Admin, s.C);
+            Guid inA = await EmployeeAsync(s.Admin, s.A);
+            string single = await UserAsync(s.Admin, SystemRoles.Manager, s.A);
+            string both = await UserAsync(s.Admin, SystemRoles.Manager, s.A, s.B);
+
+            // Listas: el de C no aparece, ni activo ni inactivo; el de A sí (y figura como inactivo en B para quien tiene A y B).
+            Assert.DoesNotContain(onlyC, await EmployeeIdsAsync(single, $"branchId={s.A}"));
+            Assert.DoesNotContain(onlyC, await EmployeeIdsAsync(single, $"branchId={s.A}&active=false"));
+            Assert.DoesNotContain(onlyC, await EmployeeIdsAsync(both, $"branchId={s.B}&active=false"));
+            Assert.Contains(inA, await EmployeeIdsAsync(single, $"branchId={s.A}&active=true"));
+            Assert.Contains(inA, await EmployeeIdsAsync(both, $"branchId={s.B}&active=false"));
+            var (quickStatus, quick) = await SendAsync(HttpMethod.Get, "/api/employees/quick-search?name=Registro", single);
+            Assert.Equal(HttpStatusCode.OK, quickStatus);
+            Assert.DoesNotContain(onlyC, quick.EnumerateArray().Select(e => e.GetProperty("id").GetGuid()));
+
+            // Activarlo en su sede: 404 y el vínculo sigue inactivo; desactivarlo tampoco.
+            AssertHidden(await SendAsync(HttpMethod.Put, $"/api/employees/restore?id={onlyC}&branchId={s.A}", single), "activar empleado de C");
+            AssertHidden(await SendAsync(HttpMethod.Delete, $"/api/employees/soft-delete?id={onlyC}&branchId={s.A}", single),
+                "desactivar empleado de C");
+            Assert.False(await ActiveInAsync(onlyC, s.A));
+
+            // Del suyo sí: quien tiene A y B activa en B al empleado de A.
+            var (restored, body) = await SendAsync(HttpMethod.Put, $"/api/employees/restore?id={inA}&branchId={s.B}", both);
+            Assert.True(restored == HttpStatusCode.OK, body.ToString());
+            Assert.True(await ActiveInAsync(inA, s.B));
+
+            // Dado de baja en la única sede del gerente, ya no es de ninguna sede suya: desaparece y no lo puede reactivar.
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Delete, $"/api/employees/soft-delete?id={inA}&branchId={s.A}", single)).Status);
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Delete, $"/api/employees/soft-delete?id={inA}&branchId={s.B}", both)).Status);
+            Assert.DoesNotContain(inA, await EmployeeIdsAsync(single, $"branchId={s.A}&active=false"));
+            AssertHidden(await SendAsync(HttpMethod.Put, $"/api/employees/restore?id={inA}&branchId={s.A}", single), "reactivar sin sede propia");
+
+            // El administrador (branches.manage) sí puede.
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, $"/api/employees/restore?id={onlyC}&branchId={s.A}", s.Admin)).Status);
+            Assert.True(await ActiveInAsync(onlyC, s.A));
+            Assert.Contains(onlyC, await EmployeeIdsAsync(s.Admin, $"branchId={Nil}&active=false"));
+        }
+
+        /// <summary>El alta de hospitalización responde con la hospitalización (no con la jaula) y se lee aunque no tenga servicio clínico.</summary>
+        [Fact]
+        public async Task Alta_de_hospitalizacion_devuelve_la_hospitalizacion_y_se_lee_sin_servicio_clinico()
+        {
+            Setup s = await SetupAsync();
+            string suffix = Guid.NewGuid().ToString("N")[..8];
+            JsonElement documentTypes = await _api.GetAsync("/api/document-types", s.Admin);
+            Guid customer = await CreateAsync(s.Admin, "/api/customers/create", new
+            {
+                name = "Cliente " + suffix, documentTypeId = documentTypes.EnumerateArray().First().GetProperty("id").GetGuid(),
+                documentNumber = suffix,
+            });
+            Guid animal = await CreateAsync(s.Admin, "/api/animals/create",
+                new { name = "Paciente " + suffix, ownerId = customer, species = "CANINE", birthDate = "2020-01-01" });
+            Guid cage = await CreateAsync(s.Admin, "/api/cages", new { name = "Jaula " + suffix, size = "MEDIUM", branchId = s.A });
+
+            var (created, body) = await _api.PostAsync("/api/hospitalizations",
+                new { animalId = animal, cageId = cage, admissionTiming = "NONE", admissionNotes = "Sin servicio" }, bearer: s.Admin);
+            Assert.True(created.StatusCode == HttpStatusCode.Created, body.ToString());
+            Guid stored = (Guid)(await _api.ScalarAsync(
+                $"SELECT id FROM {ApiFixture.TenantSchema}.hospitalizations WHERE cage_id = @cage", ("cage", cage)))!;
+            Assert.Equal(stored, body.GetProperty("id").GetGuid());
+            Assert.Equal(cage, body.GetProperty("cageId").GetGuid());
+            Assert.Equal(animal, body.GetProperty("animalId").GetGuid());
+            Assert.Equal("ADMITTED", body.GetProperty("status").GetString());
+            Assert.Equal(JsonValueKind.Null, body.GetProperty("clinicalServiceId").ValueKind);
+
+            JsonElement read = await _api.GetAsync($"/api/hospitalizations/{stored}", s.Admin);
+            Assert.Equal(stored, read.GetProperty("id").GetGuid());
+            Assert.Equal(JsonValueKind.Null, read.GetProperty("clinicalServiceId").ValueKind);
+        }
 
         /// <summary>Las consultas de sucursal de cada tipo de registro se traducen a SQL en PostgreSQL real.</summary>
         [Fact]
