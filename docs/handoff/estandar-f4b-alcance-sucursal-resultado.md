@@ -28,8 +28,10 @@ de una sede (el permiso lo exigía solo el frontend).
    fuera. Además una prueba recorre todos los endpoints con sucursal por ruta/query.
 4. **`select-branch` «Todas»** usa la misma regla (`CanSeeAllAsync`): ahora también exige el permiso. La prueba existente que pasaba a
    «Todas» con un recepcionista se cambió a un gerente y se agregó el caso del recepcionista con dos sedes → 403.
-5. **Traslados de inventario**: origen **y** destino deben ser sucursales del usuario (regla tal cual; el administrador las tiene todas).
-   Si el negocio quiere que una sede envíe stock a otra que no administra, es una decisión aparte.
+5. **Traslados de inventario** (decisión de negocio del orquestador, por delegación del Responsable, segunda entrega): el **origen**
+   debe ser una sede del usuario (403 si no); el **destino**, cualquier sucursal de la clínica (404 si no existe; las sucursales no
+   tienen estado activo/inactivo). No hay paso de «recepción en destino»: el traslado se aplica en el acto en ambas sedes, así que la
+   regla «recibir exige la sede de destino» no tiene hoy dónde aplicarse (anotada en `docs/autorizacion.md` para cuando exista).
 6. **«En todas las sucursales»** al desactivar/restaurar un empleado o un producto toca solo las sucursales del alcance. Al editar un
    servicio clínico, las sucursales fuera del alcance conservan su estado (si la petición pide cambiarlas, 403).
 7. **Listado de productos**: el desglose de existencias por sucursal y el total se limitan a las sucursales del filtro.
@@ -77,12 +79,40 @@ de una sede (el permiso lo exigía solo el frontend).
 **Clínica entera por diseño** (no filtran por sucursal): `GET /api/branches` (nombres de las sedes para los selectores), clientes,
 pacientes, proveedores, catálogos, historia clínica.
 
+## Segunda entrega: registros por id (404)
+
+12. **Un mapa y un filtro**: `BranchRecords` (`Shared/Infrastructure/Security/BranchRecords.cs`) declara, por tipo de registro, cómo
+    leer su sucursal (17 tipos: venta, caja, jaula, hospitalización —por la jaula—, cita, atención, atención clínica, solicitud y examen
+    de laboratorio —por el laboratorio—, peluquería, orden quirúrgica —quirófano o, sin él, la atención—, informe quirúrgico,
+    movimiento de inventario —origen **o** destino—, empleado y usuario —sedes activas; dado de baja en todas, cuentan todas—,
+    laboratorio y quirófano), qué rutas con id (de ruta o `?id=`) los usan y qué propiedades del cuerpo los referencian.
+    `BranchRecordFilter` se aplica a **todos** los endpoints de los módulos (se cuelgan de un grupo sin prefijo en `MapModules`; las
+    18 funciones `Map…Endpoints` pasan a recibir `IEndpointRouteBuilder`) y va **antes** de la validación del cuerpo. Llama a
+    `IBranchScope.EnsureRecordAsync`: registro de otra sede → **404 `NOT_FOUND`**, el mismo que si no existiera. Referencias del cuerpo
+    (jaula, laboratorio, quirófano —también `OperationRoomId` de la orden quirúrgica—, atención, cita, orden, caja, venta…) → 404.
+13. **Difícil de olvidar**: `BranchRecordGuard.Verify` (en `Program.cs`) **impide arrancar** si un id de ruta, el `id` de la query o
+    una propiedad `…Id` de un cuerpo no está clasificado como registro de una sucursal o de toda la clínica (con motivo). Al
+    clasificar salieron todos los ids de los cuerpos (≈60 nombres): personal citado (vendedor, veterinario…), clientes, pacientes,
+    catálogos, tesorería y trabajo de campo quedan como de toda la clínica; `ServiceItemId` de una venta lo valida ya `SaleService`
+    (el cargo debe ser de la sede de la venta).
+14. **Productos**: un producto se vincula a **todas** las sedes al crearse (activo solo en las elegidas), y el listado los muestra en
+    todas; por eso el detalle **no** responde 404, pero `GET /api/products/get` y `POST /api/products/by-ids` muestran solo las
+    existencias de las sedes del usuario (el total pasa a ser la suma de esas sedes).
+15. **Empleados**: `get`, `update`, `hard-delete` y las rutas de usuario (`/api/user/{userId}`) comparan con las sedes **activas** del
+    empleado → 404. `soft-delete` y `restore` son acciones por sede (la sede pasa por `IBranchScope`, 403) y no se cierran con 404,
+    porque «activar en mi sede» es como hoy se asigna un empleado de la clínica a otra sede (los empleados se crean vinculados a todas
+    las sedes, inactivos en las no elegidas).
+
 ## Commits
 
 - `19f74e4` fix(api): alcance por sucursal único con IBranchScope en todos los endpoints
 - `1542bf2` test(api): alcance por sucursal con PostgreSQL real
 - `6f855e3` docs: alcance por sucursal (IBranchScope) en autorización y CLAUDE.md
-- este documento, en el commit siguiente.
+- `f16197d` docs: resultado de la fase 4b (alcance por sucursal) en la veterinaria
+- `25a3566` fix(api): registros por id de otra sede responden 404 (BranchRecords)
+- `20f3958` feat(api): traslados con origen del usuario y destino en cualquier sede
+- `b8dda7a` test(api): registros por id, referencias y traslados por sede con PostgreSQL real
+- `docs: registros por id con 404 por sede y regla de traslados` (autorización y CLAUDE.md) y este documento, en commits siguientes.
 
 ## Verificación (cifras reales)
 
@@ -103,14 +133,37 @@ pacientes, proveedores, catálogos, historia clínica.
   - Las pruebas reutilizan las sucursales de la clínica (`TestSupport.BranchesAsync`): la prueba gratis admite 3.
 - Frontend: sin cambios, no se compiló.
 
+Segunda entrega:
+
+- `./build.sh build`: 0 errores. `./build.sh test`: **101/101** en 52 s (+6 en `BranchRecordTests.cs`, parte de `BranchScopeTests`).
+  - Recorrido: un rol con todos los permisos menos `branches.manage` y solo la sede A, contra registros creados en B (jaula, caja,
+    atención, atención clínica, hospitalización, cita, empleado): **todas** las rutas con id de esos tipos (más de 25, lectura y
+    escritura, incluidos `DELETE`, `PATCH` con cuerpo inválido y rutas hijas) → 404 `NOT_FOUND`; después la jaula sigue existiendo y el
+    empleado sigue activo en su sede; el administrador las lee (200).
+  - Gerente con A y B: sus registros de A (jaula, atención, atención clínica, hospitalización, cita, caja, empleado) → 200; jaula,
+    hospitalización y empleado de C → 404; id inexistente → el mismo 404.
+  - Referencias: hospitalizar en una jaula de B, atención clínica de una atención de B, atención desde una cita de B → 404 y nada se
+    crea; con la atención propia el control deja pasar.
+  - Traslados: usuario solo de A traslada de A a C → 200; origen B → 403; destino inexistente → 404. El movimiento lo ven A y C (200) y
+    B no (404). Usuario de B ve el producto (vinculado a las 3 sedes) solo con la existencia de B.
+  - `BranchRecordGuard` pasa con las rutas reales y falla con `GET /api/sin-clasificar/{id:guid}` y con un cuerpo con `KennelId`.
+  - La consulta de sucursal de los 17 tipos se ejecuta en PostgreSQL real.
+
 ## No verificado / pendiente
 
-- **Registros por id**: los endpoints que trabajan sobre un registro (`GET /api/sales/{id}`, editar o cerrar una caja, `PUT /api/cages/{id}`
-  sobre una jaula de otra sede, crear una hospitalización con una jaula ajena, una solicitud con un laboratorio ajeno, activar pruebas
-  de un laboratorio ajeno, `PUT /api/sales/{id}` sobre una venta de otra sede…) no comparan todavía la sucursal del registro con las del
-  usuario. Es el siguiente paso natural (mismo servicio: `EnsureAsync(registro.BranchId)`).
+- **Registros por id con datos reales de cada tipo**: el recorrido crea jaula, caja, atención, atención clínica, hospitalización, cita y
+  empleado; ventas, solicitudes de laboratorio, peluquería, órdenes/informes quirúrgicos y usuarios se cubren por el mapa (misma
+  ruta del filtro) y por la prueba que ejecuta su consulta de sucursal, no con un registro creado en otra sede.
+- **Pregunta para el analista (empleados)**: el listado de personal de una sede muestra también a los empleados inactivos en ella
+  (todos están vinculados a todas las sedes), pero el detalle de uno que no está activo en ninguna sede del usuario ahora responde 404.
+  ¿Un gerente debe poder ver y «activar en su sede» a personal de otras sedes? Hoy puede activarlo (acción por sede); si no debe,
+  `restore` debería exigir que el empleado ya sea de una sede del usuario.
+- **Observaciones de la API encontradas al probar** (no corregidas, fuera del encargo): `POST /api/hospitalizations` responde con la
+  **jaula** (`CageResponse`), no con la hospitalización; `GET /api/hospitalizations/{id}` responde 404 si la hospitalización no tiene
+  servicio clínico (la consulta incluye el servicio como obligatorio).
 - **Navegador**: no se probó a mano. Revisar con un usuario de una sede y otro de dos sedes (con y sin `settings.branch`): agenda,
-  historial de ventas y de caja en «Todas», traslados entre sedes (ahora exigen ambas), selector de laboratorio en el consultorio.
+  historial de ventas y de caja en «Todas», traslados entre sedes (origen propio, destino cualquiera), selector de laboratorio en el consultorio.
 - No se levantó la API contra `vet_pg_dev`: la verificación de arranque y las reglas se ejercitan en las pruebas (la fábrica de pruebas
   arranca `Program` completo).
-- Traslados a una sede que el usuario no tiene: hoy 403 (regla tal cual). Si el negocio quiere permitirlos, decidirlo aparte.
+- Frontend de traslados: el selector de destino podría ofrecer solo las sedes del usuario; la API ya acepta cualquier sede de la
+  clínica (no se revisó la pantalla).
