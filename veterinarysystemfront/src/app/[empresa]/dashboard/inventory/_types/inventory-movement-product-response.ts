@@ -1,0 +1,12 @@
+import { ProductUnitType } from "../_enums/product-unit-type";
+import { InventoryProductSummary } from "./inventory-product-summary";
+import { ProductBatchSummaryResponse } from "./product-batch-response";
+
+export interface InventoryMovementProductResponse {
+  id: string;
+  product: InventoryProductSummary;
+  batch?: ProductBatchSummaryResponse | null;
+  quantity: number;
+  unitType: ProductUnitType;
+  unitCost?: number | null;
+}

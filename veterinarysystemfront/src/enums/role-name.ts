@@ -1,3 +1,5 @@
+/** Códigos de los roles de fábrica (semilla). Los roles son editables por la clínica (Configuración → Roles y permisos);
+ *  estos códigos solo se usan para buscar personal por rol (p. ej. veterinarios). La visibilidad va por permisos (config/permissions.ts). */
 export enum RoleName {
     ROLE_USER = "ROLE_USER",         // Cliente que lleva a su mascota
     ROLE_ADMIN = "ROLE_ADMIN",       // Administrador del sistema

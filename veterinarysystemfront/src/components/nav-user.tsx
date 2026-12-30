@@ -24,7 +24,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { useLogout } from "@/app/login/services/auth-service"
+import { useLogout } from "@/app/[empresa]/login/services/auth-service"
 import { useUser } from "@/context/user-context"
 
 

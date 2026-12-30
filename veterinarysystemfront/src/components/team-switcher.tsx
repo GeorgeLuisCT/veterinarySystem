@@ -1,5 +1,6 @@
 "use client";
 
+import { hasId, NIL_UUID } from "@/lib/ids";
 import * as React from "react";
 import { Building, Check, ChevronsUpDown, Plus } from "lucide-react";
 
@@ -18,9 +19,12 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useUser } from "@/context/user-context";
-import { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
-import { selectBranch } from "@/app/dashboard/branche/services/select-branch";
-import { RoleName } from "@/enums/role-name";
+import { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
+import { selectBranch } from "@/app/[empresa]/dashboard/branche/services/select-branch";
+import { hasAny, PERM } from "@/config/permissions";
+import { canOfferAllBranches, supportsAllBranches } from "@/config/consolidated-views";
+import { usePathname } from "@/lib/navigation";
+import { toast } from "sonner";
 
 export function TeamSwitcher({
 }: {
@@ -33,21 +37,45 @@ export function TeamSwitcher({
   const { isMobile } = useSidebar();
   const { userInfo, setUserInfo } = useUser();
 
+  const pathname = usePathname();
   const selectedBranch = userInfo?.selectedBranch;
+  const inAllBranches = !!selectedBranch && !hasId(selectedBranch.id);
+  const revertedFor = React.useRef<string | null>(null);
+
+  // Antes: administrador o gerente. Son los roles semilla con «preferencias de la sucursal» (gestionan sedes).
+  // Ahora además: más de una sucursal y una pantalla cuyo backend admite el consolidado (config/consolidated-views).
+  const canViewAllBranches = canOfferAllBranches({
+    allowedByPermission: hasAny(userInfo?.permissions, [PERM.settingsBranch, PERM.branchesManage]),
+    branchCount: userInfo?.branches?.length ?? 0,
+    pathname,
+  });
+
+  // Si se llega a una pantalla que exige sucursal estando en «Todas las sucursales», se vuelve a la primera sede.
+  React.useEffect(() => {
+    if (!inAllBranches || !userInfo || supportsAllBranches(pathname)) return;
+    const first = userInfo.branches?.[0];
+    if (!first || revertedFor.current === pathname) return;
+    revertedFor.current = pathname;
+    void (async () => {
+      try {
+        await selectBranch(first.id);
+        setUserInfo({ ...userInfo, selectedBranch: first });
+        toast.info(`Esta pantalla trabaja con una sucursal: se cambió a ${first.name}.`);
+      } catch (error) {
+        console.error("Error al volver a una sucursal:", error);
+      }
+    })();
+  }, [inAllBranches, pathname, userInfo, setUserInfo]);
 
   if (!selectedBranch) {
     return null;
   }
 
-  const canViewAllBranches =
-    userInfo?.roles.includes(RoleName.ROLE_ADMIN) ||
-    userInfo?.roles.includes(RoleName.ROLE_MANAGER);
-
   const handleSelectBranch = async (branch: BranchResponse) => {
     try {
-      const newToken = await selectBranch(branch.id);
+      await selectBranch(branch.id || NIL_UUID);
 
-      if (newToken && userInfo) {
+      if (userInfo) {
         const updatedUser = {
           ...userInfo,
           selectedBranch: branch,
@@ -108,13 +136,13 @@ export function TeamSwitcher({
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={() => handleSelectBranch({ id: 0, name: "Todas las sucursales" } as BranchResponse)}
-                  className={`gap-2 p-2 ${selectedBranch?.id === 0 ? "bg-muted text-primary font-semibold" : "text-primary"
+                  onClick={() => handleSelectBranch({ id: "", name: "Todas las sucursales" } as BranchResponse)}
+                  className={`gap-2 p-2 ${!hasId(selectedBranch?.id) ? "bg-muted text-primary font-semibold" : "text-primary"
                     }`}
                 >
                   <Building className="size-4" />
                   Todas las sucursales
-                  {selectedBranch?.id === 0 && <Check className="ml-auto size-4" />}
+                  {!hasId(selectedBranch?.id) && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
               </>
             )}

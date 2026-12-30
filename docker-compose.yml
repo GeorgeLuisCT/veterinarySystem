@@ -15,24 +15,38 @@ services:
     networks:
       - internal_net
 
-  # 2. Backend (Spring Boot)
+  # 2. Backend (.NET 10, multiempresa: un schema de PostgreSQL por empresa)
   backend:
     build:
-      context: ./veterinarySystemRest
+      context: ./backend
       dockerfile: Dockerfile
     container_name: veterinarysystem_api
     restart: always
     environment:
-      DB_HOST: database
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRATION: ${JWT_EXPIRATION}
-      # Administrador inicial (solo se crea si no existe ninguno; contraseña de mínimo 12 caracteres)
-      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-}
-      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      ConnectionStrings__Default: "Host=database;Port=5432;Database=${DB_NAME};Username=${DB_USERNAME};Password=${DB_PASSWORD}"
+      Jwt__Secret: ${JWT_SECRET}
+      # Correo transaccional (ADR 0003 §3): Console (solo desarrollo), Smtp o Resend
+      Email__Provider: ${EMAIL_PROVIDER:-Smtp}
+      Email__From: ${EMAIL_FROM:-Gaedet Vet <no-reply@vet.gaedet.com>}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__Security: ${SMTP_SECURITY:-starttls}
+      Email__Smtp__User: ${SMTP_USER:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Resend__ApiKey: ${RESEND_API_KEY:-}
+      # URL base de los enlaces de los correos (recuperación de contraseña)
+      App__BaseUrl: ${APP_BASE_URL:-https://vet-app.gaedet.com}
+      App__AdminBaseUrl: ${ADMIN_BASE_URL:-https://vet-admin.gaedet.com}
+      # Mismo origen en producción (cada host sirve su /api, ADR 0002): CORS solo para orígenes extra, si los hubiera.
+      Cors__Origins: ${CORS_ORIGINS:-https://vet-app.gaedet.com}
+      # Superadministrador de la plataforma (alta/suspensión de empresas); solo se crea si no existe
+      Platform__BootstrapAdminEmail: ${PLATFORM_ADMIN_EMAIL:-}
+      Platform__BootstrapAdminPassword: ${PLATFORM_ADMIN_PASSWORD:-}
+      # Empresa inicial (opcional): se crea con su schema y su administrador si aún no existe
+      Tenancy__BootstrapTenant__Slug: ${BOOTSTRAP_TENANT_SLUG:-}
+      Tenancy__BootstrapTenant__Name: ${BOOTSTRAP_TENANT_NAME:-}
+      Tenancy__BootstrapTenant__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      Tenancy__BootstrapTenant__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
     depends_on:
       - database
     networks:
@@ -44,14 +58,47 @@ services:
       context: ./veterinarysystemfront
       dockerfile: Dockerfile
       args:
-        # En producción, Nginx maneja la ruta /api, así que la URL es el mismo dominio
-        NEXT_PUBLIC_API_URL: https://veterinarysystem.gaedet.com/api
+        # Relativa: la app vive en vet-app.gaedet.com/<empresa> y Nginx sirve /api en ese mismo host (ADR 0002),
+        # así el navegador nunca hace peticiones cruzadas entre dominios.
+        NEXT_PUBLIC_API_URL: /api
     container_name: veterinarysystem_web
     restart: always
+    environment:
+      # Las llamadas desde el servidor de Next.js necesitan una URL absoluta: van directo al backend por la red interna.
+      INTERNAL_API_URL: http://backend:8080/api
     networks:
       - internal_net
 
-  # 4. TU NGINX (El Portero del Proyecto)
+  # 4. Panel del superadministrador (Next.js con BFF): habla con el backend solo por la red interna.
+  admin:
+    build:
+      context: ./vet-admin
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: ${APP_BASE_URL:-https://vet-app.gaedet.com}
+    container_name: veterinarysystem_admin
+    restart: always
+    environment:
+      API_PROXY_URL: http://backend:8080
+    networks:
+      - internal_net
+
+  # 5. Sitio comercial (Next.js): planes y alta de clínicas; el navegador solo llega a /api/public por Nginx.
+  public:
+    build:
+      context: ./vet-public
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://vet.gaedet.com}
+        NEXT_PUBLIC_APP_URL: ${APP_BASE_URL:-https://vet-app.gaedet.com}
+    container_name: veterinarysystem_public
+    restart: always
+    environment:
+      INTERNAL_API_URL: http://backend:8080
+    networks:
+      - internal_net
+
+  # 6. TU NGINX (El Portero del Proyecto)
   project_nginx:
     image: nginx:alpine
     container_name: veterinarysystem_nginx_gateway
@@ -61,6 +108,8 @@ services:
     depends_on:
       - backend
       - frontend
+      - admin
+      - public
     networks:
       - internal_net
       - web-public # Se conecta a la red pública para que NPM lo vea

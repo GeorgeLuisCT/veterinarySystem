@@ -1,8 +1,8 @@
 "use client";
 
 import api from "@/services/api";
-import type { ClinicalHistoryDetailResponse } from "@/app/dashboard/clinical/types/medical-history-response";
-import type { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import type { ClinicalHistoryDetailResponse } from "@/app/[empresa]/dashboard/clinical/types/medical-history-response";
+import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 import type {
   PublicAnimalSummary,
   PublicAppointmentRequestPayload,
@@ -17,7 +17,7 @@ export const PublicPortalService = {
   },
 
   findAnimals: async (
-    documentTypeId: number,
+    documentTypeId: string,
     documentNumber: string,
   ): Promise<PublicAnimalSummary[]> => {
     const response = await api.get<PublicAnimalSummary[]>(
@@ -33,9 +33,9 @@ export const PublicPortalService = {
   },
 
   getClinicalHistory: async (params: {
-    documentTypeId: number;
+    documentTypeId: string;
     documentNumber: string;
-    animalId: number;
+    animalId: string;
   }): Promise<ClinicalHistoryDetailResponse> => {
     const response = await api.get<ClinicalHistoryDetailResponse>(
       "/public/clinical-history",

@@ -1,6 +1,6 @@
 # 💻 Veterinary System - Frontend
 
-The modern, responsive client-side application for the Veterinary System. Built with Next.js 15, this interface provides a premium user experience for managing veterinary clinics.
+The modern, responsive client-side application for the Veterinary System. Built with Next.js 15.5 and React 19, this interface provides a premium user experience for managing veterinary clinics.
 
 ## 🚀 Technology Stack
 

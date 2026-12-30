@@ -1,7 +1,8 @@
 "use client";
 
-import { UserInfo } from "@/app/dashboard/security/users/types/user-info";
+import { UserInfo } from "@/app/[empresa]/dashboard/security/users/types/user-info";
 import { createContext, useContext, useState, ReactNode } from "react";
+import { setDisplayTimeZone } from "@/lib/instants";
 
 interface UserContextType {
   userInfo: UserInfo | null;
@@ -17,6 +18,8 @@ interface UserProviderProps {
 
 export function UserProvider({ children, initialUser }: UserProviderProps) {
   const [userInfo, setUserInfo] = useState<UserInfo | null>(initialUser);
+  // Zona de la sucursal de la sesión: se fija durante el render para que la primera consulta ya la use.
+  setDisplayTimeZone(userInfo?.selectedBranch?.timeZone);
 
   return (
     <UserContext.Provider value={{ userInfo, setUserInfo }}>

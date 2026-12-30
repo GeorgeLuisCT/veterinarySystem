@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import type { DocumentTypeResponse } from "@/app/dashboard/crm/customers/types/document-type-response";
-import type { ClinicalHistoryDetailResponse } from "@/app/dashboard/clinical/types/medical-history-response";
-import { AnimalSpeciesLabels } from "@/app/dashboard/crm/patients/enums/animal-species";
+import type { DocumentTypeResponse } from "@/app/[empresa]/dashboard/crm/customers/types/document-type-response";
+import type { ClinicalHistoryDetailResponse } from "@/app/[empresa]/dashboard/clinical/types/medical-history-response";
+import { AnimalSpeciesLabels } from "@/app/[empresa]/dashboard/crm/patients/enums/animal-species";
 import PublicPortalService from "@/app/landing/service/public-portal-service";
 import type { PublicAnimalSummary } from "@/app/landing/types/public-portal.types";
 
@@ -47,13 +47,13 @@ export function ClinicalHistorySection({
     setHistory(null);
     setHistoryFeedback(null);
     const payload: LookupContext = {
-      documentTypeId: Number(values.documentTypeId),
+      documentTypeId: values.documentTypeId,
       documentNumber: values.documentNumber.trim(),
     };
     await onLookupAnimals(payload);
   };
 
-  const handleViewHistory = async (animalId: number) => {
+  const handleViewHistory = async (animalId: string) => {
     if (!lookupContext) {
       setHistoryFeedback({
         tone: "error",

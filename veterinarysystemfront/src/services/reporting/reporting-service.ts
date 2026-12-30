@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dates";
 import api from "@/services/api";
 import { ReportModule, ReportsDashboard, ReportsFiltersState } from "@/types/reporting";
 
@@ -82,8 +83,8 @@ export async function fetchReportsDashboard(filters: ReportsFiltersState): Promi
 function serializeFilters(filters: ReportsFiltersState) {
   const { dateRange, branchIds, statuses, modules } = filters;
 
-  const from = dateRange?.from ? dateRange.from.toISOString() : undefined;
-  const to = dateRange?.to ? dateRange.to.toISOString() : undefined;
+  const from = dateRange?.from ? dayKey(dateRange.from) : undefined;
+  const to = dateRange?.to ? dayKey(dateRange.to) : undefined;
 
   return {
     from,

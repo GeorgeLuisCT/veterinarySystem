@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, Phone, HeartPulse } from "lucide-react";
-import type { BranchResponse } from "@/app/dashboard/branche/types/branch-response";
+import type { BranchResponse } from "@/app/[empresa]/dashboard/branche/types/branch-response";
 
 interface Props {
   branches: BranchResponse[];

@@ -6,13 +6,14 @@ import {
   CalendarDays,
   MapPin,
   PiggyBank,
-  UserCog,
+  Settings,
   BarChart3,
   Wallet,
-  BookHeart,
   Hospital,
   Scissors,
 } from "lucide-react";
+import { need, PERM } from "@/config/permissions";
+import { SETTINGS_GROUPS, SETTINGS_URL } from "@/config/settings";
 
 export const navigationConfig = {
   // La información de usuario y equipos se mantiene igual
@@ -32,95 +33,101 @@ export const navigationConfig = {
     // --- MÓDULO 1: RECEPCIÓN Y AGENDA ---
     {
       title: "Agenda",
+      key: "schedule",
       url: "/dashboard/schedule",
       icon: CalendarDays,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_RECEPTIONIST", "ROLE_MANAGER", "ROLE_VETERINARIAN"],
+      permissions: need(PERM.appointmentsView),
       items: [
-        { title: "Calendario", url: "/dashboard/schedule/calendar", rolesAllowed: ["ROLE_RECEPTIONIST", "ROLE_VETERINARIAN"] },
-        { title: "Recepción", url: "/dashboard/schedule/attentions", rolesAllowed: ["ROLE_RECEPTIONIST"] },
-        { title: "Recordatorios", url: "/dashboard/schedule/reminders", rolesAllowed: ["ROLE_RECEPTIONIST", "ROLE_ADMIN"] },
+        { title: "Calendario", url: "/dashboard/schedule/calendar", permissions: need(PERM.appointmentsView) },
+        { title: "Recepción", url: "/dashboard/schedule/attentions", permissions: need(PERM.appointmentsView) },
+        { title: "Recordatorios", url: "/dashboard/schedule/reminders", permissions: need(PERM.remindersManage) },
       ],
     },
     {
       title: "Clientes y Pacientes",
+      key: "crm",
       url: "/dashboard/crm",
       icon: Users,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_RECEPTIONIST", "ROLE_MANAGER", "ROLE_VETERINARIAN"],
+      permissions: need(PERM.customersView),
       items: [
-        { title: "Gestionar Clientes", url: "/dashboard/crm/customers", rolesAllowed: ["ROLE_RECEPTIONIST"] },
-        { title: "Gestionar Pacientes", url: "/dashboard/crm/patients", rolesAllowed: ["ROLE_RECEPTIONIST", "ROLE_VETERINARIAN"] },
+        { title: "Gestionar Clientes", url: "/dashboard/crm/customers", permissions: need(PERM.customersView) },
+        { title: "Gestionar Pacientes", url: "/dashboard/crm/patients", permissions: need(PERM.customersView) },
       ],
     },
 
     // --- MÓDULO 2: CLÍNICO ---
     {
       title: "Módulo Clínico",
+      key: "clinical",
       url: "/dashboard/clinical",
       icon: Stethoscope,
-      rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ASSISTANT", "ROLE_ADMIN"],
+      permissions: need(PERM.clinicalAttend, PERM.clinicalHistory, PERM.hospitalizationManage, PERM.laboratoryManage, PERM.surgeryManage),
       items: [
-        { title: "Historial Clínico", url: "/dashboard/clinical/medical-history", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Consultorio", url: "/dashboard/clinical/consultory", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Hospitalización", url: "/dashboard/clinical/hospitalization", icon: Hospital, rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ASSISTANT"] },
-        { title: "Laboratorio", url: "/dashboard/clinical/laboratory", icon: Hospital, rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ASSISTANT"] },
-        { title: "Quirófano", url: "/dashboard/clinical/operating-room", icon: Hospital, rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ASSISTANT"] },
-        { title: "Catálogo Clínico", url: "/dashboard/clinical/catalog", icon: BookHeart, rolesAllowed: ["ROLE_ADMIN", "ROLE_VETERINARIAN"] },
+        { title: "Historial Clínico", url: "/dashboard/clinical/medical-history", permissions: need(PERM.clinicalHistory) },
+        { title: "Consultorio", url: "/dashboard/clinical/consultory", permissions: need(PERM.clinicalAttend) },
+        { title: "Hospitalización", url: "/dashboard/clinical/hospitalization", icon: Hospital, permissions: need(PERM.hospitalizationManage) },
+        { title: "Laboratorio", url: "/dashboard/clinical/laboratory", icon: Hospital, permissions: need(PERM.laboratoryManage) },
+        { title: "Quirófano", url: "/dashboard/clinical/operating-room", icon: Hospital, permissions: need(PERM.surgeryManage) },
       ],
     },
 
     // --- MÓDULO 3: OPERACIONES Y VENTAS ---
     {
       title: "Punto de Venta",
+      key: "pos",
       url: "/dashboard/pos",
       icon: ShoppingCart,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_CASHIER", "ROLE_MANAGER", "ROLE_RECEPTIONIST"],
+      permissions: need(PERM.salesManage, PERM.salesView),
       items: [
-        { title: "Nueva Venta", url: "/dashboard/pos/sales/new", rolesAllowed: ["ROLE_CASHIER", "ROLE_RECEPTIONIST"] },
-        { title: "Historial De Ventas", url: "/dashboard/pos/sales/history", rolesAllowed: ["ROLE_ADMIN", "ROLE_MANAGER"] },
+        { title: "Nueva Venta", url: "/dashboard/pos/sales/new", permissions: need(PERM.salesManage) },
+        { title: "Historial De Ventas", url: "/dashboard/pos/sales/history", permissions: need(PERM.salesView) },
       ],
     },
     {
       title: "Caja",
+      key: "cashbox",
       url: "/dashboard/cashbox",
       icon: Wallet,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_CASHIER", "ROLE_MANAGER"],
+      permissions: need(PERM.cashView, PERM.cashHistory),
       items: [
-        { title: "Corte Actual", url: "/dashboard/cashbox/current", rolesAllowed: ["ROLE_CASHIER"] },
-        { title: "Historial De Cierres", url: "/dashboard/cashbox/history", rolesAllowed: ["ROLE_ADMIN", "ROLE_MANAGER"] },
+        { title: "Corte Actual", url: "/dashboard/cashbox/current", permissions: need(PERM.cashView) },
+        { title: "Historial De Cierres", url: "/dashboard/cashbox/history", permissions: need(PERM.cashHistory) },
       ],
     },
     {
       title: "Inventario",
+      key: "inventory",
       url: "/dashboard/inventory",
       icon: Boxes,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_WAREHOUSE", "ROLE_MANAGER"],
+      permissions: need(PERM.inventoryView),
       items: [
-        { title: "Productos", url: "/dashboard/inventory/products", rolesAllowed: ["ROLE_WAREHOUSE"] },
-        { title: "Proveedores", url: "/dashboard/inventory/suppliers", rolesAllowed: ["ROLE_WAREHOUSE", "ROLE_ADMIN"] },
-        { title: "Compras", url: "/dashboard/inventory/movements/purchase", rolesAllowed: ["ROLE_ADMIN"] },
-        { title: "Movimientos", url: "/dashboard/inventory/movements", rolesAllowed: ["ROLE_ADMIN", "ROLE_WAREHOUSE"] },
+        { title: "Productos", url: "/dashboard/inventory/products", permissions: need(PERM.inventoryView) },
+        { title: "Compras", url: "/dashboard/inventory/movements/purchase", permissions: need(PERM.inventoryManage) },
+        { title: "Movimientos", url: "/dashboard/inventory/movements", permissions: need(PERM.inventoryView) },
       ],
     },
 
     // --- MÓDULO 4: VETERINARIA DE CAMPO ---
     {
       title: "Veterinaria de Campo",
+      key: "fieldwork",
       url: "/dashboard/fieldwork",
       icon: MapPin,
-      rolesAllowed: ["ROLE_VETERINARIAN", "ROLE_ADMIN"],
+      permissions: need(PERM.fieldworkManage),
       items: [
-        { title: "Calendario", url: "/dashboard/fieldwork/calendar", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Visitas a Granjas", url: "/dashboard/fieldwork/visits", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Gestión de Insumos", url: "/dashboard/fieldwork/supplies", rolesAllowed: ["ROLE_ADMIN", "ROLE_VETERINARIAN"] },
-        { title: "Centro de Control", url: "/dashboard/fieldwork/control-center", rolesAllowed: ["ROLE_VETERINARIAN"] },
-        { title: "Gestión de Granjas", url: "/dashboard/fieldwork/farms", rolesAllowed: ["ROLE_ADMIN", "ROLE_VETERINARIAN"] },
+        { title: "Calendario", url: "/dashboard/fieldwork/calendar", permissions: need(PERM.fieldworkManage) },
+        { title: "Visitas a Granjas", url: "/dashboard/fieldwork/visits", permissions: need(PERM.fieldworkManage) },
+        { title: "Gestión de Insumos", url: "/dashboard/fieldwork/supplies", permissions: need(PERM.fieldworkManage) },
+        { title: "Centro de Control", url: "/dashboard/fieldwork/control-center", permissions: need(PERM.fieldworkManage) },
+        { title: "Granjas", url: "/dashboard/fieldwork/farms", permissions: need(PERM.fieldworkManage) },
       ],
     },
     {
       title: "Peluquería",
+      key: "grooming",
       url: "/dashboard/grooming",
       icon: Scissors,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_GROOMER", "ROLE_MANAGER"],
+      permissions: need(PERM.groomingManage),
       items: []
     }
   ],
@@ -129,36 +136,31 @@ export const navigationConfig = {
   projects: [
     {
       title: "Reportes",
+      key: "reports",
       url: "/dashboard/reports",
       icon: BarChart3,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_MANAGER"],
+      permissions: need(PERM.reportsView),
       items: [],
     },
     {
       title: "Finanzas",
+      key: "finance",
       url: "/dashboard/finance",
       icon: PiggyBank,
-      rolesAllowed: ["ROLE_ADMIN"],
+      permissions: need(PERM.treasuryView, PERM.financeManage),
       items: [
-        { title: "Tesorería", url: "/dashboard/finance/finance", rolesAllowed: ["ROLE_ADMIN"] },
-        { title: "Cuentas por Pagar", url: "/dashboard/finance/payable", rolesAllowed: ["ROLE_ADMIN"] },
+        { title: "Tesorería", url: "/dashboard/finance/finance", permissions: need(PERM.treasuryView, PERM.financeManage) },
+        { title: "Cuentas por Pagar", url: "/dashboard/finance/payable", permissions: need(PERM.financeManage) },
       ],
     },
+    // Catálogos y ajustes: cada tarjeta de la página filtra por permiso; «Preferencias» la ve todo el mundo.
     {
-      title: "Personal",
-      url: "/dashboard/staff",
-      icon: UserCog,
-      rolesAllowed: ["ROLE_ADMIN", "ROLE_MANAGER"],
+      key: "settings",
+      title: "Configuración",
+      url: "/dashboard/settings",
+      icon: Settings,
+      permissions: need(),
       items: [],
-    },
-    {
-      title: "Seguridad",
-      url: "/dashboard/security",
-      icon: Users,
-      rolesAllowed: ["ROLE_ADMIN"],
-      items: [
-        { title: "Usuarios", url: "/dashboard/security/users", rolesAllowed: ["ROLE_ADMIN"] },
-      ],
     },
   ],
 };
@@ -172,3 +174,9 @@ export const breadcrumbMap: Record<string, { title: string; subtitle?: string }>
     });
     return acc;
   }, {} as Record<string, { title: string; subtitle?: string }>);
+
+// Las pantallas de Configuración no van en el menú (se entra por su página), pero sí en el breadcrumb.
+SETTINGS_GROUPS.flatMap((g) => g.items).forEach((item) => {
+  breadcrumbMap[item.href] = { title: "Configuración", subtitle: item.label };
+});
+breadcrumbMap[SETTINGS_URL] = { title: "Configuración" };
